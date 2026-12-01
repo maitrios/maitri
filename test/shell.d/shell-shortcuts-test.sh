@@ -51,7 +51,7 @@ hl = setmetatable({
 
 require("default.hypr.helpers")
 
-o.bind("A", "listed menu", { menu = "theme" })
+o.bind("A", "unlisted menu", { menu = "theme" })
 o.bind("B", "unlisted menu", { menu = "setup.power" })
 o.bind("C", "listed panel", { panel = "maitri.emojis" })
 o.bind("D", "unlisted panel", { panel = "maitri.wifiqr" })
@@ -75,7 +75,10 @@ expect_binding() {
   grep -Fxq "$expected" <<<"$bindings" || fail "$message: $(grep -F "$(cut -f3 <<<"$expected")" <<<"$bindings")"
 }
 
-expect_binding $'global\tmaitri:menu.theme\tlisted menu' "a listed menu route binds its global shortcut"
+# maitri's menu is Vicinae, not the shell's disabled menu plugin, so the
+# shortcuts list names no menu route and every menu binding runs maitri-menu.
+! grep -q '^menu ' "$shortcuts" || fail "shortcuts list no menu route while the shell's menu plugin is disabled"
+expect_binding $'exec\tmaitri-menu toggle \'theme\'\tunlisted menu' "a menu route runs maitri-menu"
 expect_binding $'exec\tmaitri-menu toggle \'setup.power\'\tunlisted menu' "an unlisted menu route falls back to the command"
 expect_binding $'global\tmaitri:panel.maitri.emojis\tlisted panel' "a listed panel binds its global shortcut"
 expect_binding $'exec\tmaitri-shell shell toggle \'maitri.wifiqr\'\tunlisted panel' "an unlisted panel falls back to the command"
@@ -86,14 +89,15 @@ expect_binding $'global\tmaitri:ipc.media.next\tlisted ipc' "a listed IPC call b
 expect_binding $'exec\tmaitri-shell \'media\' \'sourceNext\'\tunlisted ipc' "an unlisted IPC call falls back to maitri-shell"
 pass "shell bindings use global shortcuts only for what the shell registers"
 
-# Every default binding that toggles a listed route or panel goes through its
-# shortcut, and none toggles one through a command any more.
-! grep -E $'^exec\t(maitri-menu toggle|maitri-shell shell toggle) ' <<<"$bindings" | grep -v $'\tunlisted ' ||
-  fail "default bindings toggle menus and panels through global shortcuts"
+# Every default binding that toggles a listed panel goes through its
+# shortcut, and none toggles one through a command any more. Menu bindings run
+# maitri-menu (Vicinae).
+! grep -E $'^exec\tmaitri-shell shell toggle ' <<<"$bindings" | grep -v $'\tunlisted ' ||
+  fail "default bindings toggle panels through global shortcuts"
 # The helper quotes the fallback's arguments, so this matches the form it writes.
 ! grep -E $'^exec\tmaitri-shell \'media\' ' <<<"$bindings" | grep -v $'\tunlisted ' ||
   fail "default media keys reach the media service through global shortcuts"
-pass "default bindings reach menus, panels and the media service through global shortcuts"
+pass "default bindings reach panels and the media service through global shortcuts"
 
 # The shell and the helpers both read this list, so every line is a kind and a target.
 while IFS= read -r line; do

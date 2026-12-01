@@ -108,13 +108,13 @@ o.bind("SUPER + CTRL + ALT + B", "Show battery remaining", "maitri-notification-
 o.bind("SUPER + CTRL + ALT + W", "Toggle weather", "maitri-notification-weather")
 
 o.bind("SUPER + SHIFT + CTRL + A", "Agent", "maitri-agent --pick")
-o.bind("SUPER + CTRL + A", "Audio", "maitri-shell shell toggle maitri.audio")
-o.bind("SUPER + CTRL + B", "Bluetooth", "maitri-shell shell toggle maitri.bluetooth")
-o.bind("SUPER + CTRL + D", "Display", "maitri-shell shell toggle maitri.display")
-o.bind("SUPER + CTRL + ALT + D", "Calendar", "maitri-shell shell toggle maitri.clock")
+o.bind("SUPER + CTRL + A", "Audio", { panel = "maitri.audio" })
+o.bind("SUPER + CTRL + B", "Bluetooth", { panel = "maitri.bluetooth" })
+o.bind("SUPER + CTRL + D", "Display", { panel = "maitri.display" })
+o.bind("SUPER + CTRL + ALT + D", "Calendar", { panel = "maitri.clock" })
 o.bind("SUPER + CTRL + ALT + E", "World clock", { panel = "maitri.elsewhen" })
-o.bind("SUPER + CTRL + W", "Network", "maitri-shell shell toggle maitri.network")
-o.bind("SUPER + CTRL + P", "Power", "maitri-shell shell toggle maitri.power")
+o.bind("SUPER + CTRL + W", "Network", { panel = "maitri.network" })
+o.bind("SUPER + CTRL + P", "Power", { panel = "maitri.power" })
 o.bind("SUPER + CTRL + T", "Activity", { tui = "btop" })
 
 -- The letters above name a panel; the numbers count them. 1 is the leftmost
