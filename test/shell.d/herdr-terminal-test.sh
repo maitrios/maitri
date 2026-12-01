@@ -72,7 +72,7 @@ o.window = function(class, rule)
 end
 require("default.hypr.input")
 print(scroll["org.maitri.herdr"] == scroll["com.mitchellh.ghostty"] and "ghostty" or
-  scroll["org.maitri.herdr"] == scroll["(Alacritty|kitty|foot)"] and "foot" or tostring(scroll["org.maitri.herdr"]))
+  scroll["org.maitri.herdr"] == scroll["foot"] and "foot" or tostring(scroll["org.maitri.herdr"]))
 LUA
 }
 

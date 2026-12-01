@@ -4,6 +4,17 @@ set -euo pipefail
 
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/base-test.sh"
 
+# The local probe asks timedatectl, which needs systemd as PID 1; answer for it
+# so the test runs the same in a container.
+stub_dir=$(mktemp -d)
+trap 'rm -rf -- "$stub_dir"' EXIT
+cat >"$stub_dir/timedatectl" <<'STUB'
+#!/bin/bash
+[[ $* == "show -p Timezone --value" ]] && echo Europe/Copenhagen
+STUB
+chmod +x "$stub_dir/timedatectl"
+export PATH="$stub_dir:$PATH"
+
 run_node_test <<'JS'
 const { execFileSync } = require('child_process')
 const M = requireFromRoot('shell/plugins/panels/elsewhen/Model.js')

@@ -40,12 +40,8 @@ assertEqual(url.hostname, 'ping.omacom.io', 'browser entry point is fixed rather
 assertEqual(url.username + url.password, '', 'browser entry point contains no credentials')
 JS
 
-# The browser must open the URL NetworkManager probes, or a portal that only
-# intercepts the probed host would never show its sign-in page.
-nm_conf="$ROOT/etc/NetworkManager/conf.d/maitri-connectivity.conf"
-nm_uri=$(sed -n 's/^uri=//p' "$nm_conf")
-panel_uri=$(sed -n 's/^var captivePortalUrl = "\(.*\)"$/\1/p' "$ROOT/shell/plugins/panels/network/Model.js")
-[[ -n $nm_uri && $nm_uri == "$panel_uri" ]] || fail "NetworkManager probes the URL the panel opens ($nm_uri vs $panel_uri)"
-pass "NetworkManager probes the URL the panel opens"
-[[ $(sed -n 's/^response=\(.*\)$/[\1]/p' "$nm_conf") == "[]" ]] || fail "NetworkManager expects the endpoint's empty 204"
-pass "NetworkManager expects the endpoint's empty 204"
+# maitri ships no connectivity drop-in (tools/rebrand.sh DELETE_LIST), so
+# NetworkManager keeps Arch's default of not probing upstream's endpoint.
+[[ ! -e $ROOT/etc/NetworkManager/conf.d/maitri-connectivity.conf ]] ||
+  fail "maitri ships no NetworkManager connectivity probe"
+pass "maitri ships no NetworkManager connectivity probe"

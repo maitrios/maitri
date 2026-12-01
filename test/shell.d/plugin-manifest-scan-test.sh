@@ -29,9 +29,10 @@ try {
 
   // Exercise the actual shell command assembled by QML, without a compositor.
   const qml = fs.readFileSync(path.join(root, 'shell/services/PluginRegistry.qml'), 'utf8')
-  const body = qml.split('  function rescan() {')[1].split('\n  function ensureUserDir()')[0].replace(/\n  }\s*$/, '')
-  const scan = {}
-  new Function('scanProcess', 'registry', 'scanning', body)(scan, { firstPartyDir: first, pluginsDir: third }, false)
+  // maitri builds the command in scanCommand() so it can also scan the
+  // packaged first-party root (/usr/share/maitri-plugins), left empty here.
+  const body = qml.split('  function scanCommand() {')[1].split('\n  function rescan()')[0].replace(/\n  }\s*$/, '')
+  const scan = { command: new Function('registry', body)({ packagedDir: '', firstPartyDir: first, pluginsDir: third }) }
   const result = spawnSync(scan.command[0], scan.command.slice(1), { encoding: 'utf8' })
   assertEqual(result.status, 0, 'manifest scan completes')
   assertEqual(result.stderr, '', 'manifest scan has no read errors')

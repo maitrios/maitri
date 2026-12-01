@@ -21,7 +21,10 @@ function panelFiles(dir) {
   return out
 }
 
-const users = panelFiles(root + '/shell/plugins').filter(file => /^\s*KeyboardPanel\s*\{/m.test(fs.readFileSync(file, 'utf8')))
+// The vendored maitri.display panel (shell/plugins/panels/display/README.md)
+// tracks its own upstream and still builds its content eagerly.
+const vendored = new Set([path.join(root, 'shell/plugins/panels/display/Panel.qml')])
+const users = panelFiles(root + '/shell/plugins').filter(file => !vendored.has(file) && /^\s*KeyboardPanel\s*\{/m.test(fs.readFileSync(file, 'utf8')))
 assert(users.length >= 10, 'first-party keyboard panels are found', String(users.length))
 
 for (const file of users) {

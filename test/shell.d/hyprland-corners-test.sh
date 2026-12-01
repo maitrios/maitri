@@ -55,10 +55,10 @@ HOME="$home_dir" XDG_STATE_HOME="$state_home" MAITRI_PATH="$ROOT" PATH="$stub_di
 [[ $(HOME="$home_dir" XDG_STATE_HOME="$state_home" PATH="$ROOT/bin:$PATH" maitri-hyprland-corners) == "sharp" ]] || fail "corners are read from XDG_STATE_HOME"
 pass "corners follow XDG_STATE_HOME"
 
-# Rounded corners are Solitude's, so the two must not drift apart.
-[[ $(grep -E '^\s*rounding(_power)? =' "$ROOT/default/hypr/toggles/corners-rounded.lua") == "$(grep -E '^\s*rounding(_power)? =' "$ROOT/themes/solitude/hyprland.lua")" ]] ||
-  fail "rounded corners match Solitude's"
-pass "rounded corners match Solitude's"
+# Upstream ties rounded corners to its Solitude theme, which maitri doesn't ship.
+grep -qE '^\s*rounding = [1-9]' "$ROOT/default/hypr/toggles/corners-rounded.lua" ||
+  fail "rounded corners round"
+pass "rounded corners round"
 
 # A failed save keeps the corners already chosen.
 run maitri-hyprland-corners rounded

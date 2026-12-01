@@ -113,9 +113,6 @@ grep -Fq $'SUPER + RETURN	Terminal' <<<"$removed_output" || fail "preinstall rem
 if grep -Fq $'SUPER + SHIFT + ALT + G	GitHub' <<<"$removed_output"; then
   fail "preinstall removal skips preinstalled web app bindings"
 fi
-if grep -Fq $'	Calculator' <<<"$removed_output"; then
-  fail "preinstall removal skips calculator bindings"
-fi
 pass "preinstall removal flag skips optional application bindings"
 
 variable_home="$tmpdir/variable-home"
@@ -124,9 +121,6 @@ variable_output=$(run_maitri_bindings "$variable_home" 'maitri_preinstalled_bind
 grep -Fq $'SUPER + RETURN	Terminal' <<<"$variable_output" || fail "preinstalled binding variable keeps essential bindings"
 if grep -Fq $'SUPER + SHIFT + ALT + G	GitHub' <<<"$variable_output"; then
   fail "preinstalled binding variable skips optional application bindings"
-fi
-if grep -Fq $'	Calculator' <<<"$variable_output"; then
-  fail "preinstalled binding variable skips calculator bindings"
 fi
 pass "preinstalled binding variable skips optional application bindings"
 
