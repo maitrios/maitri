@@ -132,14 +132,13 @@ run_theme_set() {
 
 # A first switch sets up the scratch home, so the timed ones change between two
 # themes the way a user would.
-run_theme_set "Catppuccin" || fail "theme set runs in a scratch home" "$(cat "$sandbox/theme-set.log")"
+run_theme_set "Ember" || fail "theme set runs in a scratch home" "$(cat "$sandbox/theme-set.log")"
 
-# Each theme is held to the budget on its own: the two take different paths
-# through the hooks (Tokyo Night's VS Code extension is installed, Catppuccin's
-# is not), and a fast one must not cover for a slow one.
+# Each theme is held to the budget on its own, so a fast one must not cover
+# for a slow one.
 declare -A best=()
 slowest_theme=""
-for theme in "Tokyo Night" "Catppuccin" "Tokyo Night" "Catppuccin"; do
+for theme in "Amethyst" "Ember" "Amethyst" "Ember"; do
   : >"$calls"
   start=$EPOCHREALTIME
   run_theme_set "$theme" || fail "theme set switches to $theme in a scratch home" "$(cat "$sandbox/theme-set.log")"
@@ -158,7 +157,7 @@ done
 
 # The stubs only prove anything if the switches reached them.
 cat "$sandbox"/calls-*.log >"$sandbox/calls-all.log"
-for reached in "pgrep -x hunk" "qmk_hid via" "tmux list-sessions" "hyprctl reload" "maitri-theme-set-browser-policy"; do
+for reached in "pgrep -x hunk" "qmk_hid via" "tmux list-sessions" "hyprctl reload"; do
   grep -qF -- "$reached" "$sandbox/calls-all.log" ||
     fail "theme set reaches the stubbed apps ($reached)" "$(cut -c1-160 "$sandbox/calls-all.log" | sort -u)"
 done
@@ -193,8 +192,8 @@ pass "theme set reads VS Code's extension registry instead of starting the edito
 # stays held until the gate opens (10s at most), and returns having sent both.
 sleep 1.5
 : >"$calls"
-HUNK_GATE="$sandbox/hunk-gate" run_theme_set "Catppuccin" ||
-  fail "theme set switches to Catppuccin in a scratch home" "$(cat "$sandbox/theme-set.log")"
+HUNK_GATE="$sandbox/hunk-gate" run_theme_set "Ember" ||
+  fail "theme set switches to Ember in a scratch home" "$(cat "$sandbox/theme-set.log")"
 nudges=$(grep -c '^pkill -WINCH -x hunk' "$calls" || true)
 touch "$sandbox/hunk-gate"
 (( nudges == 1 )) || fail "theme set returns before Hunk's settle nudge" "Hunk was nudged $nudges times before the switch returned."

@@ -22,8 +22,21 @@ current_background_name() {
   basename "$(readlink "$current_state/background")"
 }
 
-theme_a="tokyo-night"
-theme_b="catppuccin"
+# maitri's packaged themes carry one background each, so two user themes give
+# the test several backgrounds per theme and one filename the themes share.
+theme_a="alpha"
+theme_b="beta"
+user_themes="$test_home/.config/maitri/themes"
+for theme in "$theme_a" "$theme_b"; do
+  mkdir -p "$user_themes/$theme/backgrounds"
+  cp "$ROOT/themes/amethyst/colors.toml" "$user_themes/$theme/colors.toml"
+done
+for name in a b shared; do
+  cp "$ROOT/themes/amethyst/backgrounds/amethyst.png" "$user_themes/$theme_a/backgrounds/$name.png"
+done
+for name in c shared; do
+  cp "$ROOT/themes/ember/backgrounds/ember.png" "$user_themes/$theme_b/backgrounds/$name.png"
+done
 
 set_theme "$theme_a"
 mapfile -t theme_a_backgrounds < <(find "$current_state/theme/backgrounds" -maxdepth 1 -type f -print | sort)
@@ -39,7 +52,7 @@ mapfile -t theme_b_backgrounds < <(find "$current_state/theme/backgrounds" -maxd
 theme_b_first=${theme_b_backgrounds[0]##*/}
 
 common_background=$(comm -12 \
-  <(find "$ROOT/themes/$theme_a/backgrounds" -maxdepth 1 -type f -printf '%f\n' | sort) \
+  <(find "$user_themes/$theme_a/backgrounds" -maxdepth 1 -type f -printf '%f\n' | sort) \
   <(find "$current_state/theme/backgrounds" -maxdepth 1 -type f -printf '%f\n' | sort) | head -n 1)
 [[ -n $common_background ]] || fail "test themes share a background filename"
 theme_b_common_path=$(find "$current_state/theme/backgrounds" -maxdepth 1 -type f -name "$common_background" -print -quit)

@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# maitri:summary=Render text as ASCII art in the font the maitri logo is drawn in
+# maitri:summary=Render text as ASCII art in the Delta Corps Priest 1 FIGlet font
 # maitri:args=[text...]
 # maitri:examples=maitri ascii maitri | maitri ascii "Hello there"
 
@@ -10,8 +10,8 @@ usage() {
   cat <<'EOF'
 Usage: maitri-ascii [text...]
 
-Renders text as ASCII art in Delta Corps Priest 1, the FIGlet font the maitri
-logo is drawn in. Reads the text from stdin when given none.
+Renders text as ASCII art in Delta Corps Priest 1, a FIGlet font. Reads the
+text from stdin when given none.
 
 Options:
       --help  Show this help

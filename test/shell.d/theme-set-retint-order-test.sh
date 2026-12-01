@@ -14,7 +14,7 @@ log="$test_tmp/commands"
 mkdir -p "$state" "$commands" "$home/.local/state/maitri/theme-backgrounds"
 for theme in alpha beta; do
   mkdir -p "$themes/$theme/backgrounds/intros"
-  cp "$ROOT/themes/tokyo-night/colors.toml" "$themes/$theme/colors.toml"
+  cp "$ROOT/themes/amethyst/colors.toml" "$themes/$theme/colors.toml"
   printf 'still\n' >"$themes/$theme/backgrounds/1-sky.webp"
   printf 'intro\n' >"$themes/$theme/backgrounds/intros/1-sky.mp4"
 done
@@ -22,14 +22,14 @@ cp -r "$themes/alpha" "$state/theme"
 printf 'alpha\n' >"$state/theme.name"
 ln -s "$state/theme/backgrounds/1-sky.webp" "$state/background"
 
-# Every retint logs its name. The browser one reads the theme when it starts,
-# as the real one reads its colour, logs it when it finishes, and holds until
-# released, standing in for a slow policy write; with TEST_HOLD_THEME it holds
-# only once, for that theme. The VS Code one fails.
+# Every retint logs its name. The Chromium one (logged as browser-for) reads
+# the theme when it starts, logs it when it finishes, and holds until released,
+# standing in for a slow retint; with TEST_HOLD_THEME it holds only once, for
+# that theme. The VS Code one fails.
 cat >"$commands/retint" <<'STUB'
 #!/bin/bash
 name=${0##*/}
-if [[ $name == maitri-theme-set-browser ]]; then
+if [[ $name == maitri-theme-set-chromium ]]; then
   theme=$(<"$TEST_STATE/theme.name")
   if [[ -z ${TEST_HOLD_THEME:-} || ($theme == "$TEST_HOLD_THEME" && ! -f $TEST_TMP/held) ]]; then
     touch "$TEST_TMP/held"
@@ -39,7 +39,7 @@ if [[ $name == maitri-theme-set-browser ]]; then
     done
   fi
   echo "browser-for $theme" >>"$TEST_LOG"
-  # The real one hands its stdin to the policy writer, which prompts there.
+  # A retint that prompts reads the switch's stdin.
   if [[ -n ${TEST_READ_STDIN:-} ]] && read -r -t 1 line; then
     echo "browser-stdin $line" >>"$TEST_LOG"
   fi
@@ -154,7 +154,7 @@ done
 touch "$test_tmp/intro-done"
 wait_logged '^maitri-theme-set-gnome$' "other apps retint once the intro has revealed"
 wait_logged '^maitri-theme-bg-cache$' "thumbnail warmup starts once the intro has revealed"
-! grep -qx 'maitri-theme-set-browser' "$log" || fail "the held browser retint is still running"
+! grep -qx 'maitri-theme-set-chromium' "$log" || fail "the held browser retint is still running"
 touch "$test_tmp/release"
 wait_logged '^maitri-hook$' "the theme-set hook runs after the other retints"
 wait_logged '^notify: .*maitri-theme-set-vscode failed' "a failed detached retint is reported in a notification"
@@ -166,7 +166,7 @@ pass "terminals retint during an intro and the other apps follow without holding
 rm -f "$test_tmp/release"
 MAITRI_THEME_SKIP_BACKGROUND=1 set_theme beta
 grep -qx 'maitri-restart-hyprctl' "$log" || fail "a switch without an intro reloads Hyprland before returning"
-! grep -qx 'maitri-theme-set-browser' "$log" || fail "the browser retint does not hold up the switch"
+! grep -qx 'maitri-theme-set-chromium' "$log" || fail "the browser retint does not hold up the switch"
 touch "$test_tmp/release"
 wait_for_detached_work
 pass "a switch without an intro reloads Hyprland with the terminals"
@@ -175,7 +175,7 @@ rm -f "$test_tmp/release"
 (sleep 0.3; touch "$test_tmp/release") &
 MAITRI_THEME_WAIT=1 MAITRI_THEME_SKIP_BACKGROUND=1 set_theme beta
 wait
-for command in maitri-theme-set-browser maitri-hook; do
+for command in maitri-theme-set-chromium maitri-hook; do
   grep -qx "$command" "$log" || fail "MAITRI_THEME_WAIT=1 returns only after $command" "$(cat "$log")"
 done
 grep -q 'Theme retint failed: maitri-theme-set-vscode' "$test_tmp/stderr" || fail "a waited-for failure is named on stderr"
@@ -268,8 +268,8 @@ grep -qx 'Theme retint failed: maitri-theme-set-vscode' "$home/.local/state/mait
 (( $(grep -c '^browser-for ' "$log") == 1 )) || fail "only alpha's batch retints" "$(cat "$log")"
 pass "a superseded batch leaves the theme-set log to the newer one"
 
-# A switch that waits hands its stdin to the retints, so the browser policy
-# can prompt on the terminal the switch was typed in.
+# A switch that waits hands its stdin to the retints, so a retint can prompt
+# on the terminal the switch was typed in.
 rm -f "$test_tmp/held"
 touch "$test_tmp/release"
 : >"$log"
