@@ -82,9 +82,16 @@ bin/maitri-*                  ──►  maitri             /usr/bin/maitri-*
                                                         (and symlinks in /usr/share/maitri/bin/)
 bin/maitri-debug,
 bin/maitri-debug-idle         ──►  maitri-settings    /usr/bin/  (needed before maitri is installed)
+bin/maitri-sudo-passwordless,
+bin/maitri-security-functions ──►  maitri-settings    /usr/bin/  (the passwordless-sudo grant must expire
+                                                        even without maitri; see passwordless-sudo.md)
 
 default/libalpm/hooks/*.hook
                                 ──►  maitri             /usr/share/libalpm/hooks/*.hook
+default/libalpm/hooks/05-maitri-passwordless-revoke.hook
+                                ──►  maitri-settings    /usr/share/libalpm/hooks/  (with the grant command)
+etc/tmpfiles.d/maitri-nopasswd-sudo.conf
+                                ──►  maitri-settings    /etc/tmpfiles.d/
 
 install/**                     ──►  maitri             /usr/share/maitri/install/
 migrations/**                  ──►  maitri             /usr/share/maitri/migrations/
@@ -109,7 +116,7 @@ default/applications/*.desktop
 applications/icons/*           ──►  maitri-settings    /usr/share/icons/hicolor/{48,256,scalable}/apps/
 
 etc/**                         ──►  maitri-settings    /etc/**           (drop-ins we own outright)
-  ├─ mkinitcpio.conf.d/{00-maitri-hooks,maitri_hooks,thunderbolt_module}.conf
+  ├─ mkinitcpio.conf.d/{00-maitri-hooks,maitri_hooks,zz-maitri-nvidia-kms,thunderbolt_module}.conf
   ├─ limine-entry-tool.d/{maitri-defaults,maitri-uki}.conf
   ├─ mise/conf.d/{maitri,maitri-tools,maitri-agent-accounts}.toml
   ├─ NetworkManager/, sudoers.d/, sysctl.d/, tmpfiles.d/,
