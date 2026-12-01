@@ -10,7 +10,8 @@ trap 'rm -rf "$test_tmp"' EXIT
 mock_bin="$test_tmp/bin"
 mkdir -p "$mock_bin" "$test_tmp/home" "$test_tmp/home/.hermes/profiles/james"
 
-for command in xdg-user-dirs-update xdg-settings xdg-mime; do
+# update-desktop-database is desktop-file-utils', which a test machine may lack.
+for command in xdg-user-dirs-update xdg-settings xdg-mime update-desktop-database; do
   printf '#!/bin/bash\nprintf "%%s %%s\\n" "${0##*/}" "$*" >>"$TEST_COMMAND_LOG"\n' >"$mock_bin/$command"
 done
 export TEST_COMMAND_LOG=$test_tmp/commands.log

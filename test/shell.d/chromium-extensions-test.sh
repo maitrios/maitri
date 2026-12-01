@@ -23,7 +23,6 @@ extension_id() {
 # would orphan the same things, so the ids that shipped stay pinned here.
 declare -A shipped_id=(
   [copy-url]=bgpiichlckmfanooecilcjemknkcpngb
-  [whatsapp-slim]=amhpgjbcfakkmkeojmoaoiochhifohdi
   [yt-dlp]=dedjgknigfeelejglamclffonmophnfl
 )
 declare -A extension_manifest
@@ -99,31 +98,3 @@ for template in "$ROOT"/default/chromium/native-messaging-hosts/*.json; do
   done
 done
 pass "a fresh install registers every native messaging host for Chromium and Brave Origin"
-
-# --- WhatsApp Slim ---
-
-# The content script switches WhatsApp Web to its system theme mode, which it
-# only reads at startup, so it reloads once; with the mode already set it must
-# not reload again, or the page would never finish loading.
-if command -v node >/dev/null; then
-  reloads=$(node - "$ROOT/default/chromium/extensions/whatsapp-slim/system-theme.js" <<'JS'
-const fs = require("fs")
-const source = fs.readFileSync(process.argv[2], "utf8")
-const values = new Map()
-const reloads = []
-global.localStorage = {
-  getItem: key => values.get(key),
-  setItem: (key, value) => values.set(key, value),
-}
-for (const run of [1, 2]) {
-  global.location = { reload: () => reloads.push(run) }
-  eval(source)
-}
-process.stdout.write(`${values.get("system-theme-mode")}:${reloads.join(",")}`)
-JS
-  )
-  [[ $reloads == "true:1" ]] || fail "WhatsApp selects its system theme mode and reloads only once" "$reloads"
-  pass "WhatsApp follows the system theme through its slim extension"
-else
-  skip "node is not installed; skipping the WhatsApp Slim content script check"
-fi

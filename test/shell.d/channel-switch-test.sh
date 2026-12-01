@@ -58,19 +58,19 @@ PY
 run_channel() {
   "$MAITRI_PATH/bin/maitri-channel-set" "$@" >"$boundary_tmp/output" 2>&1
 }
-for channel in stable rc edge dev; do
+for channel in stable edge dev; do
   reset_boundary
   run_channel "$channel" || fail "$channel failed" "$(<"$boundary_tmp/output")"
   assert_channel_order
   pass "$channel runs the refresh hook before the transaction and hands off to one update authorization"
 done
 
-# Every aarch64 platform switches to all four channels, copying its own
+# Every aarch64 platform switches to all three channels, copying its own
 # templates.
 for platform in aarch64 aarch64-apple; do
   case $platform in
-    aarch64-apple) templates=default/pacman/aarch64-apple channels="stable rc edge dev" ;;
-    *) templates=default/pacman/aarch64 channels="stable rc edge dev" ;;
+    aarch64-apple) templates=default/pacman/aarch64-apple channels="stable edge dev" ;;
+    *) templates=default/pacman/aarch64 channels="stable edge dev" ;;
   esac
   for channel in $channels; do
     # dev refreshes from the checkout it links, on edge.

@@ -10,7 +10,7 @@ copy_boundary_file bin/maitri-apply-pacman
 copy_boundary_file bin/maitri-update
 export MAITRI_UPDATE_LOGGED=1
 
-# Leaving edge for stable or rc swaps maitri-dev and maitri-settings-dev for
+# Leaving edge for stable swaps maitri-dev and maitri-settings-dev for
 # maitri and maitri-settings. Stable's repository listed an maitri-dev from
 # August (4.0.0.r1832) until October 2026, and the refresh before the swap is
 # a downgrade-capable upgrade. Every privileged step is a stand-in; pacman is a
@@ -66,7 +66,7 @@ checkout="$SUDO_TEST_HOME/maitri"
 mkdir -p "$checkout/.git" "$checkout/shell"
 
 for source in edge dev; do
-  for channel in stable rc; do
+  for channel in stable; do
     reset_boundary
     printf 'maitri-dev 4.0.0.r7052.ga6dcc31-1\nmaitri-settings-dev 4.0.0.r7052.ga6dcc31-1\n' >"$SUDO_TEST_INSTALLED_FILE"
     root=$SUDO_TEST_ROOT

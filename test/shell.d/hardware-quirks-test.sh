@@ -222,7 +222,6 @@ leaves=(
   hardware/surface.sh
   hardware/fix-surface-keyboard.sh
   hardware/lenovo/thinkpad-t14s-camera.sh
-  hardware/dell-xps13-ptl-speaker-firmware.sh
   hardware/dell-xps13-sidecar-amps.sh
   user/hardware/fix-nouveau-cursor.sh
 )
@@ -268,10 +267,6 @@ hardware/lenovo/thinkpad-t14s-camera.sh|t14s-21n1+unreadable|0
 hardware/lenovo/thinkpad-t14s-camera.sh|t14s-21n1-not-qualcomm|0
 hardware/lenovo/thinkpad-t14s-camera.sh|t14-gen4|0
 hardware/lenovo/thinkpad-t14s-camera.sh|yoga-slim7x|0
-hardware/dell-xps13-ptl-speaker-firmware.sh|xps13-ptl|0|pkg-add linux-firmware-cirrus-dx13260
-hardware/dell-xps13-ptl-speaker-firmware.sh|xps13-ptl+unreadable|0
-hardware/dell-xps13-ptl-speaker-firmware.sh|xps13-wcl|0
-hardware/dell-xps13-ptl-speaker-firmware.sh|xps13-dx13261|0
 hardware/dell-xps13-sidecar-amps.sh|xps13-ptl|0|pkg-add dell-xps13-sidecar-amps|sudo dell-xps13-sidecar-amps-apply
 hardware/dell-xps13-sidecar-amps.sh|xps13-dx13261|0
 hardware/dell-xps13-sidecar-amps.sh|xps13-sku-0e54|0

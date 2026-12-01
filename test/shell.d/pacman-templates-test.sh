@@ -17,7 +17,7 @@ source "$ROOT/install/helpers/pacman.sh"
 
 platforms="x86 aarch64 aarch64-apple"
 channels_for() {
-  echo "stable rc edge"
+  echo "stable edge"
 }
 
 # ── the templates ────────────────────────────────────────────────────────────
@@ -58,28 +58,32 @@ for platform in $platforms; do
       aarch64-apple) expected="maitri asahi-alarm core extra alarm " ;;
     esac
     [[ $list == "$expected" ]] || fail "$platform $channel: repositories in order" "$list"
-    # $arch stays literal: pacman fills it in on the machine.
+    # x86 takes [maitri] from the channel's GitHub Release on maitri-pkgs and
+    # Arch from its geo mirror. The aarch64 templates are upstream's: $arch
+    # stays literal, pacman fills it in on the machine, and Arch Linux ARM's
+    # mirror is the channel's arm-<channel>-mirror, edge without the channel.
     server=$(sed -n '/^\[maitri\]/,/^\[/s/^Server = //p' "$templates/pacman-$channel.conf")
-    [[ $server == "https://pkgs.omarchy.org/$channel/\$arch" ]] ||
-      fail "$platform $channel: maitri's $channel repository" "$server"
-    # The Arch mirror is the same channel's: x86's at <channel>-mirror, Arch
-    # Linux ARM's at arm-<channel>-mirror, edge without the channel.
-    case $platform in
-      x86) host=mirror.omarchy.org layout='$repo/os/$arch' ;;
-      *) host=arm-mirror.omarchy.org layout='$arch/$repo' ;;
-    esac
-    [[ $channel == "edge" ]] || host=${host/mirror/$channel-mirror}
     mirror=$(sed -n 's/^Server = //p' "$templates/mirrorlist-$channel")
-    [[ $mirror == "https://$host/$layout" ]] || fail "$platform $channel: the $channel Arch mirror" "$mirror"
+    if [[ $platform == "x86" ]]; then
+      [[ $server == "https://github.com/maitrios/maitri-pkgs/releases/download/$channel" ]] ||
+        fail "$platform $channel: maitri's $channel repository" "$server"
+      [[ $mirror == 'https://geo.mirror.pkgbuild.com/$repo/os/$arch' ]] || fail "$platform $channel: the Arch geo mirror" "$mirror"
+    else
+      [[ $server == "https://pkgs.omarchy.org/$channel/\$arch" ]] ||
+        fail "$platform $channel: the $channel repository" "$server"
+      host=arm-mirror.omarchy.org layout='$arch/$repo'
+      [[ $channel == "edge" ]] || host=${host/mirror/$channel-mirror}
+      [[ $mirror == "https://$host/$layout" ]] || fail "$platform $channel: the $channel Arch mirror" "$mirror"
+    fi
   done
 done
-pass "every platform has templates for stable, rc and edge, each with its repositories in order and its channel's mirrors"
+pass "every platform has templates for stable and edge, each with its repositories in order and its channel's mirrors"
 
 # maitri-version-channel names each template pair's channel: the menu's
 # checkmarks and a refresh with no channel go by it.
 sed -e "s|/etc/pacman.d/mirrorlist|$work/mirrorlist|g" -e "s|/etc/pacman.conf|$work/pacman.conf|g" \
   "$ROOT/bin/maitri-version-channel" >"$work/version-channel"
-for platform in $platforms; do
+for platform in x86; do
   templates=$(maitri_pacman_templates "$platform")
   for channel in $(channels_for "$platform"); do
     cp "$templates/pacman-$channel.conf" "$work/pacman.conf"
@@ -88,7 +92,7 @@ for platform in $platforms; do
     [[ $said == "$channel" ]] || fail "$platform $channel: maitri-version-channel names it" "$said"
   done
 done
-pass "maitri-version-channel names the channel of every platform's templates"
+pass "maitri-version-channel names the channel of the x86 templates"
 
 # ── install finalization ─────────────────────────────────────────────────────
 
@@ -104,7 +108,7 @@ chmod +x "$finalize_bin"/*
 finalize_root=$work/finalize-root
 mkdir -p "$finalize_root/bin" "$finalize_root/install/post-install" "$finalize_root/default"
 cp -r "$ROOT/install/helpers" "$finalize_root/install/"
-cp -r "$ROOT/default/pacman" "$ROOT/default/regions" "$finalize_root/default/"
+cp -r "$ROOT/default/pacman" "$finalize_root/default/"
 cp "$ROOT/install/post-install/pacman.sh" "$work/finalize.sh"
 target_etc='etc="${2:-/}/etc"'
 grep -Fqx "  $target_etc" "$ROOT/bin/maitri-apply-pacman" || fail "maitri-apply-pacman still names its target etc"
@@ -188,8 +192,8 @@ expected = [
 assert copies == expected, events
 hook = events.index('step:maitri-hook pre-refresh-pacman')
 upgrade = 'step:pacman -Syyuu --noconfirm'
-if channel in ('stable', 'rc'):
-  # The -dev pair is edge's: an old build of it in a stable or rc repository is
+if channel == 'stable':
+  # The -dev pair is edge's: an old build of it in the stable repository is
   # left to the channel switch's swap.
   upgrade += ' --ignore maitri-dev,maitri-settings-dev'
 transaction = events.index(upgrade)
@@ -199,7 +203,7 @@ PY
 done
 pass "a refresh renders and copies the named channel, or the platform default when the current channel is unknown, then runs the hook and the upgrade"
 
-for channel in stable rc edge dev; do
+for channel in stable edge dev; do
   reset_boundary
   SUDO_TEST_CHANNEL=$channel refresh || fail "refresh preserves $channel" "$(cat "$boundary_tmp/output")"
   expected=$channel
@@ -209,12 +213,12 @@ for channel in stable rc edge dev; do
   grep -F "step:cp $SUDO_TEST_ROOT/default/pacman/mirrorlist-$expected " "$SUDO_TEST_LOG" >/dev/null ||
     fail "$channel refresh uses $expected mirrors" "$(events)"
 done
-pass "a refresh with no channel preserves stable, rc and edge, and uses edge for a linked dev checkout"
+pass "a refresh with no channel preserves stable and edge, and uses edge for a linked dev checkout"
 
 reset_boundary
-SUDO_TEST_CHANNEL=edge SUDO_TEST_CHANNEL_FAIL=1 refresh rc || fail "explicit rc overrides current edge without detecting it"
-grep -F "step:cp $SUDO_TEST_ROOT/default/pacman/pacman-rc.conf " "$SUDO_TEST_LOG" >/dev/null ||
-  fail "explicit rc overrides current edge" "$(events)"
+SUDO_TEST_CHANNEL=edge SUDO_TEST_CHANNEL_FAIL=1 refresh stable || fail "explicit stable overrides current edge without detecting it"
+grep -F "step:cp $SUDO_TEST_ROOT/default/pacman/pacman-stable.conf " "$SUDO_TEST_LOG" >/dev/null ||
+  fail "explicit stable overrides current edge" "$(events)"
 pass "an explicit channel overrides the current channel without querying it"
 
 mv "$SUDO_TEST_ROOT/default/pacman/aarch64-apple/pacman-stable.conf" "$boundary_tmp/saved-template"

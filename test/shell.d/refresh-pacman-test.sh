@@ -16,8 +16,15 @@ write_stub() {
   chmod +x "$stub_bin/$1"
 }
 
+# Root copies the files the caller rendered; keep what reached /etc.
 write_stub sudo '#!/bin/bash
-echo "sudo $*" >>"$REFRESH_TEST_LOG"'
+echo "sudo $*" >>"$REFRESH_TEST_LOG"
+if [[ $1 == "cp" && $3 != /etc/* ]]; then
+  case "$4" in
+    /etc/pacman.conf) /usr/bin/cp "$3" "$REFRESH_TEST_ETC/pacman.conf" ;;
+    /etc/pacman.d/mirrorlist) /usr/bin/cp "$3" "$REFRESH_TEST_ETC/mirrorlist" ;;
+  esac
+fi'
 write_stub maitri-hook '#!/bin/bash
 echo "hook $*" >>"$REFRESH_TEST_LOG"'
 write_stub maitri-update-pacman '#!/bin/bash
@@ -27,14 +34,24 @@ echo "channel-current" >>"$REFRESH_TEST_LOG"
 [[ ${REFRESH_TEST_CHANNEL_FAIL:-0} != "1" ]] || exit 1
 echo "${REFRESH_TEST_CHANNEL:-unknown}"'
 
+etc_dir="$test_tmp/etc"
+mkdir -p "$etc_dir"
 refresh() {
   : >"$log"
-  MAITRI_PATH="$ROOT" REFRESH_TEST_LOG="$log" PATH="$stub_bin:$PATH" "$ROOT/bin/maitri-refresh-pacman" "$@" >"$test_tmp/output" 2>&1
+  rm -f "$etc_dir"/*
+  MAITRI_PATH="$ROOT" REFRESH_TEST_LOG="$log" REFRESH_TEST_ETC="$etc_dir" PATH="$stub_bin:$PATH" "$ROOT/bin/maitri-refresh-pacman" "$@" >"$test_tmp/output" 2>&1
 }
 
 copied() {
-  grep -Fxq "sudo cp -f $ROOT/default/pacman/pacman-$1.conf /etc/pacman.conf" "$log" &&
-    grep -Fxq "sudo cp -f $ROOT/default/pacman/mirrorlist-$1 /etc/pacman.d/mirrorlist" "$log"
+  cmp -s "$ROOT/default/pacman/pacman-$1.conf" "$etc_dir/pacman.conf" &&
+    cmp -s "$ROOT/default/pacman/mirrorlist-$1" "$etc_dir/mirrorlist"
+}
+
+# Stable leaves the edge-only -dev pair to the channel switch's swap.
+updated() {
+  local ignore=""
+  [[ $1 != "stable" ]] || ignore=" --ignore maitri-dev,maitri-settings-dev"
+  grep -Fxq "update-pacman -Syyuu --noconfirm$ignore" "$log"
 }
 
 for channel in stable edge dev unknown; do
@@ -43,7 +60,7 @@ for channel in stable edge dev unknown; do
   [[ $channel != "unknown" ]] || expected=stable
   REFRESH_TEST_CHANNEL=$channel refresh || fail "refresh on $channel completes" "$(cat "$test_tmp/output")"
   copied "$expected" || fail "refresh on $channel uses $expected" "$(cat "$log")"
-  grep -Fxq "update-pacman -Syyuu --noconfirm" "$log" || fail "refresh on $channel updates" "$(cat "$log")"
+  updated "$expected" || fail "refresh on $channel updates" "$(cat "$log")"
 done
 pass "a refresh with no channel keeps stable and edge, uses edge for a dev checkout and stable when unknown"
 

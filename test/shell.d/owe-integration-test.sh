@@ -20,14 +20,18 @@ done
 
 : >"$TEST_CALLS"
 HOME="$work/home" PATH="$work/bin:$PATH" bash "$ROOT/install/user/first-run/enable-user-units.sh"
-grep -E '^systemctl --user enable --now .*owed.service' "$TEST_CALLS" >/dev/null
-grep -Fx 'maitri-hook-install theme-set /usr/share/owe/10-owe-sync' "$TEST_CALLS" >/dev/null
-pass "fresh installs enable OWE and install the theme refresh hook"
+# maitri-pkgs doesn't build OWE, so fresh installs neither enable its daemon
+# nor install its theme hook.
+if grep -E 'owed\.service|/usr/share/owe/' "$TEST_CALLS"; then
+  fail "fresh installs leave OWE alone"
+fi
+grep -Fx 'systemctl --user enable --now hyprmoncfgd.service' "$TEST_CALLS" >/dev/null || fail "fresh installs enable their user units"
+pass "fresh installs enable their user units and leave OWE alone"
 
 : >"$TEST_CALLS"
 HOME="$work/home" PATH="$work/bin:$PATH" TEST_INPUT_FAIL=1 bash "$ROOT/install/user/first-run/enable-user-units.sh"
 grep -Fx 'maitri-input-method configure --defaults' "$TEST_CALLS" >/dev/null
-grep -E '^systemctl --user enable --now .*owed.service' "$TEST_CALLS" >/dev/null
+grep -Fx 'systemctl --user enable --now bt-agent.service' "$TEST_CALLS" >/dev/null
 pass "failed input defaults do not block enabling first-run services"
 
 cat >"$work/bin/ffmpegthumbnailer" <<'SH'

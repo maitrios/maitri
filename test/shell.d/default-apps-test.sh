@@ -217,23 +217,15 @@ MAITRI_TEST_REAL_BROWSER_INSTALL=true maitri-default-browser --install chromium 
 [[ $(maitri-default-browser) == "chromium" ]] || fail "Chromium becomes the default after its full installer succeeds"
 cmp -s "$ROOT/config/chromium-flags.conf" "$test_home/.config/chromium-flags.conf" ||
   fail "Chromium browser installer copies the default flags"
-grep -Fxq 'sudo:install -d -m 0755 -o root -g root /etc/chromium' "$setup_log" ||
-  fail "Chromium browser installer creates a root-owned Chromium policy parent"
-grep -Fxq 'sudo:install -d -m 0755 -o root -g root /etc/chromium/policies' "$setup_log" ||
-  fail "Chromium browser installer creates a root-owned Chromium policies parent"
-grep -Fxq 'sudo:install -d -m 0755 -o root -g root /etc/chromium/policies/managed' "$setup_log" ||
-  fail "Chromium browser installer creates a root-owned managed policy directory"
-grep -Fxq 'sudo:find /etc/chromium/policies/managed -mindepth 1 -maxdepth 1 ! -user root -exec rm -rf -- {} +' "$setup_log" ||
-  fail "Chromium browser installer drops non-root files from its policy directory"
-if grep -E 'groupadd|usermod|maitri-browser-policy' "$setup_log" >/dev/null; then
-  fail "Chromium browser installer does not create a browser-policy group" "$(cat "$setup_log")"
+# maitri doesn't force a theme color on Chromium, so it writes no managed
+# policy and runs no browser retint.
+if grep -E '/etc/chromium|groupadd|usermod|maitri-browser-policy|maitri-theme-set-browser' "$setup_log" >/dev/null; then
+  fail "Chromium browser installer leaves Chromium's policy and theme alone" "$(cat "$setup_log")"
 fi
 grep -Fxq 'maitri-install-chromium-copy-url:' "$setup_log" ||
   fail "Chromium browser installer registers the Copy URL host"
 grep -Fxq 'maitri-install-chromium-ytdlp:' "$setup_log" ||
   fail "Chromium browser installer registers the yt-dlp host"
-grep -Fxq 'maitri-theme-set-browser:' "$setup_log" ||
-  fail "Chromium browser installer applies the current theme"
 pass "Chromium browser installer restores the complete maitri setup"
 
 : >"$install_log"
@@ -276,7 +268,7 @@ fi
 [[ ! -e $installed_dir/chromium ]] || fail "failed Chromium package installation does not mark it installed"
 pass "failed Chromium package installation preserves the current default"
 
-if MAITRI_TEST_REAL_BROWSER_INSTALL=true MAITRI_TEST_SETUP_FAIL=sudo \
+if MAITRI_TEST_REAL_BROWSER_INSTALL=true MAITRI_TEST_SETUP_FAIL=maitri-install-chromium-copy-url \
   maitri-default-browser --install chromium >"$test_tmp/browser-install-failure" 2>&1; then
   fail "failed Chromium setup returns an error"
 fi

@@ -20,7 +20,6 @@ declare -A expected=(
   [maitri-locale-generate]="%wheel ALL=(root) NOPASSWD: $(jq -r 'keys | sort | map("/usr/bin/maitri-locale-generate " + .) | join(", ")' "$registry")"
   [maitri-passwd-tries]='Defaults passwd_tries=10'
   [maitri-sudo-timeout]='Defaults timestamp_timeout=10'
-  [maitri-theme-browser]='%wheel ALL=(root) NOPASSWD: /usr/bin/maitri-theme-set-browser-policy [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'
   [maitri-tzupdate]='%wheel ALL=(root) NOPASSWD: /usr/bin/timedatectl ^set-timezone [A-Za-z0-9_+][A-Za-z0-9_+.-]*(/[A-Za-z0-9_+][A-Za-z0-9_+.-]*)*$'
 )
 
@@ -183,32 +182,6 @@ SH
     skip "maitri's packaged locale registry is not installed; skipping the root locale.gen override probe"
   fi
 
-  # maitri-theme-set-browser-policy writes its fixed policy directories: a
-  # planted color.json directory or symlink is replaced, a planted managed
-  # directory symlink and a browser that is not installed are left alone.
-  etc=$(scratch_etc browser)
-  mkdir -p "$etc/chromium/policies/managed/color.json/nested" "$etc/brave/policies/managed" \
-    "$etc/opt/edge/policies" "$test_tmp/attacker"
-  printf 'original\n' >"$test_tmp/pwn"
-  ln -s "$test_tmp/pwn" "$etc/brave/policies/managed/color.json"
-  ln -s "$test_tmp/attacker" "$etc/opt/edge/policies/managed"
-  as_root "$etc" "$ROOT/bin/maitri-theme-set-browser-policy" 1c2027 </dev/null >/dev/null 2>&1 ||
-    fail "root maitri-theme-set-browser-policy writes the policy directories"
-  assert_trusted_path maitri-theme-set-browser-policy
-  for browser in chromium brave; do
-    policy="$etc/$browser/policies/managed/color.json"
-    [[ -f $policy && ! -L $policy ]] ||
-      fail "root maitri-theme-set-browser-policy replaces a planted $browser color.json with a file"
-    [[ $(jq -r .BrowserThemeColor "$policy") == "#1c2027" ]] ||
-      fail "root maitri-theme-set-browser-policy writes the color into $browser's policy"
-  done
-  [[ $(<"$test_tmp/pwn") == "original" ]] ||
-    fail "root maitri-theme-set-browser-policy does not write through a planted color.json symlink"
-  [[ -z $(ls -A "$test_tmp/attacker") ]] ||
-    fail "root maitri-theme-set-browser-policy skips a managed directory that is a symlink"
-  [[ ! -e $etc/opt/chrome ]] ||
-    fail "root maitri-theme-set-browser-policy does not create a policy root for a browser that is not installed"
-
   pass "root helpers resolve system tools from a trusted PATH and honor no caller overrides"
 else
   skip "no unprivileged user and mount namespace; skipping the root trusted-PATH probes"
@@ -217,9 +190,9 @@ fi
 # --- Self-elevating helpers take the grant only where it reaches ---
 
 # require_root returns immediately for root, so the stubs below would not stand
-# between these helpers and the host's real DNS and browser policy.
+# between these helpers and the host's real DNS.
 if (( EUID == 0 )); then
-  skip "running as root; skipping the elevation checks, which would rewrite this machine's DNS and browser policy"
+  skip "running as root; skipping the elevation checks, which would rewrite this machine's DNS"
   exit 0
 fi
 
@@ -295,7 +268,6 @@ maitri-dns|maitri-dns|Google|sudo /usr/bin/maitri-dns Google
 maitri-dns|maitri-dns|DHCP|sudo /usr/bin/maitri-dns DHCP
 maitri-dns|maitri-dns|cloudflare|sudo /usr/bin/maitri-dns Cloudflare
 maitri-dns|maitri-dns|Custom|pkexec /usr/bin/maitri-dns Custom
-maitri-theme-browser|maitri-theme-set-browser-policy|1c2027|sudo /usr/bin/maitri-theme-set-browser-policy 1c2027
 ROWS
 pass "helpers take the passwordless sudo grant where it reaches and polkit elsewhere"
 
@@ -309,10 +281,6 @@ expect_rejected() {
   [[ -z $got ]] || fail "$2 rejects '${*:3}' before elevating" "got: $got"
 }
 
-for bad in "" 1C2027 abc12 abc1234 1c202g ../../etc/passwd "1c2027 1c2027" '$(id)' "1c2027;id" "#1c2027"; do
-  expect_rejected maitri-theme-browser maitri-theme-set-browser-policy "$bad"
-done
-expect_rejected maitri-theme-browser maitri-theme-set-browser-policy 1c2027 ffffff
 for bad in Quad9 "Cloudflare;id" "Cloudflare Google"; do
   expect_rejected maitri-dns maitri-dns "$bad"
 done

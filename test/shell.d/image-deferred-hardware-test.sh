@@ -374,7 +374,7 @@ grep -Fqx "  $target_etc" "$ROOT/bin/maitri-apply-pacman" || fail "maitri-apply-
 sed "s|^  $target_etc\$|  etc=\"\${2:-\$MAITRI_IMAGE_ROOT}/etc\"|" "$ROOT/bin/maitri-apply-pacman" >"$fixture/bin/maitri-apply-pacman"
 chmod +x "$fixture/bin/maitri-apply-pacman"
 mkdir -p "$fixture/default"
-cp -r "$ROOT/default/pacman" "$ROOT/default/regions" "$fixture/default/"
+cp -r "$ROOT/default/pacman" "$fixture/default/"
 : >"$fixture/install/hardware/pacman.sh"
 for command in pacman-key maitri-pkg-add; do
   cat >"$keyring_bin/$command" <<'SH'

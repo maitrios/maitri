@@ -257,9 +257,9 @@ pass "Alt + Space toggles dictation and Right Alt records while held, once a bac
 
 # Fresh users receive the backend choice through the settings package's skel.
 cp "$ROOT/config/maitri/defaults/dictation" "$config"
-[[ $(maitri-default-dictation) == "superwhisper" ]] || fail "fresh users default to Superwhisper"
+[[ $(maitri-default-dictation) == "voxtype" ]] || fail "fresh users default to Voxtype"
 printf '%s\n' voxtype > "$config"
-pass "fresh users get Superwhisper as their default backend"
+pass "fresh users get Voxtype as their default backend"
 
 lua - <<'LUA' || fail "desktop integration follows the selected backend without personal Hyprland config"
 local root = os.getenv("ROOT")
