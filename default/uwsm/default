@@ -10,8 +10,8 @@ export TERMINAL=xdg-terminal-exec
 # Used by terminal programs to open files with the selected maitri default editor
 export EDITOR="maitri-launch-editor --inline"
 
-# Use a custom directory for screenshots
-# export OMASNAP_SCREENSHOT_DIR="$HOME/Pictures/Screenshots"
+# Use a custom directory for screenshots (remember to make the directory!)
+# export MAITRI_SCREENSHOT_DIR="$HOME/Pictures/Screenshots"
 
 # Use a custom directory for screenrecordings (remember to make the directory!)
 # export MAITRI_SCREENRECORD_DIR="$HOME/Videos/Screencasts"

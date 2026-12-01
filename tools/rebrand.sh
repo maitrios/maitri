@@ -126,6 +126,43 @@ DELETE_LIST=(
   'bin/omarchy-update-user-notify'
   # The maitri heart in default/plymouth/logos/heart.png replaces upstream's alternate boot logo.
   'default/plymouth/logos/oma.png'
+  # Omarchy 4.5 migrations that install omacom packages maitri-pkgs doesn't build (omasnap, owe,
+  # hype, monologue, signed, gliff, disktree, the titlebars plugin, its ppd fork, superwhisper),
+  # Basecamp/HEY CLIs maitri dropped with their web apps, and a Neovim transparency migration
+  # hashed against omarchy-nvim. Screenshots stay on Tensaku.
+  'migrations/1788129995.sh'
+  'migrations/1789764927.sh'
+  'migrations/1790539857.sh'
+  'migrations/1790542069.sh'
+  'migrations/1791708587.sh'
+  'migrations/1791542175.sh'
+  'migrations/1792041364.sh'
+  'migrations/1791345484.sh'
+  'migrations/1791403310.sh'
+  'migrations/1791554699.sh'
+  'migrations/1793667581.sh'
+  'migrations/1791723398.sh'
+  'migrations/1787215824.sh'
+  'migrations/1788941927.sh'
+  'test/shell.d/omasnap-test.sh'
+  'test/shell.d/nvim-transparency-migration-test.sh'
+  # The speed test client (/usr/lib/omarchy/speedtest) and the connectivity check talk to
+  # Omarchy's own servers; maitri keeps fast.com and NetworkManager's default (no probe).
+  'test/shell.d/network-speedtest-test.sh'
+  'etc/NetworkManager/conf.d/omarchy-connectivity.conf'
+  'migrations/1792507034.sh'
+  'default/systemd/timesyncd.conf.d/10-omarchy.conf'
+  # Regional mirrors live on omarchy.cn, which rebrands to a domain maitri doesn't own.
+  'default/regions/cn'
+  'test/shell.d/region-pacman-test.sh'
+  'test/shell.d/region-refresh-boundary-test.sh'
+  # Only the deleted monitor watcher called it.
+  'bin/omarchy-system-lid-inhibit'
+  'test/shell.d/lid-inhibit-test.sh'
+  # Upstream's own CI, review bot and security contact.
+  '.github/workflows/i18n-sync.yml'
+  '.greptile'
+  '.github/SECURITY.md'
 )
 
 # Stock upstream themes are not shipped; only maitri's own live in themes/.
