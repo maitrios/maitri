@@ -123,7 +123,6 @@ package_defaults = [
   ("default/systemd/user/maitri-crash-watch.service", "/usr/lib/systemd/user/maitri-crash-watch.service", "systemd/user/maitri-crash-watch.service"),
   ("default/systemd/user/wireplumber.service.d/10-maitri-camera-access.conf", "/usr/lib/systemd/user/wireplumber.service.d/10-maitri-camera-access.conf", "systemd/user/wireplumber.service.d/10-maitri-camera-access.conf"),
   ("default/systemd/zram-generator.conf.d/90-maitri.conf", "/usr/lib/systemd/zram-generator.conf.d/90-maitri.conf", "systemd/zram-generator.conf.d/90-maitri.conf"),
-  ("default/systemd/timesyncd.conf.d/10-maitri.conf", "/usr/lib/systemd/timesyncd.conf.d/10-maitri.conf", "systemd/timesyncd.conf.d/10-maitri.conf"),
   ("default/systemd/system/plocate-updatedb.service.d/10-maitri.conf", "/usr/lib/systemd/system/plocate-updatedb.service.d/10-maitri.conf", "systemd/system/plocate-updatedb.service.d/10-maitri.conf"),
   ("default/fonts/maitri/maitri.ttf", "/usr/share/fonts/maitri/maitri.ttf", "maitri.ttf"),
   ("default/snapper/root", "/etc/snapper/config-templates/maitri", "snapper/root"),

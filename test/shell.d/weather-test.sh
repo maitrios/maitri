@@ -155,9 +155,9 @@ mkdir -p "$test_tmp/bin"
 cat >"$test_tmp/bin/curl" <<'EOF'
 #!/bin/bash
 printf '%s\n' "${@: -1}" >>"$HOME/curl-urls"
-printf '%s\n' '{"name":"Amsterdam","latitude":52.37403,"longitude":4.88969,"country":"NL","timezone":"Europe/Amsterdam"}'
+printf '%s' 'Amsterdam, Netherlands'
 EOF
 chmod +x "$test_tmp/bin/curl"
-[[ $(PATH="$test_tmp/bin:$PATH" weather_location) == "Amsterdam" ]] || fail "weather location names the place geo.omarchy.org detected"
-[[ $(cat "$test_tmp/curl-urls") == "https://geo.omarchy.org/" ]] || fail "weather location asks only geo.omarchy.org" "$(cat "$test_tmp/curl-urls")"
-pass "weather location names the place geo.omarchy.org detected when none is stored"
+[[ $(PATH="$test_tmp/bin:$PATH" weather_location) == "Amsterdam" ]] || fail "weather location names the place wttr.in detected"
+[[ $(cat "$test_tmp/curl-urls") == "https://wttr.in/?format=%l" ]] || fail "weather location asks only wttr.in" "$(cat "$test_tmp/curl-urls")"
+pass "weather location names the place wttr.in detected when none is stored"

@@ -143,7 +143,6 @@ default/**                     ──►  maitri-settings    /usr/share/maitri/d
   ├─ systemd/user/wireplumber.service.d/10-maitri-camera-access.conf  /usr/lib/systemd/user/wireplumber.service.d/
   ├─ systemd/system-sleep/unmount-fuse                  /usr/lib/systemd/system-sleep/
   ├─ systemd/zram-generator.conf.d/90-maitri.conf      /usr/lib/systemd/zram-generator.conf.d/
-  ├─ systemd/timesyncd.conf.d/10-maitri.conf          /usr/lib/systemd/timesyncd.conf.d/
   ├─ fonts/maitri/maitri.ttf                          /usr/share/fonts/maitri/
   ├─ sddm/maitri/                                      /usr/share/sddm/themes/maitri/
   ├─ sddm/hyprland.lua                                  /usr/share/sddm/hyprland.lua
