@@ -10,10 +10,9 @@ BarWidget {
   id: root
   moduleName: "maitri.workspaces"
 
-  // Every monitor has workspaces 1-10 of its own, which Hyprland numbers in a
-  // block of ten per monitor: 1-10, 11-20, and so on (see
-  // default/hypr/monitor-workspaces.lua). Each bar shows its own monitor's block,
-  // numbered 1-10, and the one that monitor shows, whichever monitor has focus.
+  // Workspaces are global (hyprmoncfgd owns which monitor shows what), so each
+  // bar shows the block of ten its monitor's workspace is in, numbered 1-10,
+  // and the one that monitor shows, whichever monitor has focus.
   readonly property int slots: 10
 
   readonly property var monitor: {
@@ -22,28 +21,6 @@ BarWidget {
     return screen ? Hyprland.monitorFor(screen) : Hyprland.focusedMonitor
   }
   readonly property string monitorName: root.monitor ? root.monitor.name : ""
-
-  // Connector -> block, from the file Hyprland keeps them in.
-  property var blocks: ({})
-
-  function readBlocks(text) {
-    var next = {}
-    var lines = String(text || "").split("\n")
-    for (var i = 0; i < lines.length; i++) {
-      var fields = lines[i].split("\t")
-      if (fields.length >= 3 && fields[1] !== "") next[fields[1]] = parseInt(fields[0], 10)
-    }
-    root.blocks = next
-  }
-
-  FileView {
-    path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/maitri/monitor-workspaces"
-    watchChanges: true
-    printErrors: false
-    onFileChanged: reload()
-    onLoaded: root.readBlocks(text())
-    onLoadFailed: root.readBlocks("")
-  }
 
   function blockOf(id) {
     return Math.floor((id - 1) / root.slots)
@@ -57,11 +34,8 @@ BarWidget {
     return root.monitor && root.monitor.activeWorkspace ? root.monitor.activeWorkspace.id : -1
   }
 
-  // Until Hyprland has written the file, the workspace a monitor shows is in
-  // its own block.
+  // The block the workspace this monitor shows is in.
   readonly property int block: {
-    var block = root.blocks[root.monitorName]
-    if (block !== undefined) return block
     var active = root.activeWorkspaceId()
     return active > 0 ? root.blockOf(active) : 0
   }
@@ -104,11 +78,7 @@ BarWidget {
   }
 
   function focusWorkspace(id) {
-    if (root.blockOf(id) === root.block) {
-      root.dispatch("o.workspaces.focus(" + root.slotOf(id) + ", \"" + root.monitorName + "\")")
-    } else {
-      root.dispatch("hl.dsp.focus({ workspace = \"" + id + "\" })")
-    }
+    root.dispatch("hl.dsp.focus({ workspace = \"" + id + "\" })")
   }
 
   // A wheel notch moves one entry along the row, and a touchpad adds up its

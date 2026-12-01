@@ -5,7 +5,6 @@ local require_optional = require("default.hypr.require_optional")
 
 -- Use maitri defaults, but don't edit these directly.
 require("default.hypr.autostart")
-require("default.hypr.monitor-workspaces")
 if _G.maitri_default_bindings ~= false then
   require("default.hypr.bindings.media")
   require("default.hypr.bindings.clipboard")
