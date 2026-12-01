@@ -229,11 +229,11 @@ maitri_prompt_hostname() {
 # At limit 1, --selected prints that entry even after another one was picked.
 maitri_prompt_timezone() {
   local guess status zones
-  # A preset install media names its timezone; otherwise ask geo.omarchy.org,
-  # maitri's own lookup of where this network is, and failing that take the
-  # caller's fallback, like the language's capital.
+  # A preset install media names its timezone; otherwise ask tzupdate where
+  # this network is, and failing that take the caller's fallback, like the
+  # language's capital.
   guess=${MAITRI_FORM_TIMEZONE_DEFAULT:-}
-  [[ -n $guess ]] || guess=$(curl -fsS --max-time 5 https://geo.omarchy.org/ 2>/dev/null | jq -r '.timezone // empty' 2>/dev/null) || guess=""
+  [[ -n $guess ]] || guess=$(timeout 5 tzupdate -p 2>/dev/null) || guess=""
   [[ -n $guess ]] || guess=${MAITRI_FORM_TIMEZONE_FALLBACK:-}
 
   zones=$(timedatectl list-timezones)

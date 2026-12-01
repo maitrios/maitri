@@ -183,10 +183,9 @@ Panel {
     refreshDailyForecast(null)
   }
 
+  // maitri doesn't send the network's address to geo.omarchy.org: with no
+  // location stored, wttr.in's own IP lookup places the report.
   function detectLocation() {
-    if (locationProc.running) return
-    detectingLocation = true
-    locationProc.running = true
   }
 
   function refreshDailyForecast(sourceReport) {
@@ -486,28 +485,6 @@ Panel {
         forecastProc.running = false
         dailyForecastProc.running = false
         Qt.callLater(root.refresh)
-      }
-    }
-  }
-
-  // maitri's own lookup: city and coordinates from Cloudflare's view of
-  // this network, in weather.json's shape.
-  Process {
-    id: locationProc
-    command: ["curl", "-fsS", "--max-time", "4", "https://geo.omarchy.org/"]
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: {
-        root.detectingLocation = false
-        var detected = Model.parseLocationFile(text)
-        var query = Model.wttrLocationQuery(detected.name, detected.latitude, detected.longitude)
-        // A new place changes locationQuery, which refreshes. An unchanged
-        // one was already fetched; a failure keeps the last place, or with
-        // none falls back to wttr.in's own lookup.
-        if (query !== "" && query !== root.locationQuery)
-          root.detectedLocationState = detected
-        else if (root.locationQuery === "")
-          root.refresh()
       }
     }
   }
