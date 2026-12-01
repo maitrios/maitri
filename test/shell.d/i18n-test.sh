@@ -579,6 +579,7 @@ QML
 scan_strings=$(python3 "$ROOT/scripts/i18n-sync.py" --root "$fix" extract-scan | jq -c '[.candidates[].string]')
 assert_bash_equal "$scan_strings" '["Allow notifications","Working","Ready now","Hoarding joules","Braiding packets"]' "extract-scan catches any display property, ternaries, and phrase lists"
 
+# A CI step summary belongs to the runner's user, not the unprivileged test user.
 # Collect trusts nothing from a runner: a sidecar naming another locale is
 # rejected, while an empty patch with a truthful sidecar still advances
 # the manifest (an English edit may need no change in a language).
@@ -589,20 +590,20 @@ git -C "$fix" add -A && git -C "$fix" commit -qm fixture
 mkdir -p "$work/artifacts"
 : >"$work/artifacts/da.patch"
 printf '{"fr": ["shell:a.two"]}\n' >"$work/artifacts/da.done.json"
-if python3 "$ROOT/scripts/i18n-sync.py" --root "$fix" collect "$work/artifacts" --expected da >/dev/null 2>&1; then
+if GITHUB_STEP_SUMMARY= python3 "$ROOT/scripts/i18n-sync.py" --root "$fix" collect "$work/artifacts" --expected da >/dev/null 2>&1; then
   fail "collect rejects a sidecar naming another locale"
 else
   pass "collect rejects a sidecar naming another locale"
 fi
 printf '{"da": ["shell:a.two"]}\n' >"$work/artifacts/da.done.json"
-if python3 "$ROOT/scripts/i18n-sync.py" --root "$fix" collect "$work/artifacts" --expected da >/dev/null 2>&1; then
+if GITHUB_STEP_SUMMARY= python3 "$ROOT/scripts/i18n-sync.py" --root "$fix" collect "$work/artifacts" --expected da >/dev/null 2>&1; then
   pass "collect accepts an empty patch with a truthful sidecar"
 else
   fail "collect accepts an empty patch with a truthful sidecar"
 fi
 # a.one is English, but the Danish translation was deleted above.
 printf '{"da": ["shell:a.one"]}\n' >"$work/artifacts/da.done.json"
-if python3 "$ROOT/scripts/i18n-sync.py" --root "$fix" collect "$work/artifacts" --expected da >/dev/null 2>&1; then
+if GITHUB_STEP_SUMMARY= python3 "$ROOT/scripts/i18n-sync.py" --root "$fix" collect "$work/artifacts" --expected da >/dev/null 2>&1; then
   fail "collect rejects completion for units not in the tree"
 else
   pass "collect rejects completion for units not in the tree"
@@ -625,7 +626,7 @@ data = json.loads(manifest.read_text()); data.get("da", {}).pop("shell:a.two", N
 PY
 git -C "$fix" add -A && git -C "$fix" commit -qm 'drop a.two'
 printf '{"da": ["shell:a.two"]}\n' >"$work/artifacts/da.done.json"
-if python3 "$ROOT/scripts/i18n-sync.py" --root "$fix" collect "$work/artifacts" --expected da >/dev/null 2>&1; then
+if GITHUB_STEP_SUMMARY= python3 "$ROOT/scripts/i18n-sync.py" --root "$fix" collect "$work/artifacts" --expected da >/dev/null 2>&1; then
   pass "collect accepts the completion record of a pruned unit"
 else
   fail "collect accepts the completion record of a pruned unit"
