@@ -5,8 +5,8 @@ system.
 
 ## Mental model
 
-Two Arch packages are built from this one repo (PKGBUILDs live in
-`maitri-pkgs/pkgbuilds/`):
+Two Arch packages are built from this one repo (PKGBUILDs live in the
+separate `maitri-pkgs` repository, under `pkgbuilds/`):
 
 - **`maitri`** — runtime binaries (`bin/`, including `bin/maitri-dev-*`),
   install/finalize scripts (`install/`), migrations, themes, and the
@@ -21,7 +21,7 @@ Two Arch packages are built from this one repo (PKGBUILDs live in
   story end-to-end). Also ships the two debug binaries
   (`maitri-debug`, `maitri-debug-idle`) needed by the live ISO env.
 
-Two other packages live in `maitri-pkgs/` but stand alone:
+Two other packages live in `maitri-pkgs` but stand alone:
 `maitri-keyring` (GPG keys for pacman) and `maitri-nvim` (the Neovim
 setup; independently seeds `/etc/skel`). Existing users keep their copy of
 that setup, so changes reach them through migrations, such as
@@ -33,21 +33,39 @@ installs the Mail backend at `/usr/bin/maitri-mail` and its shell plugin
 under `/usr/share/maitri-plugins/mail/`, the packaged first-party plugin
 root the shell scans next to `/usr/share/maitri/shell/plugins/`.
 
+Some trees ship in neither package and exist only in the repo: `manual/`
+(user manual chapters), `agents/skills/` (contributor task guides), `docs/`,
+`test/`, and `plans/`.
+
 Three layers populate `$HOME`:
 
 1. **Seed** — `maitri-settings` ships static defaults to `/etc/skel/`.
    Arch's `useradd -m` copies that tree into a new user's `$HOME` at user
    creation. This is the only mechanism that touches a brand-new user's home
    for these files.
-2. **Finalize** — `maitri-provision-user` runs once per user and handles the
-   things `/etc/skel` can't do because they need `$HOME` expansion, the live
-   `$MAITRI_PATH`, or runtime detection of system state.
+2. **Finalize** — `maitri-provision-user` (routed as `maitri finalize
+   user`) runs once per user and handles the things `/etc/skel` can't do
+   because they need `$HOME` expansion, the live `$MAITRI_PATH`, or runtime
+   detection of system state.
 3. **Resync** — `maitri-reinstall-configs` is the explicit, destructive
    command for an existing user to clobber their configs back to shipped
    defaults.
 
 `/etc/skel` only fires at user creation. Existing users picking up new
 defaults must use the resync command.
+
+Deferred-provisioning installs (`maitri-apply-system --defer-provisioning`)
+create no user at all: the ISO leaves `/var/lib/maitri/provisioning/pending`
+behind, which arms `maitri-provision-owner.service` (shipped from
+`install/provisioning/`, alongside the factory-reset finish unit and
+`setup-form.sh`). On first boot `bin/maitri-provision-owner` creates the
+user on tty1 and runs the finalize step itself.
+
+On an encrypted install `maitri-provision-owner` then re-keys LUKS from the staged install key to the owner's password through `install/provisioning/luks-rekey.sh`, which journals each step (phase and slot numbers, never keys) in `/var/lib/maitri/provisioning/luks-rekey.state` so an interrupted first boot resumes. Setup finishes only once the staged key opens nothing, and removes the journal with `pending`, so a retry after the staged key is retired must use the password the disk holds. On a platform whose boot package owns the boot chain, the check before the owner form, the boot-time unlock and the record of the kept key slot go through `maitri-lifecycle-dispatch`. See [lifecycle-dispatch.md](lifecycle-dispatch.md).
+
+`maitri-drive-password` reuses those journal helpers when the owner changes the password of the disk holding `/`: it changes the LUKS key and confirms the new key opens the disk and the old one no longer does. The login and root passwords are left alone. `~/.local/state/maitri/drive-password.state` records the disk's UUID, the key slots and the phase (never a password) until the change is confirmed and its slot recorded, and the next run finishes an interrupted change with whichever of the old or new password the disk opens with.
+
+Prebuilt images are set up away from the machine they will run on, so their hardware setup waits for that machine. The builder writes a root-owned manifest, `/var/lib/maitri/image/target` (`format=1`, `platform=<maitri-hw-platform value>`), before `maitri-apply-system`. While it exists, `maitri-apply-hardware` runs no hardware leaf: it queues each one in `/var/lib/maitri/image/deferred-steps` and arms `maitri-provision-hardware.service` (shipped from `install/provisioning/`). On the machine's first boot, before owner setup and the login screen, `bin/maitri-provision-hardware` renames the manifest to `target.booted` and runs the queue in order, dropping each step that succeeds. Before the first step it makes the machine's own pacman keyring when the build asked for one (`/var/lib/maitri/image/pacman-keyring`, which install finalization writes on aarch64 platforms other than Apple Silicon instead of running `pacman-key --init`, so no two machines share a master key). A failed step stays queued for the next boot. It refreshes no package databases: the image carries its sync databases and every package its queued steps install, so the queue runs offline (the image build checks that it carries them; a step whose package is missing stays queued). Once the queue is empty it rebuilds the initramfs if a step changed its inputs (the mkinitcpio configuration, module options in `/etc/modprobe.d/` and `/usr/lib/modprobe.d/`, or the kernel command line in `/etc/default/limine` and `/etc/limine-entry-tool.d/`) or asked for the rebuild (`/var/lib/maitri/image/boot-rebuild`), and disables the service; the unit file stays, so a start job already queued is skipped on the emptied queue rather than failed. A platform's own first boot may run `maitri-provision-hardware` itself: runs are serialised, and it exits 75 when a step or the keyring failed and stays queued, and 1 when it refused to run (an untrusted manifest or queue) or the final rebuild failed, which the next run retries. Steps know they run on an image's first boot from `MAITRI_IMAGE_DEFERRED_HARDWARE=1` (Bluetooth starts its service there, since boot already brought up its target). `install/helpers/image-target.sh` holds the contract. Root always uses these fixed paths; no environment variable turns a live system into an image build.
 
 Current generated theme state lives under
 `~/.local/state/maitri/current/`. Keep `~/.config/maitri/` for files a user
@@ -79,17 +97,26 @@ config/**                      ──►  maitri-settings    /etc/skel/.config/*
                                                         /usr/share/maitri/config/** (resync source)
 etc/fastfetch/config.jsonc     ──►  maitri-settings    /etc/fastfetch/config.jsonc
 etc/xdg/kitty/kitty.conf       ──►  maitri-settings    /etc/xdg/kitty/kitty.conf
+etc/mpv/mpv.conf               ──►  maitri-settings    /etc/mpv/mpv.conf            (hardware decoding; ~/.config/mpv wins)
+etc/xkb/{rules/evdev,symbols/maitri}
+                               ──►  maitri-settings    /etc/xkb/                    (Shift + Caps Lock compose option)
 
 applications/*.desktop         ──►  maitri-settings    /etc/skel/.local/share/applications/
                                                         /usr/share/maitri/applications/
-default/applications/battlenet.desktop
+default/applications/*.desktop
                                 ──►  maitri-settings    /usr/share/maitri/default/applications/
-                                                        (installer-only launcher template)
+                                                        (optional and legacy launcher templates)
 applications/icons/*           ──►  maitri-settings    /usr/share/icons/hicolor/{48,256,scalable}/apps/
 
 etc/**                         ──►  maitri-settings    /etc/**           (drop-ins we own outright)
-  ├─ mkinitcpio.conf.d/{maitri_hooks,thunderbolt_module}.conf
-  └─ limine-entry-tool.d/{maitri-defaults,maitri-uki}.conf
+  ├─ mkinitcpio.conf.d/{00-maitri-hooks,maitri_hooks,thunderbolt_module}.conf
+  ├─ limine-entry-tool.d/{maitri-defaults,maitri-uki}.conf
+  ├─ mise/conf.d/{maitri,maitri-tools,maitri-agent-accounts}.toml
+  ├─ NetworkManager/, sudoers.d/, sysctl.d/, tmpfiles.d/,
+  │  profile.d/maitri.sh, …                            (a summary — `ls etc/` for the full ~17-entry tree)
+  └─ security/faillock.conf, nsswitch.conf,
+     cups/cups-browsed.conf, plymouth/plymouthd.conf    /usr/share/maitri/etc-overrides/
+                                                          → /etc/* (post_install cp -f, see below)
 
 default/limine/limine.conf     ──►  maitri-settings    /usr/share/maitri/default/limine/limine.conf
 default/limine/default.conf    ──►  maitri-settings    /usr/share/maitri/default/limine/default.conf
@@ -102,27 +129,26 @@ default/**                     ──►  maitri-settings    /usr/share/maitri/d
   │                                                       (sourced by every shell/session entry point; see "Env bootstrap")
   ├─ bashrc                                             /usr/share/maitri/etc-overrides/dot.bashrc
   │                                                       → /etc/skel/.bashrc (post_install cp -f)
-  ├─ hypr/toggles/flags.lua                             /etc/skel/.local/state/maitri/toggles/hypr/
+  ├─ hypr/toggles/*.lua (flags,
+  │    single-window-aspect-ratio, window-no-gaps)      /etc/skel/.local/state/maitri/toggles/hypr/
   ├─ nautilus-python/extensions/*.py                    /etc/skel/.local/share/nautilus-python/extensions/
-  ├─ tensaku/state.toml                                 /etc/skel/.local/state/tensaku/state.toml
   ├─ uwsm/env.d/10-maitri                              /usr/share/uwsm/env.d/
   ├─ environment.d/*.conf                               /usr/lib/environment.d/
   ├─ fontconfig/conf.avail/50-maitri.conf              /usr/share/fontconfig/conf.avail/
   │                                                       + symlink /etc/fonts/conf.d/50-maitri.conf
   ├─ xdg-terminal-exec/*.list                           /usr/share/xdg-terminal-exec/
   ├─ applications/mimeapps.list                         /usr/share/applications/mimeapps.list
-  ├─ systemd/user/*.{service,path}                      /usr/lib/systemd/user/
+  ├─ systemd/user/*.service                             /usr/lib/systemd/user/
   ├─ systemd/user/app.slice.d/10-oomd.conf              /usr/lib/systemd/user/app.slice.d/
+  ├─ systemd/user/wireplumber.service.d/10-maitri-camera-access.conf  /usr/lib/systemd/user/wireplumber.service.d/
   ├─ systemd/system-sleep/unmount-fuse                  /usr/lib/systemd/system-sleep/
   ├─ systemd/zram-generator.conf.d/90-maitri.conf      /usr/lib/systemd/zram-generator.conf.d/
+  ├─ systemd/timesyncd.conf.d/10-maitri.conf          /usr/lib/systemd/timesyncd.conf.d/
   ├─ fonts/maitri/maitri.ttf                          /usr/share/fonts/maitri/
   ├─ sddm/maitri/                                      /usr/share/sddm/themes/maitri/
   ├─ sddm/hyprland.lua                                  /usr/share/sddm/hyprland.lua
   ├─ wayland-sessions/maitri.desktop                   /usr/local/share/wayland-sessions/
-  ├─ plymouth/                                          /usr/share/plymouth/themes/maitri/
-  └─ security/faillock, nsswitch, cups-browsed,
-     plymouthd.conf, os-release                         /usr/share/maitri/etc-overrides/
-                                                          → /etc/* (post_install cp -f, see below)
+  └─ plymouth/                                          /usr/share/plymouth/themes/maitri/
 
 logo.{txt,svg}, icon.{txt,png}  ──► maitri-settings    /usr/share/maitri/  (resync source)
                                                         /usr/share/pixmaps/maitri.png
@@ -132,12 +158,62 @@ logo.{txt,svg}, icon.{txt,png}  ──► maitri-settings    /usr/share/maitri/ 
 
 The hardware-conditional `force-igpu` and `keyboard-backlight` sources also live under `default/systemd/system-sleep/`, but their setup commands publish root-owned copies only on machines that need them; they are not installed by `maitri-settings`.
 
+### Platform root
+
+A platform's runtime package (maitri-mac on Apple Silicon, say) adds its desktop files under a fixed root that only the one installed platform package owns. maitri ships nothing there, and a missing root or file means no platform additions. No environment variable moves it; tests reach fixtures through test-only seams, never through a desktop session's environment.
+
+```
+/usr/share/maitri-platform/
+  displays.conf                backlight and DDC hints for the display commands (below)
+  key-names                    "<keysym> <name>" lines the keybindings menu shows in place of keysyms
+  display-cutouts.json         camera cutouts the top bar keeps out of (see maitri-shell.md)
+  keyrings                     signing keyring packages of the repositories the platform adds, one per line
+  audio.json                   audio processing nodes the audio panel and microphone widget leave out (below)
+  fingerprint-readers          readers the kernel drives without USB, and the file that shows each one is usable (below)
+```
+
+See [lifecycle-dispatch.md](lifecycle-dispatch.md#platform-files).
+
+`maitri-update-keyring` refreshes each installed package `keyrings` names (`#` comments and blank lines skipped, and a line that isn't a `*-keyring` package name skipped with a warning) along with Arch's, before the system upgrade, installing any newer version the repository has, so a key rotation in the platform's own repository never fails that upgrade's signature checks. On Apple Silicon, maitri-mac names `asahi-alarm-keyring` there.
+
+#### Display hints (`displays.conf`)
+
+`maitri-hw-display` picks the built-in panel's backlight by name (`gmux_backlight`, then `amdgpu_bl*`, `intel_backlight`, `acpi_video*`, else the first one listed, never a T2 Touch Bar's `appletb_backlight`), and `maitri-brightness-display` probes every external monitor over DDC. Where a platform's names or display driver differ, its platform package says so in `/usr/share/maitri-platform/displays.conf`; maitri ships none, and without it both behave as above. One directive per line, whitespace-separated; blank lines, whole-line `#` comments, unknown directives, and lines with a wrong word count or a name that is `.`, `..` or has a `/` are ignored:
+
+- `backlight-skip <glob>`: a `/sys/class/backlight` name (a shell glob) that never drives the built-in panel, such as a Touch Bar's. It is never picked, not even when a later directive or the built-in order names it.
+- `backlight-prefer <name>`: the built-in panel's backlight, a literal name, tried after `gmux_backlight` and before the GPU and ACPI ones, in file order.
+- `ddc-require-connector-ddc`: the display driver registers no DDC channel, so a probe would only walk unrelated I2C buses. An external monitor (other than an Apple Studio or XDR Display, which `maitri-brightness-display-apple` drives with asdcontrol) is probed only when its DRM connector has a `ddc` node (`/sys/class/drm/card*-<connector>/ddc`); otherwise it gets no DDC or backlight control, and the built-in panel is never dimmed in its place.
+
+No environment variable moves the file: these commands also run under `sudo` and from the brightness keys. Their tests (`test/shell.d/hw-display-test.sh`, `test/shell.d/brightness-display-test.sh`) run a copy rewritten to read a fixture in its place.
+
+#### Fingerprint readers (`fingerprint-readers`)
+
+`maitri-hw-fingerprint` finds USB readers by their product string or vendor. A reader the kernel drives some other way (a Mac's Touch ID sensor, behind its Secure Enclave) is named by the platform package in `/usr/share/maitri-platform/fingerprint-readers`; maitri ships none. Each line is an absolute path, a shell glob, then the value that file reads once the reader is usable; the reader is present when any file the glob matches reads that value. The value must be the file's whole content, not part of it (Touch ID reads `not-ready` before it reads `ready`). Three details decide a match: the file's trailing newlines are dropped before comparing (sysfs ends every value with one), fields are split on whitespace (so neither the glob nor the value can contain a space), and the file is read as the user running the check, the session user, so it must be readable by that user and not only by root. Blank lines, whole-line `#` comments, relative paths and lines with a missing or extra word are ignored. A platform file never hides a USB reader: when no platform-named file matches, the USB scan still runs. On Apple Silicon, maitri-mac names `/run/maitri-mac/touchid` twice, with `ready` and with `available`. Its own units write that file (`0644`): `available` at boot on a Mac that can set up Touch ID but whose owner hasn't turned it on, since nothing loads the Secure Enclave driver before the owner agrees, and `ready` once the driver's attributes say Touch ID can enrol and match; anything else is a reason, which no line names. A reader that is only `available` is turned on by setup's `enable-fingerprint` hook ([lifecycle-dispatch.md](lifecycle-dispatch.md)), which asks the owner first. The file follows the kernel's names for the Secure Enclave driver (`apple_sep`) and its `diag` attributes, read by maitri-mac, so a kernel rename is that package's to follow.
+
+The rest of the fingerprint path is the same for every reader: the setup's first-run invitation follows `maitri-hw-fingerprint`, so it reaches a machine once its platform's reader is usable or can be turned on, and `maitri-setup-security-fingerprint` installs `libfprint-git`, runs the platform's `enable-fingerprint` hook (a no-op where there is none) and enrolls. Removal (`maitri-remove-security-fingerprint`) authenticates `sudo` in view, then deletes the user's prints through `fprintd-delete` while fprintd still runs, since a match-on-chip reader (a Mac's Touch ID among them) keeps them in the device too; a delete that fails, or finds no reader, is reported and doesn't stop the removal. It runs `disable-fingerprint` before the packages go. Setup can only enroll a platform's reader once that package carries its driver; for a Mac's Touch ID that is the aarch64 build from omacom/omarchy-pkgs#806. `test/shell.d/hw-fingerprint-test.sh` runs a copy rewritten to read a fixture in place of the file.
+
+#### Audio hints (`audio.json`)
+
+The audio panel lists every output, input and playback stream PipeWire has, and the microphone widget counts every recording as the microphone in use (the shell's own level meters never count). A platform whose audio runs through its own processing (DSP filter graphs in front of raw devices, say) has nodes that are neither devices nor apps, and its platform package names them in `/usr/share/maitri-platform/audio.json`; maitri ships none, and without it nothing is left out.
+
+```json
+{
+  "hidden": ["<pattern>", "..."],
+  "replaced": [{ "node": "<pattern>", "by": "<pattern>" }]
+}
+```
+
+A pattern is a JavaScript regular expression matched against a whole `node.name`. A `hidden` node is never listed as an output, an input or an app stream, unless it is the current default output or input (so the panel always shows what's in use), and never lights the microphone widget; a `replaced` node is left out only while a node matching `by` exists (a mono processed microphone behind a stereo copy of it, say). Missing or malformed JSON means no hints, and an invalid pattern or entry is skipped. The shell reads the file at that fixed path, which no environment variable moves (`shell/Commons/AudioNodes.qml`), and `test/shell.d/audio-test.sh` covers the parsing.
+
+A virtual source (an `Audio/Source/Virtual`, such as EasyEffects' or a platform's microphone mapping) needs no hint: Quickshell leaves it untyped, so the panel and widget set its volume and mute through `wpctl` (`shell/Commons/UntypedInput.qml`, one `pactl subscribe` for the whole shell), shows no level meter for it (Quickshell's peak monitor takes typed nodes only), and the panel lists it because PulseAudio does (`maitri-audio-sink-availability sources`).
+
 ### Why `etc-overrides/` exists
 
 Some files under `/etc/` (`.bashrc` in `/etc/skel`, `nsswitch.conf`,
-`security/faillock.conf`, `cups/cups-browsed.conf`, `plymouth/plymouthd.conf`,
-`os-release`) are owned by upstream Arch packages, so we can't install over
-them via pacman without a file conflict. Instead they ship at
+`security/faillock.conf`, `cups/cups-browsed.conf`, `plymouth/plymouthd.conf`)
+are owned by upstream Arch packages, so we can't install over them via pacman
+without a file conflict. Instead their sources (under `etc/` in the repo;
+`.bashrc` from `default/bashrc`) ship at
 `/usr/share/maitri/etc-overrides/` and the `maitri-settings` `post_install`
 / `post_upgrade` scriptlet `cp -f`'s them into place.
 
@@ -163,6 +239,7 @@ Single source of truth for `MAITRI_PATH` and dev-link-aware `PATH`. It:
 - Prepends `$MAITRI_PATH/bin` to `PATH` **only when** `MAITRI_PATH` is
   not `/usr/share/maitri`. On a production install the binaries are
   already on `PATH` as `/usr/bin/maitri-*` via the `maitri` package.
+- Prepends mise's `command-wrappers/bin` so subscription account dispatch runs before inherited tool binaries, then appends `~/.local/share/mise/shims` and `~/.local/bin` so login shells and the uwsm session find mise-managed tools. The existing mise tool shims also dispatch these wrappers for SSH commands that run no shell setup; the PAM path needs no additional entry. `etc/mise/conf.d/maitri-agent-accounts.toml` declares the Claude, Codex, and Grok wrappers; `mise reshim` builds them during user setup and migration. Each invocation resolves the selected account through `maitri-agent-account-exec`, while an explicit provider home takes precedence. Credentials and running sessions remain in their original account homes.
 
 Sourced by every entry point that needs the env set:
 
@@ -196,15 +273,15 @@ Runs once per user. It does **not** copy `~/.config/**`, `~/.bashrc`,
 `flags.lua`, or the nautilus extensions — `/etc/skel` already seeded those.
 It only does the things `/etc/skel` can't:
 
-- Skill symlinks into `~/.agents/skills/<name>`, `~/.claude/skills/<name>`, `~/.codex/skills/<name>`, `~/.pi/agent/skills/<name>`, `~/.hermes/skills/<name>`, and each existing `~/.hermes/profiles/*/skills/<name>` → `$MAITRI_PATH/default/agents/skills/<name>`, looping over every skill directory there (currently `maitri` and `diagnose-crash`) so new skills need no edit. Symlinks (not copies) so `maitri dev link` against a dev checkout repoints them correctly. Hermes profile dirs are only linked when they already exist — provision does not create Hermes profiles.
+- Skill symlinks into `~/.agents/skills/<name>`, `~/.claude/skills/<name>`, `~/.codex/skills/<name>`, `~/.pi/agent/skills/<name>`, `~/.gemini/config/skills/<name>` (Antigravity), `~/.hermes/skills/<name>`, and each existing `~/.hermes/profiles/*/skills/<name>` → `$MAITRI_PATH/default/agents/skills/<name>`, looping over every skill directory there (currently `maitri` and `diagnose-crash`) so new skills need no edit. Symlinks (not copies) so `maitri dev link` against a dev checkout repoints them correctly. Hermes profile dirs are only linked when they already exist — provision does not create Hermes profiles.
 - `xdg-user-dirs-update` (Templates/Public/Desktop folded back into `$HOME`)
   and `~/.config/gtk-3.0/bookmarks` (needs `$HOME` expansion).
 - Hyprland's package-owned default input reads `XKBLAYOUT` / `XKBVARIANT`
   from `/etc/vconsole.conf`; no per-user Hyprland config rewrite is needed.
 - `xdg-settings set default-web-browser helium.desktop` (XDG-aware paths).
 - `maitri-refresh-applications` (composes generated `.desktop` launchers).
-- Sources `install/user/all.sh` — theme, git, mise, keyring, per-user
-  hardware quirks (asus mic/mixer, framework f13 audio, …).
+- Sources `install/user/all.sh` — theme, chromium, git, xcompose, mise,
+  keyring, per-user hardware quirks (asus mic/mixer, framework f13 audio, …).
 - On `--first-install`, marks every shipped user migration as already applied
   for the freshly-created user.
 
@@ -213,11 +290,13 @@ by `maitri-done`.
 
 The ISO calls it as `maitri-provision-user --force --first-install` in the
 target chroot as the install user, after `maitri-apply-system` has finished
-the root-side work.
+the root-side work. `maitri-provision-owner` makes the same call (with
+`MAITRI_SETUP_CONTEXT=provision-owner`) when it creates the user during
+deferred first-boot provisioning.
 
 ## Migrations (`maitri-migrate`)
 
-See [`migrations.md`](migrations.md) for the full migration model, authoring
+See [`migrations.md`](../agents/skills/migrations.md) for the full migration model, authoring
 guidelines, and troubleshooting notes.
 
 maitri migrations live in `migrations/*.sh` and run per-user through
@@ -247,26 +326,31 @@ transaction in the already-visible update terminal, then runs
 
 ## First-run (`maitri-provision-first-run`)
 
-Runs once on first interactive login, after the user manager is live. Used
-for steps that need a running graphical session and/or a working user
-systemd instance:
+Runs once on first interactive login, after the user manager is live. It
+first runs `maitri-provision-user || true` so finalize catches up if it
+never ran, then handles the steps that need a running graphical session
+and/or a working user systemd instance:
 
-- `maitri-hook-install post-update install-voxtype.hook` — register the
-  Voxtype post-update hook.
-- `install/user/first-run/enable-user-units.sh` — `systemctl --user enable`
-  the shipped user units (`bt-agent`, `hyprmoncfgd`, `maitri-sleep-lock`,
-  `maitri-migrate-notify.service`, `maitri-fcitx5.service`).
+- `install/user/first-run/enable-user-units.sh` — daemon-reload, then
+  `systemctl --user enable --now` the shipped user units (`bt-agent`,
+  `hyprmoncfgd`, `maitri-sleep-lock`, `maitri-migrate-notify.service`,
+  `maitri-fcitx5.service`, `maitri-crash-watch.service`) so they run in the
+  first session too.
   Done here, not at finalize, because
   the user manager isn't reachable from the ISO chroot; `ConditionPath*`
   in the unit files keeps services inert when they don't apply.
+- `maitri-lifecycle-dispatch setup-user` — the platform's own user setup,
+  now with the session up (a no-op where the platform registers none; see
+  [lifecycle-dispatch.md](lifecycle-dispatch.md)).
 - `install/user/first-run/gnome-theme.sh`,
   `install/user/first-run/gtk-primary-paste.sh` — GNOME/GTK settings that
   need the dconf daemon.
+- `install/user/first-run/audio-tuning.sh` — apply speaker tuning.
 - `install/user/first-run/welcome.sh` — keybindings toast that greets the
-  first login and opens the cheatsheet when clicked.
-- `install/user/first-run/wifi.sh` — Wi-Fi/update toasts (waits for a live
-  notification server before firing, then waits detached on `nm-online` so the
-  update prompt only lands once there is a connection).
+  first login and opens the cheatsheet when clicked. The caller runs
+  `maitri-notification-wait` once before this and the Wi-Fi step, so both
+  toasts land on a live notification server.
+- `install/user/first-run/wifi.sh` — Wi-Fi toast, then (waiting detached on `nm-online` for the first connection, however long that takes) the default-agent and fingerprint invitations (`setup-agent.hook`, `setup-fingerprint.hook`) and the update toast. Each invitation is sent only once.
 
 The entire sequence has one idempotency marker:
 `~/.local/state/maitri/done/first-run-user`, managed by `maitri-done`.
@@ -286,8 +370,8 @@ the legacy finalization marker from `~/.local/state/maitri/` into `done/`.
 finalization. It sources:
 
 - `install/config/all.sh` — theme links, lockout limits, lockscreen PAM,
-  powerprofilesctl shebang fix, docker setup, Snapper retention, locate
-  index tuning, service enablement, firewall.
+  SSH command path and keepalive, docker setup,
+  Snapper retention, locate index tuning, service enablement, firewall.
 - `install/hardware/all.sh` via `maitri-apply-hardware` — vendor- and
   device-specific kernel modules, udev rules, microcode, wireless regdom,
   ASUS / Framework / Intel / Apple / Lenovo quirks.
@@ -296,6 +380,26 @@ finalization. It sources:
 
 Logging goes to `/var/log/maitri-install.log` via
 `install/helpers/logging.sh`.
+
+Platform-specific setup asks `maitri-hw-platform`, which prints `x86`, `aarch64`, `aarch64-apple`, `aarch64-qualcomm`, `aarch64-n1x` or `aarch64-gb10` (the naming standard is in AGENTS.md under Platforms). It reads the vendor prefix of each token in the device tree's root `compatible` (`apple,` or `qcom,`, from `/proc/device-tree` or `/sys/firmware/devicetree/base`) and the CPU architecture, and fails when they contradict each other. A Snapdragon laptop's `qcom,` tree is `aarch64-qualcomm`. The NVIDIA N1x boots with ACPI and no device tree; it is `aarch64-n1x` when its MediaTek I2C controllers (ACPI `NVDA0200`) or its GPU (PCI `10de:2e06`) are present, and a device tree naming Apple or Qualcomm alongside them is a contradiction. An NVIDIA GB10 desktop, such as the DGX Spark, also boots with ACPI; it is `aarch64-gb10` when its GPU (PCI `10de:2e12`) is present, with the same contradictions, and an N1x signature alongside it is one too. A manifest written by an older image builder may still say `apple-silicon`, `generic-aarch64`, `generic` or `qualcomm`, which read as `aarch64-apple`, `aarch64`, `x86` and `aarch64-qualcomm`.
+
+An image built away from the machine it will run on names its target in a root-owned manifest, `/var/lib/maitri/image/target` (`format=1`, `platform=<maitri-hw-platform value>`, unknown keys ignored). While the root is being built rather than booted, the detector answers from the manifest and never reads the build host's device tree. The root counts as built when it shows it: no `/run/systemd/system`, PID 1's root is another one (a chroot), or PID 1 is not systemd (a PID namespace). A booted system always answers from its hardware, even with a manifest left behind, so no unit that asks the detector may use `PrivatePIDs=`. As root the detector restarts in an empty environment and ignores the fixture variables its tests use.
+
+The package lists the ISO pacstraps live at `install/maitri-base.packages`
+and `install/maitri-other.packages`; the ISO builder also reads them when
+constructing its offline mirror.
+
+A platform's default package set is the base list, then its architecture's additions, then its own: `install/maitri-aarch64.packages` on every aarch64 platform, then `install/maitri-<platform>.packages` when that platform has one (`install/maitri-aarch64-apple.packages` on Apple Silicon, `install/maitri-aarch64-qualcomm.packages` on Snapdragon, `install/maitri-aarch64-n1x.packages` on the N1x, `install/maitri-aarch64-gb10.packages` on the GB10). x86 installs the base list alone. `maitri-pkg-defaults [platform]` prints the composed set, for the running machine by default (via `maitri-hw-platform`, so an image build gets its target's set), and `maitri-reinstall-pkgs` installs it.
+
+## Platform display hints (`/usr/share/maitri-platform/displays.conf`)
+
+`maitri-hw-display` picks the built-in panel's backlight by name (`gmux_backlight`, then `amdgpu_bl*`, `intel_backlight`, `acpi_video*`, else the first one listed, never a T2 Touch Bar's `appletb_backlight`), and `maitri-brightness-display` probes every external monitor over DDC. Where a platform's names or display driver differ, its platform package says so in `/usr/share/maitri-platform/displays.conf`; maitri ships none, and without it both behave as above. One directive per line, whitespace-separated; blank lines, whole-line `#` comments, unknown directives, and lines with a wrong word count or a name that is `.`, `..` or has a `/` are ignored:
+
+- `backlight-skip <glob>`: a `/sys/class/backlight` name (a shell glob) that never drives the built-in panel, such as a Touch Bar's. It is never picked, not even when a later directive or the built-in order names it.
+- `backlight-prefer <name>`: the built-in panel's backlight, a literal name, tried after `gmux_backlight` and before the GPU and ACPI ones, in file order.
+- `ddc-require-connector-ddc`: the display driver registers no DDC channel, so a probe would only walk unrelated I2C buses. An external monitor (other than an Apple Studio or XDR Display, which `maitri-brightness-display-apple` drives with asdcontrol) is probed only when its DRM connector has a `ddc` node (`/sys/class/drm/card*-<connector>/ddc`); otherwise it gets no DDC or backlight control, and the built-in panel is never dimmed in its place.
+
+No environment variable moves the file: these commands also run under `sudo` and from the brightness keys. Their tests (`test/shell.d/hw-display-test.sh`, `test/shell.d/brightness-display-test.sh`) run a copy rewritten to read a fixture in its place.
 
 ## Explicit resync (`maitri-reinstall-configs`)
 
@@ -322,8 +426,8 @@ return to the packaged default.
 | --- | --- |
 | Default file at `~/.config/foo/` | `config/foo/` |
 | `/etc/` drop-in we own outright | `etc/` |
-| `/etc/` file owned by an upstream package | `default/`, then add to `etc-overrides` in `maitri-settings` PKGBUILD + scriptlet |
-| Package-owned system file (e.g. systemd user service/path in `/usr/lib`) | `default/`, add the mapping to the build-time map above, then add the `install -Dm644` line in `maitri-settings` PKGBUILD |
+| `/etc/` file owned by an upstream package | `etc/` (see `etc/security/faillock.conf`), then add to `etc-overrides` in `maitri-settings` PKGBUILD + scriptlet |
+| Package-owned system file (e.g. systemd user service in `/usr/lib`) | `default/`, then add the `install -Dm644` line in `maitri-settings` PKGBUILD |
 | Per-user file that's static but lives outside `~/.config` | `default/`, then add `install -Dm644 ... $pkgdir/etc/skel/...` in `maitri-settings` PKGBUILD |
 | Runtime tweak that needs `$HOME` or live system state | extend `maitri-provision-user`, or add a per-user leaf under `install/user/` and wire into `install/user/all.sh` |
 | One-time root-side setup step | `install/config/*.sh` or `install/hardware/*.sh`, wire into `install/config/all.sh` or `install/hardware/all.sh` |

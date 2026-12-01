@@ -1,22 +1,4 @@
-# Upgrades must not delete the version a running process is executing from:
-# mise up would prune the old install dir out from under a live session.
-mise settings set upgrade.auto_prune false
-
-maitri-mise-install codex
-maitri-mise-install claude
-maitri-mise-install crush
-maitri-mise-install gemini
-maitri-mise-install gh
-maitri-mise-install copilot
-maitri-mise-install opencode
-maitri-mise-install npm:playwright playwright
-maitri-mise-install pi
-maitri-mise-install github:can1357/oh-my-pi omp
-maitri-mise-install npm:@xai-official/grok grok
-# Cursor's own installer links the same path, so a re-provision keeps it.
-maitri-cmd-missing cursor-agent && maitri-mise-install cursor-agent
-maitri-mise-install npm:@kitlangton/ghui ghui
-maitri-mise-install aqua:modem-dev/hunk hunk
-if maitri-cmd-missing muse; then
-  maitri-mise-install "http:muse[url=https://api.meta.ai/muse-launcher.sh,bin=muse,version_list_url=https://api.meta.ai/muse-code/channels/muse-stable,version_json_path=.version]" muse
-fi
+# Build the lazy shims for maitri's default tools and the account dispatchers,
+# both declared by /etc/mise/conf.d, without resolving versions over the network.
+MISE_OFFLINE=true mise reshim --system
+MISE_OFFLINE=true mise reshim

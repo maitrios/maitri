@@ -19,7 +19,7 @@ if (( $# == 0 )); then
 
   if ((${#TUIS[@]})); then
     mapfile -t SORTED_TUIS < <(printf '%s\n' "${TUIS[@]}" | sort)
-    APP_NAME=$(maitri-menu-select "Select TUI to remove" "${SORTED_TUIS[@]}" -- --width 520 --maxheight 520)
+    APP_NAME=$(maitri-menu-select "$(maitri-i18n tui.selectRemove)" "${SORTED_TUIS[@]}" -- --width 520 --maxheight 520)
   else
     echo "No TUIs to remove."
     exit 1
@@ -37,5 +37,5 @@ icon_name=$(printf '%s\n' "$APP_NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^[:
 rm -f "$DESKTOP_DIR/$APP_NAME.desktop"
 rm -f "$ICON_DIR/$icon_name.png" "$ICON_DIR/$APP_NAME.png" "$OLD_ICON_DIR/$APP_NAME.png"
 if [[ ${MAITRI_REMOVE_NOTIFY:-true} != "false" ]]; then
-  maitri-notification-send -g  "TUI removed" "$APP_NAME"
+  maitri-notification-send -g  "$(maitri-i18n tui.removed)" "$APP_NAME"
 fi

@@ -14,7 +14,7 @@ sinks=$(LC_ALL=C timeout 2 pactl -f json list sinks |
 sinks_count=$(jq 'length' <<<"$sinks")
 
 if (( sinks_count == 0 )); then
-  maitri-osd -m "No audio devices found"
+  maitri-osd -m "$(maitri-i18n audio.noDevices)"
   exit 1
 fi
 

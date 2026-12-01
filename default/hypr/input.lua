@@ -1,25 +1,6 @@
 -- https://wiki.hypr.land/Configuring/Basics/Variables/#input
 
-local function read_vconsole()
-  local values = {}
-  local file = io.open("/etc/vconsole.conf", "r")
-  if not file then
-    return values
-  end
-
-  for line in file:lines() do
-    local key, value = line:match("^%s*([%w_]+)%s*=%s*(.-)%s*$")
-    if key and value then
-      value = value:gsub("%s+#.*$", "")
-      value = value:gsub('^"(.*)"$', "%1")
-      value = value:gsub("^'(.*)'$", "%1")
-      values[key] = value
-    end
-  end
-
-  file:close()
-  return values
-end
+local keyboard = require("default.hypr.keyboard")
 
 -- Layouts that can't type Latin letters. Keep in sync with the list in
 -- etc/mkinitcpio.conf.d/maitri_hooks.conf.
@@ -28,15 +9,13 @@ local non_latin_layouts =
 -- us variants that can't type Latin letters either: Russian phonetic and Cherokee.
 local non_latin_us_variants = " chr rus "
 
-local vconsole = read_vconsole()
+local vconsole = keyboard.selected()
 
 local kb_layout = vconsole.XKBLAYOUT or "us"
 local kb_variant = vconsole.XKBVARIANT or ""
--- CapsLock is the compose key, so Caps Lock itself has to live somewhere else.
--- Both Shifts together is the usual home for it, but it's easy to hit by
--- accident while typing. The _cancel variant sets Caps Lock the same way and
--- releases it on the next lone Shift, so a misfire clears itself.
-local kb_options = "compose:caps,shift:both_capslock_cancel"
+-- Caps Lock is Caps Lock, and Shift + Caps Lock is the compose key. Stock XKB
+-- has no such option, so maitri defines it in /etc/xkb.
+local kb_options = "maitri:shift_caps_compose"
 
 -- Hyprland resolves keybindings against the first entry in kb_layout, not the
 -- layout that's currently active, so maitri's Latin-keysym bindings (SUPER + W
@@ -70,6 +49,17 @@ if non_latin_layouts:find(" " .. kb_layout:match("^[^,]*") .. " ", 1, true) then
   kb_variant = table.concat(variants, ",")
   -- Reach the original layout with Left Alt + Right Alt.
   kb_options = kb_options .. ",grp:alts_toggle"
+end
+
+-- Saved selections already include their Latin-leading layout. Keep the
+-- installer's layout-switching shortcut when a non-Latin layout remains.
+if not kb_options:find("grp:alts_toggle", 1, true) then
+  for layout in kb_layout:gmatch("[^,]+") do
+    if non_latin_layouts:find(" " .. layout .. " ", 1, true) then
+      kb_options = kb_options .. ",grp:alts_toggle"
+      break
+    end
+  end
 end
 
 hl.config({
@@ -108,6 +98,8 @@ local function terminal_scroll(class, title, factor)
   o.window({ class = "(org\\.maitri\\..*|TUI\\..*)", initial_title = title }, { scroll_touchpad = factor })
 end
 
-terminal_scroll("(Alacritty|kitty|foot)", "(Alacritty|kitty|foot)", 1.5)
+terminal_scroll("(Alacritty|kitty)", "(Alacritty|kitty)", 1.5)
+-- foot only applies its scrollback multiplier to wheel clicks, not precise touchpad scrolling.
+terminal_scroll("foot", "foot", 2.0)
 terminal_scroll("com.mitchellh.ghostty", "Ghostty", 0.2)
-o.window("org.maitri.herdr", { scroll_touchpad = o.cmd_present("ghostty") and 0.2 or 1.5 })
+o.window("org.maitri.herdr", { scroll_touchpad = o.cmd_present("ghostty") and 0.2 or 2.0 })

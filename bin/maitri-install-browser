@@ -1,14 +1,29 @@
 #!/bin/bash
 
 # maitri:summary=Install a supported browser
-# maitri:args=<chromium|chrome|brave|brave-origin|edge|firefox|zen>
-# maitri:examples=maitri install browser firefox | maitri install browser brave
+# maitri:args=<helium|chromium|chrome|brave|brave-origin|edge|firefox|zen>
+# maitri:examples=maitri install browser chromium | maitri install browser firefox
+
+set -e
 
 source "$MAITRI_PATH/install/helpers/browser-policy.sh"
+
+opt_path="${MAITRI_OPT_PATH:-/opt}"
 
 announce_browser_installed() {
   echo ""
   echo "$1 browser installed. Make it the default via Setup > Defaults > Browser."
+}
+
+# The widevine package registers its CDM for Chromium and Firefox only; Brave
+# looks for one in its own install directory.
+link_widevine_cdm() {
+  local cdm="$opt_path/WidevineCdm/chromium"
+  local install_dir="$opt_path/$1"
+
+  if [[ -d $cdm && -d $install_dir && ! -e $install_dir/WidevineCdm ]]; then
+    as_root ln -sfn "$cdm" "$install_dir/WidevineCdm"
+  fi
 }
 
 copy_chromium_flags() {
@@ -16,6 +31,7 @@ copy_chromium_flags() {
   cp -f "$MAITRI_PATH/config/chromium-flags.conf" "$1"
   maitri-install-chromium-copy-url
   maitri-install-chromium-ytdlp
+  maitri-install-video-decode
 }
 
 setup_firefox_wayland() {
@@ -24,11 +40,19 @@ setup_firefox_wayland() {
 }
 
 case $1 in
+helium)
+  echo "Installing Helium..."
+  maitri-pkg-add helium-browser-bin
+
+  maitri-lifecycle-dispatch post-install helium
+  announce_browser_installed "Helium"
+  ;;
 chromium)
   echo "Installing Chromium..."
-  maitri-pkg-add chromium || exit 1
+  maitri-pkg-add chromium
 
   copy_chromium_flags ~/.config/chromium-flags.conf
+  maitri-lifecycle-dispatch post-install chromium
   announce_browser_installed "Chromium"
   ;;
 chrome)
@@ -36,6 +60,7 @@ chrome)
   maitri-pkg-aur-add google-chrome || exit 1
 
   copy_chromium_flags ~/.config/chrome-flags.conf
+  maitri-lifecycle-dispatch post-install chrome
   announce_browser_installed "Chrome"
   ;;
 edge)
@@ -43,6 +68,7 @@ edge)
   maitri-pkg-aur-add microsoft-edge-stable-bin || exit 1
 
   copy_chromium_flags ~/.config/microsoft-edge-stable-flags.conf
+  maitri-lifecycle-dispatch post-install edge
   announce_browser_installed "Edge"
   ;;
 brave)
@@ -50,6 +76,8 @@ brave)
   maitri-pkg-aur-add brave-bin || exit 1
 
   copy_chromium_flags ~/.config/brave-flags.conf
+  link_widevine_cdm brave-bin
+  maitri-lifecycle-dispatch post-install brave
   announce_browser_installed "Brave"
   ;;
 brave-origin)
@@ -57,6 +85,8 @@ brave-origin)
   maitri-pkg-aur-add brave-origin-bin || exit 1
 
   copy_chromium_flags ~/.config/brave-origin-flags.conf
+  link_widevine_cdm brave-origin-bin
+  maitri-lifecycle-dispatch post-install brave-origin
   announce_browser_installed "Brave Origin"
   ;;
 firefox)
@@ -65,6 +95,7 @@ firefox)
 
   browser_policy_setup_firefox_distribution /usr/lib/firefox/distribution
   setup_firefox_wayland
+  maitri-lifecycle-dispatch post-install firefox
   announce_browser_installed "Firefox"
   ;;
 zen)
@@ -73,10 +104,11 @@ zen)
 
   browser_policy_setup_firefox_distribution /opt/zen-browser/distribution
   setup_firefox_wayland
+  maitri-lifecycle-dispatch post-install zen
   announce_browser_installed "Zen"
   ;;
 *)
-  echo "Usage: maitri-install-browser <chrome|brave|brave-origin|edge|firefox|zen>"
+  echo "Usage: maitri-install-browser <helium|chromium|chrome|brave|brave-origin|edge|firefox|zen>"
   exit 1
   ;;
 esac

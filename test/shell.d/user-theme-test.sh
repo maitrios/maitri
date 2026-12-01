@@ -14,7 +14,7 @@ printf '%s\n' "$*" >>"$MAITRI_TEST_THEME_CALLS"
 SH
 chmod +x "$mock_bin/maitri-theme-set"
 
-for command in maitri-theme-set-pi; do
+for command in maitri-theme-set-pi maitri-theme-set-fcitx5; do
   cat >"$mock_bin/$command" <<'SH'
 #!/bin/bash
 exit 0

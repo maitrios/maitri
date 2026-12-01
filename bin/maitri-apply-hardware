@@ -19,6 +19,9 @@ for diagnostics or after hardware/package updates.
 
 --defer-provisioning runs without an install user (deferred-provisioning installs create the user at
 first boot); group grants are recorded in /var/lib/maitri/provisioning/groups.
+
+In an image build (/var/lib/maitri/image/target exists) nothing runs here: every step is queued
+for maitri-provision-hardware on the machine's first boot.
 USAGE
 }
 
@@ -66,10 +69,21 @@ else
 fi
 
 export MAITRI_INSTALL_USER="$install_user"
+# Only maitri-provision-hardware runs steps as an image's first boot.
+unset MAITRI_IMAGE_DEFERRED_HARDWARE
 export MAITRI_PATH="${MAITRI_PATH:-/usr/share/maitri}"
 export MAITRI_INSTALL="${MAITRI_INSTALL:-$MAITRI_PATH/install}"
 export MAITRI_INSTALL_LOG_FILE="${MAITRI_INSTALL_LOG_FILE:-/var/log/maitri-install.log}"
 export PATH="$MAITRI_PATH/bin:$PATH"
 
 source "$MAITRI_INSTALL/helpers/logging.sh"
-source "$MAITRI_INSTALL/hardware/all.sh"
+source "$MAITRI_INSTALL/helpers/image-target.sh"
+
+maitri_image_init
+maitri_image_lock
+if maitri_image_manifest_present; then
+  maitri_image_read_manifest
+  maitri_image_defer_hardware
+else
+  source "$MAITRI_INSTALL/hardware/all.sh"
+fi

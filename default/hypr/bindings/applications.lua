@@ -1,5 +1,5 @@
 -- Essential application bindings.
-o.bind("SUPER + RETURN", "Terminal", { maitri = "terminal" })
+o.bind("SUPER + RETURN", "Terminal", o.launch_terminal())
 o.bind("SUPER + SHIFT + RETURN", "Browser", { maitri = "browser" })
 o.bind("SUPER + SHIFT + F", "File manager", { maitri = "nautilus" })
 o.bind("SUPER + ALT + SHIFT + F", "File manager (cwd)", { maitri = "nautilus-cwd" })
@@ -12,7 +12,9 @@ if o.preinstalled_bindings_enabled() then
   o.bind("SUPER + ALT + RETURN", "Tmux", { maitri = "terminal-tmux" })
   o.bind("SUPER + CTRL + RETURN", "Herdr", { maitri = "terminal-herdr" })
   o.bind("SUPER + SHIFT + M", "Music", { maitri = "spotify" })
-  o.bind("SUPER + SHIFT + D", "Docker", { tui = "maitri-launch-docker-tui" })
+  if o.cmd_present("lazydocker") then
+    o.bind("SUPER + SHIFT + D", "Docker", { tui = "maitri-launch-docker-tui" })
+  end
   o.bind("SUPER + SHIFT + G", "Signal", { maitri = "signal" })
   o.bind("SUPER + SHIFT + O", "Obsidian", { launch = "obsidian", focus = "^obsidian$" })
   o.bind("SUPER + SHIFT + SLASH", "Passwords", { maitri = "1password" })
