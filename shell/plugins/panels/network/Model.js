@@ -44,7 +44,11 @@ function parseActiveApSignal(raw) {
 
 // A known plain-HTTP endpoint lets the network redirect the browser to its
 // login page. Never execute or automatically open an untrusted Location header.
-var captivePortalUrl = "http://ping.archlinux.org/nm-check.txt"
+// NetworkManager probes ping.archlinux.org, but archlinux.org is on the HSTS
+// preload list, so a browser would upgrade it to HTTPS where no portal can
+// intercept it. Mozilla's portal-detection page is plain HTTP and preloaded
+// nowhere.
+var captivePortalUrl = "http://detectportal.firefox.com/canonical.html"
 
 function connectivityState(kind, connectivity, states, checksEnabled) {
   if (kind === "disconnected") return "none"

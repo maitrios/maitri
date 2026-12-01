@@ -36,16 +36,18 @@ for (const state of ['full', 'unknown', 'none', undefined]) {
 }
 const url = new URL(network.captivePortalUrl)
 assertEqual(url.protocol, 'http:', 'browser entry point uses plain HTTP so a portal can intercept it')
-assertEqual(url.hostname, 'ping.archlinux.org', 'browser entry point is fixed rather than portal-supplied')
+assertEqual(url.hostname, 'detectportal.firefox.com', 'browser entry point is fixed rather than portal-supplied')
 assertEqual(url.username + url.password, '', 'browser entry point contains no credentials')
 JS
 
-# The browser must open the URL NetworkManager probes, or a portal that only
-# intercepts the probed host would never show its sign-in page.
+# NetworkManager probes Arch's endpoint; the browser opens a plain-HTTP portal
+# page instead, because archlinux.org is HSTS-preloaded and a browser would
+# upgrade the probe URL to HTTPS, where no portal can intercept it.
 nm_conf="$ROOT/etc/NetworkManager/conf.d/maitri-connectivity.conf"
-nm_uri=$(sed -n 's/^uri=//p' "$nm_conf")
+[[ $(sed -n 's/^uri=//p' "$nm_conf") == "http://ping.archlinux.org/nm-check.txt" ]] || fail "NetworkManager probes Arch's endpoint"
+pass "NetworkManager probes Arch's endpoint"
 panel_uri=$(sed -n 's/^var captivePortalUrl = "\(.*\)"$/\1/p' "$ROOT/shell/plugins/panels/network/Model.js")
-[[ -n $nm_uri && $nm_uri == "$panel_uri" ]] || fail "NetworkManager probes the URL the panel opens ($nm_uri vs $panel_uri)"
-pass "NetworkManager probes the URL the panel opens"
+[[ $panel_uri == http://* && $panel_uri != *archlinux.org* ]] || fail "the panel opens a plain-HTTP page off the HSTS-preloaded archlinux.org" "$panel_uri"
+pass "the panel opens a plain-HTTP page off the HSTS-preloaded archlinux.org"
 [[ $(sed -n 's/^response=\(.*\)$/[\1]/p' "$nm_conf") == "[NetworkManager is online]" ]] || fail "NetworkManager expects Arch's endpoint text"
 pass "NetworkManager expects Arch's endpoint text"
