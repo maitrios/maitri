@@ -124,6 +124,10 @@ package_defaults = [
   ("default/systemd/user/wireplumber.service.d/10-maitri-camera-access.conf", "/usr/lib/systemd/user/wireplumber.service.d/10-maitri-camera-access.conf", "systemd/user/wireplumber.service.d/10-maitri-camera-access.conf"),
   ("default/systemd/zram-generator.conf.d/90-maitri.conf", "/usr/lib/systemd/zram-generator.conf.d/90-maitri.conf", "systemd/zram-generator.conf.d/90-maitri.conf"),
   ("default/systemd/system/plocate-updatedb.service.d/10-maitri.conf", "/usr/lib/systemd/system/plocate-updatedb.service.d/10-maitri.conf", "systemd/system/plocate-updatedb.service.d/10-maitri.conf"),
+  ("default/libalpm/hooks/05-maitri-passwordless-revoke.hook", "/usr/share/libalpm/hooks/05-maitri-passwordless-revoke.hook", "libalpm/hooks/05-maitri-passwordless-revoke.hook"),
+  ("default/systemd/system/systemd-tpm2-setup-early.service.d/10-maitri-nvpcr.conf", "/usr/lib/systemd/system/systemd-tpm2-setup-early.service.d/10-maitri-nvpcr.conf", "systemd/system/systemd-tpm2-setup-early.service.d/10-maitri-nvpcr.conf"),
+  ("default/systemd/system/systemd-pcrproduct.service.d/10-maitri-nvpcr.conf", "/usr/lib/systemd/system/systemd-pcrproduct.service.d/10-maitri-nvpcr.conf", "systemd/system/systemd-pcrproduct.service.d/10-maitri-nvpcr.conf"),
+  ("default/systemd/system/systemd-pcrlogin@.service.d/10-maitri-nvpcr.conf", "/usr/lib/systemd/system/systemd-pcrlogin@.service.d/10-maitri-nvpcr.conf", "systemd/system/systemd-pcrlogin@.service.d/10-maitri-nvpcr.conf"),
   ("default/fonts/maitri/maitri.ttf", "/usr/share/fonts/maitri/maitri.ttf", "maitri.ttf"),
   ("default/snapper/root", "/etc/snapper/config-templates/maitri", "snapper/root"),
 ]
