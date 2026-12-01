@@ -69,8 +69,10 @@ display_columns() {
 
 theme_colors=()
 if ! custom_fastfetch_config; then
-  accent=$(maitri-theme-color accent 2>/dev/null)
-  [[ $accent =~ ^#[0-9A-Fa-f]{6}$ ]] && theme_colors=(--color-keys "$accent" --logo-color-1 "$accent")
+  accent=$(maitri-theme-color accent 2>/dev/null) || accent=""
+  if [[ $accent =~ ^#[0-9A-Fa-f]{6}$ ]]; then
+    theme_colors=(--color-keys "$accent" --logo-color-1 "$accent")
+  fi
 fi
 
 # A section heading as the config draws it: the title centred in the 52 columns
