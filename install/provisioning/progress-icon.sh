@@ -1,4 +1,4 @@
-# The install progress screen: maitri's icon traced as setup progresses, with
+# The install progress screen: maitri's heart traced as setup progresses, with
 # the percentage, a status line and a tip beneath it.
 #
 # The ISO install dashboard and first-boot setup (maitri-provision-owner) both
@@ -21,9 +21,10 @@ PROGRESS_ICON_RESET="${PROGRESS_ICON_CSI}0m"
 PROGRESS_ICON_ESCAPE=$'\033''\[[0-9;?]*[A-Za-z]'
 
 # The icon uses half-block glyphs, scaled to the terminal's actual cell aspect
-# ratio so its square silhouette stays square. No graphics protocol is needed.
-# Coordinates follow the 15 x 15 grid of maitri's icon.svg. Each segment
-# paints the full stroke width, starting at the bottom middle of the outer ring.
+# ratio so the heart keeps its shape. No graphics protocol is needed. The mask
+# is icon.txt's 30 x 26 half-block pixel grid, embedded because the ISO vendors
+# this file on its own. The trace sweeps the stroke clockwise from the heart's
+# bottom tip; regenerate both from icon.txt when the mark changes.
 ICON_WIDTH=30
 ICON_COLUMN=2
 ICON_HEIGHT=15
@@ -80,40 +81,6 @@ PY
 
 progress_icon_term_size() { stty size 2>/dev/null <"$ICON_TTY" || printf '24 80\n'; }
 
-progress_icon_segment() {
-  local scale="$1" x1="$2" y1="$3" x2="$4" y2="$5"
-  local x y from to
-  if (( y1 == y2 )); then
-    from=$(( (x1 * ICON_WIDTH + 14) / 15 ))
-    to=$(( ((x2 + 1) * ICON_WIDTH + 14) / 15 ))
-    if (( x2 < x1 )); then
-      from=$(( ((x1 + 1) * ICON_WIDTH + 14) / 15 - 1 ))
-      to=$(( (x2 * ICON_WIDTH + 14) / 15 - 1 ))
-    fi
-    for ((x=from; x!=to; x+=(x2 >= x1 ? 1 : -1))); do
-      for ((y=y1 * scale; y<(y1 + 1) * scale; y++)); do
-        progress_icon_pixel "$((y * ICON_WIDTH + x))"
-      done
-    done
-  else
-    from=$(( y1 * scale ))
-    to=$(( (y2 + 1) * scale ))
-    if (( y2 < y1 )); then
-      from=$(( (y1 + 1) * scale - 1 ))
-      to=$(( y2 * scale - 1 ))
-    fi
-    for ((y=from; y!=to; y+=(y2 >= y1 ? 1 : -1))); do
-      for ((x=(x1 * ICON_WIDTH + 14) / 15; x<((x1 + 1) * ICON_WIDTH + 14) / 15; x++)); do
-        progress_icon_pixel "$((y * ICON_WIDTH + x))"
-      done
-    done
-  fi
-}
-
-# The screen columns each of the icon's 15 grid columns takes at <scale>. Every
-# grid column gets the same whole number, the nearest to square in this font,
-# so a font that isn't 2:1, like sun12x22, neither drops a column nor draws some
-# strokes narrower than others.
 progress_icon_column() {
   ICON_COLUMN=$(( ($1 * CELL_HEIGHT + CELL_WIDTH) / (2 * CELL_WIDTH) ))
   (( ICON_COLUMN > 0 )) || ICON_COLUMN=1
@@ -128,71 +95,71 @@ progress_icon_pixel() {
 }
 
 progress_icon_build() {
-  local scale="$1" x y row
+  local scale="$1" x y row base bx by dx dy
   local -a mask=(
-    111111111111111
-    100000010000001
-    101111110001101
-    101000000000101
-    101000000000101
-    101000000000101
-    101000000000101
-    111000000000101
-    101000000000101
-    101000000000101
-    101000000000101
-    101000000000101
-    101111111111101
-    100000010000001
-    111111110111111
+    000001111110000000011111100000
+    000111111111100001111111111000
+    001111111111110011111111111100
+    011110000001110111100000011110
+    011100000000001111000000001110
+    111000000000011110000000000111
+    111000000000111001100000000111
+    111000000001110001110000000111
+    111000000001110001110000000111
+    111000000011100000111000000111
+    111000000011100000111000000111
+    011100000011100000111000001110
+    011110000011110001111000011110
+    001111000001111111110000111100
+    000111000000111111100000111000
+    000011100000000000000001110000
+    000011110000000000000011110000
+    000001111000000000000111100000
+    000000111100000000001111000000
+    000000011100000000001110000000
+    000000001110000000011100000000
+    000000001111000000111100000000
+    000000000111100001111000000000
+    000000000011111111110000000000
+    000000000001111111100000000000
+    000000000000011110000000000000
   )
+  local trace="764 734 704 763 733 703 434 732 404 702 672 731 701 671 641 700 670 433 640 610 669 639 609 403 638 579 608 432 549 578 548 577 373 402 518 547 546 517 516 487 401 515 486 372 485 456 484 455 371 454 425 370 424 423 395 394 342 393 392 341 364 363 340 362 361 333 332 331 300 301 302 310 270 271 272 311 240 312 241 242 210 211 212 180 280 181 182 150 151 281 152 121 122 91 123 282 92 93 62 251 94 63 64 33 65 34 252 221 66 35 5 36 67 6 37 68 222 7 38 69 8 253 39 192 70 9 40 101 223 10 71 41 193 102 72 163 42 103 73 194 164 134 105 135 165 76 106 136 47 166 77 107 48 137 78 19 108 49 20 79 197 50 21 80 51 22 227 81 198 52 23 82 53 24 54 83 228 257 55 84 56 85 229 86 115 258 87 116 117 146 118 259 147 148 177 288 178 179 207 208 289 209 237 290 238 239 267 268 269 318 297 298 299 319 320 327 328 329 358 357 356 350 388 387 349 386 385 348 417 416 415 414 380 446 445 379 444 475 378 474 505 473 409 504 377 503 534 408 502 533 532 563 562 531 438 407 592 561 591 560 437 621 590 651 406 620 650 680 619 649 436 679 709 648 678 708 738 677 707 405 737 435 706 736 766 705 735 765"
   progress_icon_column "$scale"
-  ICON_WIDTH=$((15 * ICON_COLUMN))
-  ICON_HEIGHT=$(((15 * scale + 1) / 2))
+  ICON_WIDTH=$((30 * ICON_COLUMN))
+  ICON_HEIGHT=$((13 * scale))
   ICON_ORDER=() ICON_TRACE=() ICON_FILL=()
   ICON_DRAWN=0
-  # Start at the bottom middle, follow the outer left edge to the top cross,
-  # then descend into the inner shape. Fill its two bridges as we reach them.
-  progress_icon_segment "$scale" 7 14 0 14
-  progress_icon_segment "$scale" 0 14 0 0
-  progress_icon_segment "$scale" 0 0 7 0
-  progress_icon_segment "$scale" 7 0 7 2
-  progress_icon_segment "$scale" 7 2 2 2
-  progress_icon_segment "$scale" 2 2 2 7
-  progress_icon_segment "$scale" 2 7 0 7
-  progress_icon_segment "$scale" 2 7 2 12
-  progress_icon_segment "$scale" 2 12 7 12
-  progress_icon_segment "$scale" 7 12 7 14
-  progress_icon_segment "$scale" 7 12 12 12
-  progress_icon_segment "$scale" 12 12 12 2
-  progress_icon_segment "$scale" 12 2 11 2
-  # Finish from the top cross: right along the outside, down, then left.
-  progress_icon_segment "$scale" 7 0 14 0
-  progress_icon_segment "$scale" 14 0 14 14
-  progress_icon_segment "$scale" 14 14 9 14
+  for base in $trace; do
+    bx=$((base % 30))
+    by=$((base / 30))
+    for ((dy=0; dy<scale; dy++)); do
+      for ((dx=0; dx<ICON_COLUMN; dx++)); do
+        progress_icon_pixel "$(((by * scale + dy) * ICON_WIDTH + bx * ICON_COLUMN + dx))"
+      done
+    done
+  done
   ICON_STEPS=${#ICON_ORDER[@]}
-  for ((y=0; y<15 * scale; y++)); do
+  for ((y=0; y<26 * scale; y++)); do
     row=${mask[y / scale]}
     for ((x=0; x<ICON_WIDTH; x++)); do
-      ICON_FILL[y * ICON_WIDTH + x]=${row:x * 15 / ICON_WIDTH:1}
+      ICON_FILL[y * ICON_WIDTH + x]=${row:x / ICON_COLUMN:1}
     done
   done
 }
 
-# Append one cell with independently colored upper/lower pixels. This also
-# handles a green tracing tip sharing a cell with the still-dark outline.
 progress_icon_cell() {
   local pixel="$1" drawn="$2" solid="$3" upper=0 lower=0 step
   if (( solid )); then
-    (( ICON_FILL[pixel] )) && upper=32
-    (( ${ICON_FILL[pixel + ICON_WIDTH]:-0} )) && lower=32
+    (( ICON_FILL[pixel] )) && upper=35
+    (( ${ICON_FILL[pixel + ICON_WIDTH]:-0} )) && lower=35
   else
     step=${ICON_TRACE[pixel]:-0}
     (( step > 0 )) && upper=90
-    (( step > 0 && step <= drawn )) && upper=32
+    (( step > 0 && step <= drawn )) && upper=35
     step=${ICON_TRACE[pixel + ICON_WIDTH]:-0}
     (( step > 0 )) && lower=90
-    (( step > 0 && step <= drawn )) && lower=32
+    (( step > 0 && step <= drawn )) && lower=35
   fi
   if (( upper == 0 && lower == 0 )); then
     ICON_FRAME+="${PROGRESS_ICON_RESET} "
@@ -206,8 +173,8 @@ progress_icon_cell() {
     ICON_FRAME+="${PROGRESS_ICON_CSI}${upper};$((lower + 10))m▀"
   else
     # The VT reads bright backgrounds (100-107) as normal ones (40-47), so the
-    # grey half under a green tip would vanish. The bright half is always the
-    # foreground: green over grey is grey ▄ on green.
+    # grey half under a magenta tip would vanish. The bright half is always the
+    # foreground: magenta over grey is grey ▄ on magenta.
     ICON_FRAME+="${PROGRESS_ICON_CSI}${lower};$((upper + 10))m▄"
   fi
 }
@@ -274,10 +241,10 @@ progress_icon_layout() {
   [[ $cols =~ ^[0-9]+$ ]] || cols=80
   ICON_COLS=$cols
   read -r CELL_WIDTH CELL_HEIGHT < <(progress_icon_cell_size "$ICON_TTY" 2>/dev/null || printf '8 16\n')
-  (( rows >= 34 && cols >= 49 )) && scale=2
-  (( rows >= 50 && cols >= 64 )) && scale=3
+  (( rows >= 31 && cols >= 64 )) && scale=2
+  (( rows >= 44 && cols >= 94 )) && scale=3
   progress_icon_column "$scale"
-  while (( scale > 1 && 15 * ICON_COLUMN > cols - 4 )); do
+  while (( scale > 1 && 30 * ICON_COLUMN > cols - 4 )); do
     scale=$((scale - 1))
     progress_icon_column "$scale"
   done
@@ -319,7 +286,7 @@ progress_icon_frame() {
   progress_icon_render "$ICON_DISPLAY_PM"
 
   printf '%s%d;1H' "$PROGRESS_ICON_CSI" "$((ICON_TOP + ICON_HEIGHT + 1))"
-  progress_icon_line "${PROGRESS_ICON_CSI}32m$((ICON_DISPLAY_PM / 10))%"
+  progress_icon_line "${PROGRESS_ICON_CSI}35m$((ICON_DISPLAY_PM / 10))%"
   progress_icon_line ""
   if [[ -n $status ]]; then
     progress_icon_truncate shown_status "$status"

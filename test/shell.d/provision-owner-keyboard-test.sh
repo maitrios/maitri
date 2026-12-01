@@ -325,7 +325,7 @@ pass "off a virtual console the layout is persisted and checked without loadkeys
 
   # The Linux VT draws a bright background (SGR 100-107) as the normal one
   # (40-47), so a frame must never ask for one: the grey half of a cell under
-  # the green tip would vanish. Trace every step at every size the screen draws.
+  # the magenta tip would vanish. Trace every step at every size the screen draws.
   for scale in 1 2 3; do
     progress_icon_build "$scale"
     for ((pm = 1; pm <= 1000; pm++)); do
@@ -339,7 +339,7 @@ pass "off a virtual console the layout is persisted and checked without loadkeys
   # The icon is sized to the console font's real cell, which first boot can set
   # to sun12x22. Every grid column must still get the same whole number of
   # screen columns, or the icon loses its right edge or draws some strokes half
-  # as wide. Its second grid row is three strokes one grid column wide.
+  # as wide. Its second grid row is the two lobes, each ten grid columns wide.
   for cell in "8 16" "12 22" "9 19" "16 32"; do
     read -r CELL_WIDTH CELL_HEIGHT <<<"$cell"
     for scale in 1 2 3; do
@@ -349,8 +349,8 @@ pass "off a virtual console the layout is persisted and checked without loadkeys
         row+=${ICON_FILL[scale * ICON_WIDTH + x]}
       done
       read -ra strokes <<<"${row//0/ }"
-      (( ${#strokes[@]} == 3 )) && [[ ${strokes[0]} == "${strokes[1]}" && ${strokes[1]} == "${strokes[2]}" ]] ||
-        fail "a ${cell/ /x} font at scale $scale draws all three strokes of the icon's second row, equally wide" "$row"
+      (( ${#strokes[@]} == 2 && ${#strokes[0]} == 10 * ICON_COLUMN )) && [[ ${strokes[0]} == "${strokes[1]}" ]] ||
+        fail "a ${cell/ /x} font at scale $scale draws both lobes of the heart's second row, equally wide" "$row"
     done
   done
   pass "every console font draws the whole icon with equally wide strokes"
