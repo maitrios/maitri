@@ -1,0 +1,34 @@
+#!/bin/bash
+
+# maitri:summary=Enable or disable background intros
+# maitri:args=<enable|disable|toggle|status>
+# maitri:examples=maitri theme bg intro toggle | maitri theme bg intro disable
+
+set -euo pipefail
+
+toggle="$HOME/.local/state/maitri/toggles/background-intros-off"
+case ${1:-} in
+  enable)
+    rm -f "$toggle"
+    maitri-notification-send "$(maitri-i18n theme.backgroundIntros)" "$(maitri-i18n common.enabled)"
+    ;;
+  disable)
+    mkdir -p "$(dirname "$toggle")"
+    touch "$toggle"
+    maitri-notification-send "$(maitri-i18n theme.backgroundIntros)" "$(maitri-i18n common.disabled)"
+    ;;
+  toggle)
+    if [[ -f $toggle ]]; then
+      maitri-theme-bg-intro enable
+    else
+      maitri-theme-bg-intro disable
+    fi
+    ;;
+  status)
+    [[ ! -f $toggle ]]
+    ;;
+  *)
+    echo "Usage: maitri-theme-bg-intro <enable|disable|toggle|status>" >&2
+    exit 1
+    ;;
+esac

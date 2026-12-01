@@ -60,5 +60,5 @@ echo "Pointed maitri at $default_target"
 echo
 
 if (( prompt_reboot )) && gum confirm "Reboot now to activate?"; then
-  maitri-system-reboot
+  maitri-system reboot
 fi

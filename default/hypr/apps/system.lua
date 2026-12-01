@@ -27,28 +27,15 @@ o.window("org.maitri.about", { float = true })
 o.window("org.maitri.about", { center = true })
 o.window("org.maitri.about", { size = { 920, 480 } })
 
-o.window("dev.tensaku.Tensaku", { float = true })
-o.window("dev.tensaku.Tensaku", { center = true })
 o.window("omacalc", { float = true })
 
 -- Fullscreen screensaver.
 o.window("org.maitri.screensaver", { fullscreen = true })
 o.window("org.maitri.screensaver", { float = true })
 o.window("org.maitri.screensaver", { animation = "slide" })
-
--- No transparency on media windows.
-o.window(
-  "^(zoom|vlc|mpv|org.kde.kdenlive|com.obsproject.Studio|com.github.PintaProject.Pinta|imv|org.gnome.NautilusPreviewer)$",
-  {
-    tag = "-default-opacity",
-  }
-)
-o.window(
-  "^(zoom|vlc|mpv|org.kde.kdenlive|com.obsproject.Studio|com.github.PintaProject.Pinta|imv|org.gnome.NautilusPreviewer)$",
-  {
-    opacity = "1 1",
-  }
-)
+-- The launcher picks each screensaver's workspace. A terminal mapped again as it closes lands out of sight instead,
+-- where its fullscreen rule cannot take fullscreen from a window.
+o.window("org.maitri.screensaver", { workspace = "special:screensaver silent" })
 
 -- Popped window rounding.
 o.window({ tag = "pop" }, { rounding = 8 })

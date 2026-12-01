@@ -23,6 +23,7 @@ User-installed plugins live alongside these conceptually but on disk under
 | Audio         | `maitri.audio`           | `bar-widget`            | `panels/audio/Panel.qml`              |
 | Bluetooth     | `maitri.bluetooth`       | `bar-widget`            | `panels/bluetooth/Panel.qml`          |
 | Clock         | `maitri.clock`           | `bar-widget`            | `panels/clock/BarWidget.qml`          |
+| Elsewhen      | `maitri.elsewhen`        | `bar-widget`            | `panels/elsewhen/Panel.qml`           |
 | Monitor       | `maitri.monitor`         | `bar-widget`            | `panels/monitor/Panel.qml`            |
 | Network       | `maitri.network`         | `bar-widget`            | `panels/network/Panel.qml`            |
 | Power         | `maitri.power`           | `bar-widget`            | `panels/power/Panel.qml`              |
@@ -33,9 +34,11 @@ User-installed plugins live alongside these conceptually but on disk under
 | Battery       | `maitri.battery`         | `service`               | `services/battery/Service.qml`        |
 | Idle          | `maitri.idle`            | `service`               | `services/idle/Service.qml`           |
 | Night light   | `maitri.nightlight`      | `service`               | `services/nightlight/Service.qml`     |
+| Remote session | `maitri.remote-session` | `service`               | `services/remote-session/Service.qml` |
 | Lock screen   | `maitri.lock`            | `service`               | `lock/Service.qml`                    |
 | OSD           | `maitri.osd`             | `panel`                 | `osd/Osd.qml`                         |
 | Polkit agent  | `maitri.polkit`          | `service`               | `polkit/PolkitAgent.qml`              |
+| Dock          | `maitri.dock`            | `service`               | `dock/Dock.qml`                       |
 
 First-party bar-only widgets also carry manifests next to their QML files,
 e.g. `bar/widgets/Workspaces.manifest.json`. Rich popup widgets live in their
@@ -76,6 +79,8 @@ clears it without writing a selection.
 The plugin has `keepLoaded: true` so the layer-shell window survives
 between summons within a single shell session.
 
+The carousel renders only the slices that fit on the screen plus one prefetch slice per side, capped at 33 cards. It preserves overlapping delegates during navigation, decodes images asynchronously at card size, and loads the selected preview before its neighbors. Lazy thumbnail preparation runs below normal CPU and I/O priority in one shared worker pool per image list: one worker on single/dual-core machines and at most two on larger machines. Opening and navigating the picker does not wait for that queue to finish.
+
 ## Lock screen
 
 Session-lock surface using Quickshell's native `WlSessionLock` and two
@@ -93,6 +98,12 @@ Theme-aware authentication dialog for privileged actions. It uses
 Quickshell's native `Quickshell.Services.Polkit.PolkitAgent` backend and
 runs inside the long-lived `maitri-shell` process, replacing the old
 `polkit-gnome-authentication-agent-1` autostart.
+
+## Dock
+
+App dock shown on floating workspaces, and hidden on tiled ones and behind a fullscreen window. Floating is not a Hyprland layout, so the dock reads each workspace's mode through `maitri-hyprland-workspace-layout-current`, caches it, and is told to read again over `maitri-shell maitri.dock refresh` by the layout commands. `maitri-shell maitri.dock apps` toggles its grid of every app.
+
+Its settings live in the `dock:` subtree of `shell.json`: `position` (`top`, `bottom`, `left` or `right`) and `pinned` (desktop ids). A `shell.json` without pins uses the defaults. `maitri dock` sets both.
 
 ## maitri menu
 

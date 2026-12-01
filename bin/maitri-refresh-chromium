@@ -23,3 +23,7 @@ maitri-install-chromium-ytdlp
 if [[ $INSTALL_GOOGLE_ACCOUNTS == "true" ]]; then
   maitri-install-chromium-google-account
 fi
+
+# Put the Snapdragon video decoding settings back. Last, so a failure here is
+# the command's result.
+maitri-install-video-decode

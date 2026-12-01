@@ -4,6 +4,12 @@
 # maitri:args=[code|cursor|zed|sublime_text|helix|vim|emacs|nvim]
 # maitri:examples=maitri default editor | maitri default editor code | maitri default editor helix
 
+installing=false
+if [[ ${1:-} == "--install" ]]; then
+  installing=true
+  shift
+fi
+
 editor_file="$HOME/.local/state/maitri/defaults/editor"
 
 if (($# == 0)); then
@@ -11,26 +17,46 @@ if (($# == 0)); then
     read -r editor <"$editor_file"
   fi
 
+  # sublime-text-4 ships `subl`; older defaults stored `sublime_text`.
+  [[ $editor == sublime_text ]] && editor=subl
+
   [[ -n $editor ]] && echo "$editor" || echo "nvim"
   exit 0
 fi
 
 case "$1" in
-code) editor="code"; name="VSCode"; glyph= ;;
-cursor) editor="cursor"; name="Cursor"; glyph= ;;
-zed | zeditor) editor="zeditor"; name="Zed"; glyph= ;;
-sublime_text) editor="sublime_text"; name="Sublime Text"; glyph= ;;
-helix) editor="helix"; name="Helix"; glyph= ;;
-vim) editor="vim"; name="Vim"; glyph= ;;
-emacs) editor="emacs"; name="Emacs"; glyph= ;;
-nvim) editor="nvim"; name="Neovim"; glyph= ;;
+code) selection="code"; editor="code"; name="VSCode"; glyph= ;;
+cursor) selection="cursor"; editor="cursor"; name="Cursor"; glyph= ;;
+zed | zeditor) selection="zed"; editor="zeditor"; name="Zed"; glyph= ;;
+sublime_text | subl) selection="sublime_text"; editor="subl"; name="Sublime Text"; glyph= ;;
+helix) selection="helix"; editor="helix"; name="Helix"; glyph= ;;
+vim) selection="vim"; editor="vim"; name="Vim"; glyph= ;;
+emacs) selection="emacs"; editor="emacs"; name="Emacs"; glyph= ;;
+nvim) selection="nvim"; editor="nvim"; name="Neovim"; glyph= ;;
 *)
   echo "Usage: maitri-default-editor <code|cursor|zed|sublime_text|helix|vim|emacs|nvim>"
   exit 1
   ;;
 esac
 
+if maitri-cmd-missing "$editor"; then
+  if [[ $installing == "false" ]]; then
+    exec maitri-launch-floating-terminal-with-presentation maitri-default-editor --install "$selection"
+  else
+    case "$selection" in
+    code) maitri-install-editor-vscode ;;
+    cursor) maitri-pkg-add cursor-bin ;;
+    zed) maitri-install-editor-zed ;;
+    sublime_text) maitri-pkg-add sublime-text-4 ;;
+    helix) maitri-install-editor-helix ;;
+    vim) maitri-pkg-add vim ;;
+    emacs) maitri-install-editor-emacs ;;
+    nvim) maitri-pkg-add neovim ;;
+    esac || exit 1
+  fi
+fi
+
 mkdir -p "$(dirname "$editor_file")"
 printf '%s\n' "$editor" >"$editor_file"
 
-maitri-notification-send -g $glyph "$name is now the default editor"
+maitri-notification-send -g $glyph "$(maitri-i18n default.editorSet "$name")"

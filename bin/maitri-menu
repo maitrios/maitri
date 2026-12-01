@@ -2,7 +2,7 @@
 
 # maitri:summary=Control the maitri menu (toggle / summon / close / refresh)
 # maitri:args=[toggle|summon|close|refresh|ping] [route]
-# maitri:examples=maitri menu | maitri menu toggle system | maitri menu summon style.theme | maitri menu refresh
+# maitri:examples=maitri menu | maitri menu toggle system | maitri menu summon appearance.theme | maitri menu refresh
 
 # Thin wrapper around the standard plugin IPC surface. The menu is the
 # first-party `maitri.menu` plugin; routes are passed as JSON payload.

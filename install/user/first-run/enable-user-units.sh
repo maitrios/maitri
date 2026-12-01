@@ -11,11 +11,23 @@
 
 set -euo pipefail
 
+maitri-input-method configure --defaults || echo "Input method defaults deferred; run maitri setup input after login." >&2
+
 systemctl --user daemon-reload
-systemctl --user enable --now \
+
+# One at a time: given a list, systemctl enables none of it when it cannot find
+# one unit, and that should not cost the session its bluetooth agent as well.
+failed=0
+for unit in \
   bt-agent.service \
+  owed.service \
   maitri-recover-internal-monitor.service \
   maitri-sleep-lock.service \
   maitri-migrate-notify.service \
   maitri-fcitx5.service \
-  maitri-crash-watch.service
+  maitri-crash-watch.service; do
+  systemctl --user enable --now "$unit" || failed=1
+done
+
+maitri-hook-install theme-set /usr/share/owe/10-owe-sync
+exit "$failed"

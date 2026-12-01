@@ -6,8 +6,7 @@
   },
   "bar": {
     "position": "top",
-    "transparent": false,
-    "centerAnchor": "maitri.clock",
+    "background": "opaque",
     "layout": {
       "left": [
         {
@@ -17,18 +16,22 @@
           "id": "maitri.workspaces"
         }
       ],
-      "center": [
+      "centerBegin": [
         {
           "id": "maitri.indicators"
-        },
+        }
+      ],
+      "center": [
         {
           "id": "maitri.clock",
           "format": "dddd HH:mm",
           "formatAlt": "d MMMM 'W'ww yyyy",
           "verticalFormat": "HH\n\u2014\nmm"
-        },
+        }
+      ],
+      "centerEnd": [
         {
-          "id": "maitri.keyboard-layout"
+          "id": "maitri.elsewhen"
         },
         {
           "id": "maitri.weather"
@@ -40,6 +43,9 @@
       "right": [
         {
           "id": "maitri.tray"
+        },
+        {
+          "id": "maitri.keyboard-layout"
         },
         {
           "id": "maitri.agents"
@@ -61,6 +67,18 @@
         }
       ]
     }
+  },
+  "dock": {
+    "position": "bottom",
+    "pinned": [
+      "org.gnome.Nautilus",
+      "chromium",
+      "foot",
+      "omacalc",
+      "omawrite",
+      "X",
+      "YouTube"
+    ]
   },
   "plugins": []
 }

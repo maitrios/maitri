@@ -13,5 +13,5 @@ fi
 
 level=$1
 
-maitri-notification-send -g 󱐋 -u critical "Time to recharge!" "Battery is down to ${level}%" -i battery-caution -t 30000
+maitri-notification-send -g 󱐋 -u normal "$(maitri-i18n battery.lowTitle)" "$(maitri-i18n battery.lowBody "$level")" -i battery-caution -t 30000
 maitri-hook battery-low "$level"

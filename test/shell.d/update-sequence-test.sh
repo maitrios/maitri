@@ -2,16 +2,15 @@
 
 set -euo pipefail
 
-source "$(dirname "$0")/base-test.sh"
-
-test_tmp=$(mktemp -d)
-trap 'rm -rf "$test_tmp"' EXIT
-
-stub_bin="$test_tmp/bin"
-mkdir -p "$stub_bin"
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/base-test.sh"
+source "$SHELL_TEST_DIR/fixtures/sudo-boundary-test.sh"
+copy_boundary_file bin/maitri-update
+test_tmp="$boundary_tmp"
+stub_bin="$SUDO_TEST_ROOT/bin"
 
 # Every step maitri-update runs, recorded in order with the unattended flag it
-# was handed. One of them can be told to fail.
+# was handed. One of them can be told to fail. maitri-update-available is here
+# so a recheck after the update would show up as an unexpected step.
 steps=(
   maitri-update-lock
   maitri-update-requires-free-space
@@ -20,22 +19,38 @@ steps=(
   maitri-snapshot
   maitri-update-stay-awake
   maitri-update-dev
+  maitri-update-boot
   maitri-update-keyring
   maitri-update-system-pkgs
   maitri-migrate
+  maitri-restart-shell
   maitri-hook
   maitri-update-aur-pkgs
   maitri-update-mise
   maitri-update-orphan-pkgs
   maitri-update-analyze-logs
-  maitri-update-status
+  maitri-shell
+  maitri-update-available
   maitri-update-restart
 )
 
 for step in "${steps[@]}"; do
+  rm -f "$stub_bin/$step"
   cat >"$stub_bin/$step" <<'STUB'
 #!/bin/bash
-printf '%s unattended=%s\n' "${0##*/}" "${MAITRI_UPDATE_UNATTENDED:-}" >>"$STEP_LOG"
+step=${0##*/}
+# The pending check is a step of its own, so the order around the restart shows.
+if [[ $step == "maitri-migrate" && ${1:-} == "--pending" ]]; then
+  step+=":--pending"
+fi
+printf '%s unattended=%s\n' "$step" "${MAITRI_UPDATE_UNATTENDED:-}" >>"$STEP_LOG"
+[[ $step != "maitri-migrate:--pending" || ${NO_PENDING:-} != 1 ]] || exit 1
+if [[ ${0##*/} == "maitri-update-orphan-pkgs" ]]; then
+  printf '%s\n' "$@" >"$STEP_LOG.orphan-args"
+fi
+if [[ ${0##*/} == "maitri-shell" ]]; then
+  printf '%s\n' "$*" >"$STEP_LOG.shell-args"
+fi
 [[ ${FAILING_STEP:-} != "${0##*/}" ]] || exit 1
 STUB
   chmod +x "$stub_bin/$step"
@@ -49,14 +64,15 @@ run_update() {
     FAILING_STEP="${FAILING_STEP:-}" \
     MAITRI_UPDATE_LOGGED=1 \
     PATH="$stub_bin:$PATH" \
-    bash "$ROOT/bin/maitri-update" "$@" >"$test_tmp/out" 2>"$test_tmp/err"
+    "$SUDO_TEST_ROOT/bin/maitri-update" "$@" >"$test_tmp/out" 2>"$test_tmp/err"
 }
 
 steps_run() {
   cut -d' ' -f1 "$test_tmp/steps"
 }
 
-# Every step of a whole update, in order. $1 asks for the one a person confirms.
+# Every step of a whole update, in order. $1 asks for the one a person confirms;
+# an empty $2 leaves out the shell restart, for an update with nothing to migrate.
 # Stay Awake bookends the work, so it is here twice.
 expected_steps() {
   printf '%s\n' \
@@ -69,13 +85,17 @@ expected_steps() {
     maitri-update-dev \
     maitri-update-keyring \
     maitri-update-system-pkgs \
+    maitri-migrate:--pending \
+    ${2-maitri-restart-shell} \
     maitri-migrate \
-    maitri-hook \
-    maitri-update-aur-pkgs \
-    maitri-update-mise \
     maitri-update-orphan-pkgs \
     maitri-update-analyze-logs \
-    maitri-update-status \
+    maitri-shell \
+    maitri-update-restart \
+    maitri-hook \
+    maitri-update-mise \
+    maitri-update-aur-pkgs \
+    maitri-update-boot \
     maitri-update-stay-awake \
     maitri-update-restart
 }
@@ -84,6 +104,11 @@ run_update -y || fail "an update where everything works reports a failure"
 diff <(expected_steps) <(steps_run) >"$test_tmp/order" ||
   fail "an update where everything works does not run every step in order" "$(cat "$test_tmp/order")"
 pass "an update where every step works runs all of them, in order"
+[[ $(cat "$test_tmp/steps.orphan-args") == "-y" ]] || fail "an unattended update approves orphan removal"
+pass "an unattended update approves orphan removal"
+[[ $(cat "$test_tmp/steps.shell-args") == "-q maitri.system-update clear" ]] ||
+  fail "a finished update clears the shell update indicator" "$(cat "$test_tmp/steps.shell-args")"
+pass "a finished update clears the shell update indicator without rechecking"
 
 grep -q '^maitri-update-system-pkgs unattended=1$' "$test_tmp/steps" ||
   fail "-y does not mark the update unattended"
@@ -93,6 +118,13 @@ diff <(expected_steps confirmed) <(steps_run) >"$test_tmp/order" ||
 grep -q '^maitri-update-system-pkgs unattended=$' "$test_tmp/steps" ||
   fail "an update a person confirmed is treated as unattended"
 pass "-y is what marks an update unattended, not the update itself"
+[[ $(cat "$test_tmp/steps.orphan-args") == "-y" ]] || fail "a confirmed update approves orphan removal"
+pass "a confirmed update approves orphan removal"
+
+NO_PENDING=1 run_update -y || fail "an update with nothing to migrate reports a failure"
+diff <(expected_steps "" "") <(steps_run) >"$test_tmp/order" ||
+  fail "an update with nothing to migrate restarts the shell anyway" "$(cat "$test_tmp/order")"
+pass "an update restarts the shell before migrating only when migrations are pending"
 
 # Migrations ship with the packages the upgrade installs and are written against
 # them. Running them against what is still on disk is the failure this ordering
@@ -100,9 +132,17 @@ pass "-y is what marks an update unattended, not the update itself"
 if FAILING_STEP=maitri-update-system-pkgs run_update -y; then
   fail "an update whose packages did not upgrade passes for a whole one"
 fi
-for step in maitri-migrate maitri-hook maitri-update-aur-pkgs maitri-update-restart; do
+for step in maitri-migrate maitri-restart-shell maitri-hook maitri-update-aur-pkgs maitri-update-restart; do
   if grep -q "^$step " "$test_tmp/steps"; then
     fail "a blocked package upgrade still runs $step"
   fi
 done
 pass "a blocked package upgrade stops the update before it migrates"
+
+# Optional tools may fail after system packages have already changed. Finish
+# AUR work, verify boot files and release Stay Awake before offering a reboot.
+FAILING_STEP=maitri-update-mise run_update -y || fail "a failed mise update prevents system update completion"
+diff <(expected_steps) <(steps_run) >"$test_tmp/order" ||
+  fail "a failed mise update skips later update steps" "$(cat "$test_tmp/order")"
+grep -q "maitri update mise" "$test_tmp/err" || fail "the tool update failure has no retry guidance"
+pass "a mise failure still finishes the update, offers a reboot and explains how to retry"

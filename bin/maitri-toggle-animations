@@ -1,0 +1,22 @@
+#!/bin/bash
+
+# maitri:summary=Toggle animations, blur and shadows, which are slow without a GPU
+# maitri:args=[toggle|on|off]
+# maitri:examples=maitri toggle animations | maitri toggle animations off | maitri toggle animations on
+
+# The flag records animations being off, so on and off swap on the way through.
+case ${1:-toggle} in
+toggle) maitri-hyprland-toggle no-animations toggle ;;
+on) maitri-hyprland-toggle no-animations off ;;
+off) maitri-hyprland-toggle no-animations on ;;
+*)
+  echo "Usage: maitri-toggle-animations [toggle|on|off]" >&2
+  exit 1
+  ;;
+esac
+
+if maitri-hyprland-toggle-enabled no-animations; then
+  maitri-notification-send -g 󰗘 "$(maitri-i18n animations.disabled)"
+else
+  maitri-notification-send -g 󰗘 "$(maitri-i18n animations.enabled)"
+fi

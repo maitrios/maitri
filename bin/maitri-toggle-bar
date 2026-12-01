@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# maitri:summary=Toggle bar visibility without killing the maitri shell
+# maitri:summary=Toggle bar visibility without killing the maitri shell (on hides the bar, off shows it)
 # maitri:args=[toggle|on|off]
 # maitri:examples=maitri toggle bar | maitri toggle bar off | maitri toggle bar on
 

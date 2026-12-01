@@ -1,9 +1,10 @@
 #!/bin/bash
 
 # maitri:summary=Install and start the Dropbox service. Must then be authenticated via the web.
+# maitri:requires-sudo=true
 
 echo "Installing all dependencies..."
-maitri-pkg-add dropbox dropbox-cli libappindicator-gtk3 python-gpgme nautilus-dropbox
+maitri-pkg-add dropbox dropbox-cli libappindicator python-gpgme nautilus-dropbox
 
 echo "Adding Dropbox to the bar..."
 maitri-plugin-enable maitri.dropbox

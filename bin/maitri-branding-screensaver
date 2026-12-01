@@ -10,7 +10,7 @@ set -euo pipefail
 
 case "${1:-}" in
 image)
-  image=$(maitri-file-select --title "Pick PNG or SVG for screensaver" --extensions "png svg")
+  image=$(maitri-file-select --title "$(maitri-i18n branding.pickScreensaverImage)" --extensions "png svg")
   if maitri-transcode-ascii "$image" ~/.config/maitri/branding/screensaver.txt; then
     maitri-launch-screensaver force >/dev/null 2>&1
   fi

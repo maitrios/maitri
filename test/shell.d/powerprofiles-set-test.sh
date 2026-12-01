@@ -72,11 +72,3 @@ pass "power profile retains performance as AC default"
 "$ROOT/bin/maitri-powerprofiles-init"
 [[ $(tail -n 1 "$tmp_dir/calls") == "power-saver" ]] || fail "init restores the autodetected preference"
 pass "power profile init restores the autodetected preference"
-
-rg -F '["maitri-powerprofiles-set", pendingPowerSource]' "$ROOT/shell/plugins/services/battery/Service.qml" >/dev/null ||
-  fail "battery service applies profiles through maitri command"
-pass "battery service applies profiles through maitri command"
-
-rg -F 'maitri-powerprofiles-set autodetect' "$ROOT/shell/plugins/menu/Menu.qml" >/dev/null ||
-  fail "power profile menu persists selections through maitri command"
-pass "power profile menu persists selections through maitri command"

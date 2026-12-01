@@ -10,12 +10,11 @@ maitri screenshot                            # Interactive smart-region flow
 maitri capture screenshot region             # Select a region
 maitri capture screenshot windows            # Pick a window
 maitri capture screenshot fullscreen save    # Full screen, straight to disk (no editor)
+maitri capture screenshot scroll             # Capture and stitch a scrolling region
+maitri screenshot --editor=overlay           # Opt into annotation before output
 ```
 
-The first argument picks the mode (`smart|region|windows|fullscreen`), the
-second what happens with it (`slurp|copy|save`). `save` skips the annotation
-editor and prints the saved path. Screenshots land in the configured Pictures
-directory (override with `MAITRI_SCREENSHOT_DIR`).
+The first argument picks the Omasnap mode (`smart|region|windows|fullscreen|scroll`). By default, a capture saves to disk, copies to the clipboard, and shows a notification with the shot's thumbnail and Open and Edit buttons. Use its Edit button to annotate, or pass `--editor=overlay` or `--editor=window` to edit before output. A second argument of `copy` or `save` sends the screenshot straight to that destination. Saved screenshots land in `~/Pictures/Screenshots` by default (override with `OMASNAP_SCREENSHOT_DIR`; the legacy `MAITRI_SCREENSHOT_DIR` is also honored by the maitri command). Set `[output] autosave = false` in `~/.config/omasnap/omasnap.conf` to disable automatic saving; captures are then only copied and shown in a 10-second preview.
 
 ## Screen Recording
 
@@ -33,7 +32,7 @@ Recordings land in the configured Videos directory (override with
 `maitri capture webcam resize <smaller|larger|reset|small|medium|large>`.
 
 If recording fails to start, rerun with `MAITRI_SCREENRECORD_DEBUG=true` to
-collect a log at `/tmp/maitri-screenrecord.log` worth attaching to a bug
+collect a log at `$XDG_RUNTIME_DIR/maitri-screenrecord.log` (or `${XDG_STATE_HOME:-$HOME/.local/state}/maitri/maitri-screenrecord.log` without a session runtime directory) worth attaching to a bug
 report.
 
 ## Text Capture (OCR)

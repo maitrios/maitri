@@ -2,39 +2,21 @@
 name: maitri
 description: >
   REQUIRED for end-user customization of Linux desktop, window manager, or system config.
-  Use when editing ~/.config/hypr/, ~/.config/maitri/,
+  Use when editing ANY file in ~/.config/, ~/.config/hypr/, ~/.config/maitri/,
   ~/.config/alacritty/, ~/.config/foot/, ~/.config/kitty/, or ~/.config/ghostty/.
-  Triggers: Hyprland, window rules, animations, keybindings, monitors, gaps, borders,
-  blur, opacity, maitri-shell, bar, terminal config, themes, background,
-  night light, idle, lock screen, screenshots, reminders, layer rules, workspace
-  settings, display config, and user-facing maitri commands. Excludes maitri
+  Triggers: Hyprland, window rules, window behavior, animations, keybindings, monitors, gaps, borders,
+  blur, opacity, maitri-shell, bar, widgets, terminal config, themes, fonts, background,
+  night light, idle, lock screen, screenshots, screen recording, reminders, layer rules, workspace
+  settings, display config, appearance changes, and user-facing maitri commands. Excludes maitri
   source development through `maitri dev link` workflows.
 ---
 
 # maitri Skill
 
-Manage [maitri](https://omarchy.org/) Linux systems - a beautiful, modern, opinionated Arch Linux distribution with Hyprland.
+Manage [maitri](https://omarchy.org/) Linux systems - a beautiful, fun, agentic Arch Linux distribution with Hyprland.
 
 This skill is for end-user customization on installed systems.
 It is not for contributing to maitri source code.
-
-## When This Skill MUST Be Used
-
-**ALWAYS invoke this skill for end-user requests involving ANY of these:**
-
-- Editing ANY file in `~/.config/hypr/` (window rules, animations, keybindings, monitors, etc.)
-- Editing `~/.config/maitri/shell.json` (status bar layout, widgets)
-- Editing terminal configs (alacritty, foot, kitty, ghostty)
-- Editing ANY file in `~/.config/maitri/`
-- Window behavior, animations, opacity, blur, gaps, borders
-- Layer rules, workspace settings, display/monitor configuration
-- Themes, backgrounds, fonts, appearance changes
-- User-facing `maitri` commands (`maitri theme ...`, `maitri refresh ...`, `maitri restart ...`, etc.)
-- Screenshots, screen recording, reminders, night light, idle behavior, lock screen
-
-**If you're about to edit a config file in ~/.config/ on this system, STOP and use this skill first.**
-
-**Do NOT use this skill for maitri development tasks** (editing the maitri source tree, creating migrations, or running `maitri dev ...` workflows).
 
 ## Topic Guides
 
@@ -278,7 +260,7 @@ This skill intentionally does not cover maitri source development. Do not use th
 ## Example Requests
 
 - "Change my theme to catppuccin" -> `maitri theme set catppuccin`
-- "Add a keybinding for Super+E to open file manager" -> Check existing bindings first, call `hl.unbind` if needed, then `o.bind` in `~/.config/hypr/bindings.lua`
+- "Add a keybinding for Super+E to open file manager" -> Check existing bindings first, then use `o.rebind` to replace one or `o.bind` to add one in `~/.config/hypr/bindings.lua`
 - "Configure my external monitor" -> Edit `~/.config/hypr/monitors.lua`
 - "Make the window gaps smaller" -> Edit `~/.config/hypr/looknfeel.lua`
 - "Turn on night light" -> `maitri toggle nightlight` (for time-based schedules, edit `~/.config/hypr/hyprsunset.conf` profiles, then `maitri restart hyprsunset`)

@@ -15,4 +15,4 @@ sudo usermod -aG nordvpn "$USER"
 echo -e "\nNordVPN installed! After reboot, run 'nordvpn login' to authenticate."
 
 echo
-gum confirm "Reboot now to make NordVPN usable?" && maitri-system-reboot
+gum confirm --affirmative "$(maitri-i18n common.yes)" --negative "$(maitri-i18n common.no)" "$(maitri-i18n nordvpn.rebootNow)" && maitri-system reboot
