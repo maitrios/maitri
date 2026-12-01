@@ -8,7 +8,7 @@ tmp_dir=$(mktemp -d)
 trap 'rm -rf "$tmp_dir"' EXIT
 
 baseline_conf="$ROOT/etc/mkinitcpio.conf.d/00-maitri-hooks.conf"
-hooks_conf="$ROOT/etc/mkinitcpio.conf.d/maitri_hooks.conf"
+hooks_conf="$ROOT/etc/mkinitcpio.conf.d/zz-maitri-nvidia-kms.conf"
 fake_platform "$tmp_dir/generic" x86
 
 # Each argument is a PCI device as "vendor:class", in sysfs's own format.
