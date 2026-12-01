@@ -39,10 +39,13 @@ trust_file="$KEYRING_TEST_DIR/alarm-trust"
 maitri_key=B15B4ED7BC9470F1710484ABB9562AC7D0D9EA1F
 maitri_trust_file="$KEYRING_TEST_DIR/maitri-trust"
 
-# maitri's key is trusted through a local signature, which --list-sigs shows.
-if [[ $1 == "pacman-key" && $2 == "--list-sigs" && $3 == "$maitri_key" ]]; then
-  printf 'pub   rsa4096 2025-10-27 [SC]\nsig 3        B9562AC7D0D9EA1F 2025-10-27  maitri\n'
-  [[ $(cat "$maitri_trust_file" 2>/dev/null) != "L" ]] || printf 'sig L        0123456789ABCDEF 2026-01-01  Pacman Keyring Master Key\n'
+# maitri's key is trusted through a local signature, which gives it full
+# validity in gpg's colon listing (pub:f); without one it is pub:-. These are
+# the lines real gpg prints for this key before and after --lsign-key.
+if [[ $1 == "gpg" && ${*: -1} == "$maitri_key" ]]; then
+  validity=-
+  [[ $(cat "$maitri_trust_file" 2>/dev/null) != "L" ]] || validity=f
+  printf 'tru::1:1796139124:1798709647:3:1:5\npub:%s:255:22:B9562AC7D0D9EA1F:1782266888:::-:::scSC:::::ed25519:::0:\n' "$validity"
   exit 0
 fi
 
@@ -303,7 +306,7 @@ pass "update-keyring fails when the final key check fails"
 : >"$log_file"
 rm -f "$test_tmp/list-calls"
 KEYRING_TEST_ALARM_TRUST= run_keyring >"$test_tmp/x86-alarm.out"
-if grep -Eq 'archlinuxarm|gpg' "$log_file"; then
+if grep -Eq "archlinuxarm|$alarm_key" "$log_file"; then
   fail "update-keyring leaves Arch Linux ARM's key alone on x86" "$(cat "$log_file")"
 fi
 pass "update-keyring leaves Arch Linux ARM's key alone on x86"

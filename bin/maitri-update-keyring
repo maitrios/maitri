@@ -11,12 +11,14 @@ set -euo pipefail
 MAITRI_KEY_FINGERPRINT=B15B4ED7BC9470F1710484ABB9562AC7D0D9EA1F
 MAITRI_KEY_URL=https://raw.githubusercontent.com/maitrios/maitri-pkgs/main/pkgbuilds/maitri-keyring/maitri.gpg
 
+# Read gpg's machine-readable validity, the field pacman itself goes by: a key
+# that is in the keyring but was never locally signed (only its self signature)
+# is "-", and the pacman master key's local signature makes it "f" (full).
 maitri_key_trusted() {
-  sudo pacman-key --list-sigs "$MAITRI_KEY_FINGERPRINT" 2>/dev/null | grep -q '^sig L '
+  [[ $(sudo gpg --homedir /etc/pacman.d/gnupg --no-permission-warning --batch --with-colons --list-keys "$MAITRI_KEY_FINGERPRINT" 2>/dev/null) =~ (^|$'\n')pub:[fu]: ]]
 }
 
-# A key that is in the keyring but was never locally signed (only its self
-# signature) is untrusted, so check the local signature, not just presence.
+# Check the key's validity, not just its presence.
 if maitri-pkg-missing maitri-keyring || ! maitri_key_trusted; then
   # The signing key is not on a keyserver. Bootstrap trust from the keyring
   # package's own copy when it is on disk, otherwise from the maitri-pkgs repo,
