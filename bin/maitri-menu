@@ -8,7 +8,7 @@
 # maitri-menu.jsonc the Quickshell menu plugin would. Routes travel as the
 # extension's fallbackText; the extension resolves ids and aliases exactly like
 # MenuModel.js does, so `maitri menu toggle capture` and
-# `maitri menu summon style.theme` keep working.
+# `maitri menu summon appearance.theme` keep working.
 
 set -euo pipefail
 
