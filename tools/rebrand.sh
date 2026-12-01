@@ -87,6 +87,7 @@ DELETE_LIST=(
   'default/themed/chromium.theme.tpl'
   'install/config/browser-policy.sh'
   'test/shell.d/browser-policy-sudoers-test.sh'
+  'test/shell.d/theme-set-browser-test.sh'
   # Omarchy 4.0.4 moved every machine onto its bespoke linux-omarchy kernel; maitri stays on
   # stock linux (plus linux-ptl on Dell XPS Panther Lake), see AGENTS.md.
   'migrations/1789325478.sh'
@@ -122,6 +123,7 @@ DELETE_LIST=(
   'test/shell.d/monitor-output-name-test.sh'
   'test/shell.d/monitor-recovery-test.sh'
   'test/shell.d/monitor-scaling-test.sh'
+  'test/shell.d/monitor-toggle-test.sh'
   # A compatibility wrapper for an Omarchy-era unit name maitri installs never had.
   'bin/omarchy-update-user-notify'
   # The maitri heart in default/plymouth/logos/heart.png replaces upstream's alternate boot logo.
