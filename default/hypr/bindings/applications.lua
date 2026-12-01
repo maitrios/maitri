@@ -21,6 +21,6 @@ if o.preinstalled_bindings_enabled() then
 
   o.bind("SUPER + SHIFT + Y", "YouTube", { webapp = "https://youtube.com/" })
   o.bind("SUPER + SHIFT + ALT + G", "GitHub", { webapp = "https://github.com/", focus = true })
-  o.bind("SUPER + SHIFT + I", "Figma", { webapp = "https://www.figma.com/", focus = true })
+  o.bind("SUPER + SHIFT + ALT + I", "Figma", { webapp = "https://www.figma.com/", focus = true })
   o.bind("SUPER + SHIFT + ALT + D", "Discord", { webapp = "https://discord.com/channels/@me", focus = true })
 end
