@@ -4,5 +4,19 @@
     "maitri Agents",
     "Tailscale"
   ],
-  "files": []
+  "files": [
+    "shell/plugins/panels/display/BarWidget.qml",
+    "shell/plugins/panels/display/BrightnessControl.qml",
+    "shell/plugins/panels/display/CoordinateField.qml",
+    "shell/plugins/panels/display/DisplayCanvas.qml",
+    "shell/plugins/panels/display/KeyboardHelp.qml",
+    "shell/plugins/panels/display/MonitorInfo.qml",
+    "shell/plugins/panels/display/Panel.qml",
+    "shell/plugins/panels/display/PanelDropdown.qml",
+    "shell/plugins/panels/display/PreviewConfirmCard.qml",
+    "shell/plugins/panels/display/ScaleField.qml",
+    "shell/plugins/panels/display/SegmentedField.qml",
+    "shell/plugins/panels/display/TextSizeControl.qml",
+    "shell/plugins/panels/display/tests/qml/tst_InspectorViewport.qml"
+  ]
 }

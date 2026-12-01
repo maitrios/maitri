@@ -1,4 +1,5 @@
 import QtQuick
+import qs.Commons
 import qs.Ui
 
 // The brand glyph in the bar. Left-click opens the Vicinae launcher, middle-click
@@ -17,7 +18,7 @@ BarWidget {
     text: ""
     fontFamily: "maitri"
     horizontalMargin: 7.5
-    tooltipText: "Launcher"
+    tooltipText: I18n.t("launcher.tooltip")
     onPressed: function(button) {
       if (!root.bar) return
       if (button === Qt.RightButton) root.bar.run("xdg-terminal-exec")

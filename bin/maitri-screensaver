@@ -54,7 +54,7 @@ while true; do
   # ttfx exits at once on empty input, which would respawn it in a tight loop
   # that never reaches the input and focus checks below.
   if [[ ! -s $frame_dir/next ]]; then
-    maitri-notification-send -g 󱄄 "Screensaver has nothing to show" "Restore the default under Style > Screensaver"
+    maitri-notification-send -g 󱄄 "$(maitri-i18n screensaver.nothingToShow)" "$(maitri-i18n screensaver.restoreDefault)"
     exit_screensaver
   fi
 

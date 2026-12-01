@@ -77,9 +77,6 @@
   "learn.herdr-keybindings": {
     "label": "Herdr"
   },
-  "learn.community": {
-    "label": "Community"
-  },
   "appearance.theme": {
     "label": "Theme"
   },
@@ -88,6 +85,16 @@
   },
   "appearance.font": {
     "label": "Font"
+  },
+  "appearance.icons": {
+    "label": "App Icons",
+    "title": "App Icons (opt-in)"
+  },
+  "appearance.icons.set": {
+    "label": "Use maitri Icons"
+  },
+  "appearance.icons.restore": {
+    "label": "Restore Originals"
   },
   "appearance.top-bar": {
     "label": "Menu Bar"
@@ -378,18 +385,6 @@
   "trigger.tests": {
     "label": "Speed Test"
   },
-  "trigger.hardware.laptop-display-on": {
-    "label": "Laptop Display On"
-  },
-  "trigger.hardware.laptop-display-off": {
-    "label": "Laptop Display Off"
-  },
-  "trigger.hardware.mirror-display-on": {
-    "label": "Display Mirroring On"
-  },
-  "trigger.hardware.mirror-display-off": {
-    "label": "Display Mirroring Off"
-  },
   "trigger.hardware.hybrid-gpu-on": {
     "label": "Switch to Hybrid GPU"
   },
@@ -572,6 +567,9 @@
     "label": "Browser",
     "title": "Default Browser"
   },
+  "setup.default.browser.helium": {
+    "label": "Helium"
+  },
   "setup.default.browser.chromium": {
     "label": "Chromium"
   },
@@ -734,6 +732,9 @@
   "install.style.font": {
     "label": "Font"
   },
+  "install.style.font.cascadia-code": {
+    "label": "Cascadia Code"
+  },
   "install.style.font.cascadia": {
     "label": "Cascadia Mono"
   },
@@ -743,8 +744,11 @@
   "install.style.font.fira": {
     "label": "Fira Code"
   },
+  "install.style.font.inconsolata": {
+    "label": "Inconsolata"
+  },
   "install.style.font.victor": {
-    "label": "Victor Code"
+    "label": "Victor Mono"
   },
   "install.style.font.bitstream": {
     "label": "Bitstream Vera Mono"
@@ -775,6 +779,12 @@
   },
   "install.preinstalls": {
     "label": "Preinstalls"
+  },
+  "install.mail": {
+    "label": "Mail"
+  },
+  "install.browser.chromium": {
+    "label": "Chromium"
   },
   "install.browser.chrome": {
     "label": "Chrome"
@@ -1049,6 +1059,9 @@
   "remove.ai.hermes": {
     "label": "Hermes Desktop"
   },
+  "remove.browser.chromium": {
+    "label": "Chromium"
+  },
   "remove.browser.chrome": {
     "label": "Chrome"
   },
@@ -1081,6 +1094,9 @@
   },
   "remove.service.ssh-agent": {
     "label": "SSH Agent"
+  },
+  "remove.mail": {
+    "label": "Mail"
   },
   "remove.ai.amp": {
     "label": "Amp Desktop"
@@ -1246,9 +1262,6 @@
   },
   "update.channel.stable": {
     "label": "Stable"
-  },
-  "update.channel.rc": {
-    "label": "RC"
   },
   "update.channel.edge": {
     "label": "Edge"
