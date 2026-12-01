@@ -1,6 +1,7 @@
 # Pacman repository templates. Every platform has a pacman.conf and mirrorlist
-# for each channel it offers, copied into place whole, as x86's always were:
-# x86's in default/pacman, each ARM platform's in a directory named for it.
+# for each channel it offers, copied into place whole. maitri's [maitri]
+# repository is x86_64 only, so only x86 has templates (default/pacman); ARM
+# platforms are refused until maitri builds for them (maitrios/maitri#7).
 # Sourcing this file only defines functions; it never changes the system.
 
 # The directory holding <platform>'s pacman-<channel>.conf and
@@ -8,10 +9,10 @@
 maitri_pacman_templates() {
   case ${1:-} in
     x86) echo "$MAITRI_PATH/default/pacman" ;;
-    aarch64 | aarch64-apple) echo "$MAITRI_PATH/default/pacman/$1" ;;
-    # Snapdragon, the N1x and the GB10 use Arch Linux ARM and maitri's aarch64
-    # repository like any other ARM machine, so they share its templates.
-    aarch64-qualcomm | aarch64-n1x | aarch64-gb10) echo "$MAITRI_PATH/default/pacman/aarch64" ;;
+    aarch64 | aarch64-apple | aarch64-qualcomm | aarch64-n1x | aarch64-gb10)
+      echo "Error: maitri has no package repository for $1 yet." >&2
+      return 1
+      ;;
     *)
       echo "Error: Unknown platform '${1:-}'." >&2
       return 1
