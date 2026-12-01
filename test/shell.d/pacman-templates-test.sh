@@ -15,7 +15,8 @@ trap 'rm -rf "$work"' EXIT
 export MAITRI_PATH="$ROOT"
 source "$ROOT/install/helpers/pacman.sh"
 
-platforms="x86 aarch64 aarch64-apple"
+# maitri builds no ARM packages yet (maitrios/maitri#7), so only x86 has templates.
+platforms="x86"
 channels_for() {
   echo "stable edge"
 }
@@ -23,14 +24,12 @@ channels_for() {
 # ── the templates ────────────────────────────────────────────────────────────
 
 [[ $(maitri_pacman_templates x86) == "$ROOT/default/pacman" ]] || fail "x86 keeps its templates where they were"
-[[ $(maitri_pacman_templates aarch64) == "$ROOT/default/pacman/aarch64" ]] || fail "plain aarch64 uses the aarch64 templates"
-[[ $(maitri_pacman_templates aarch64-apple) == "$ROOT/default/pacman/aarch64-apple" ]] || fail "Apple Silicon uses its own templates"
-for platform in aarch64-qualcomm aarch64-n1x aarch64-gb10; do
-  [[ $(maitri_pacman_templates "$platform") == "$ROOT/default/pacman/aarch64" ]] || fail "$platform shares the aarch64 templates"
-  [[ $(maitri_pacman_default_channel "$platform") == stable ]] || fail "$platform defaults to stable"
+for platform in aarch64 aarch64-apple aarch64-qualcomm aarch64-n1x aarch64-gb10; do
+  ! maitri_pacman_templates "$platform" 2>/dev/null || fail "$platform has no templates"
+  [[ ! -e $ROOT/default/pacman/$platform ]] || fail "no $platform templates ship"
 done
 ! maitri_pacman_templates riscv 2>/dev/null || fail "an unknown platform has no templates"
-pass "each platform's templates sit in a directory of their own, x86_64's where they always were"
+pass "only x86 has templates, where they always were; ARM platforms are refused"
 
 for platform in x86 aarch64; do
   [[ $(maitri_pacman_default_channel "$platform") == stable ]] || fail "$platform defaults to stable"
@@ -59,25 +58,17 @@ for platform in $platforms; do
     esac
     [[ $list == "$expected" ]] || fail "$platform $channel: repositories in order" "$list"
     # x86 takes [maitri] from the channel's GitHub Release on maitri-pkgs and
-    # Arch from its geo mirror. The aarch64 templates are upstream's: $arch
-    # stays literal, pacman fills it in on the machine, and Arch Linux ARM's
-    # mirror is the channel's arm-<channel>-mirror, edge without the channel.
+    # Arch from its geo mirror.
     server=$(sed -n '/^\[maitri\]/,/^\[/s/^Server = //p' "$templates/pacman-$channel.conf")
     mirror=$(sed -n 's/^Server = //p' "$templates/mirrorlist-$channel")
     if [[ $platform == "x86" ]]; then
       [[ $server == "https://github.com/maitrios/maitri-pkgs/releases/download/$channel" ]] ||
         fail "$platform $channel: maitri's $channel repository" "$server"
       [[ $mirror == 'https://geo.mirror.pkgbuild.com/$repo/os/$arch' ]] || fail "$platform $channel: the Arch geo mirror" "$mirror"
-    else
-      [[ $server == "https://pkgs.omarchy.org/$channel/\$arch" ]] ||
-        fail "$platform $channel: the $channel repository" "$server"
-      host=arm-mirror.omarchy.org layout='$arch/$repo'
-      [[ $channel == "edge" ]] || host=${host/mirror/$channel-mirror}
-      [[ $mirror == "https://$host/$layout" ]] || fail "$platform $channel: the $channel Arch mirror" "$mirror"
     fi
   done
 done
-pass "every platform has templates for stable and edge, each with its repositories in order and its channel's mirrors"
+pass "x86 has templates for stable and edge, each with its repositories in order and its channel's mirrors"
 
 # maitri-version-channel names each template pair's channel: the menu's
 # checkmarks and a refresh with no channel go by it.
@@ -221,13 +212,9 @@ grep -F "step:cp $SUDO_TEST_ROOT/default/pacman/pacman-stable.conf " "$SUDO_TEST
   fail "explicit stable overrides current edge" "$(events)"
 pass "an explicit channel overrides the current channel without querying it"
 
-mv "$SUDO_TEST_ROOT/default/pacman/aarch64-apple/pacman-stable.conf" "$boundary_tmp/saved-template"
-for channel in stable; do
-  reset_boundary
-  if SUDO_TEST_PLATFORM=aarch64-apple SUDO_TEST_CHANNEL=$channel refresh; then fail "aarch64-apple refuses current $channel without templates"; fi
-  [[ -z $(events) ]] || fail "unsupported current channel changes nothing" "$(events)"
-done
-mv "$boundary_tmp/saved-template" "$SUDO_TEST_ROOT/default/pacman/aarch64-apple/pacman-stable.conf"
+reset_boundary
+if SUDO_TEST_PLATFORM=aarch64-apple SUDO_TEST_CHANNEL=stable refresh; then fail "aarch64-apple refuses current stable without templates"; fi
+[[ -z $(events) ]] || fail "unsupported current channel changes nothing" "$(events)"
 for channel in invalid failed; do
   reset_boundary
   if [[ $channel == "failed" ]]; then
@@ -244,18 +231,13 @@ if refresh invalid; then fail "invalid explicit channel is refused"; fi
 [[ -z $(events) ]] || fail "invalid explicit channel changes nothing" "$(events)"
 pass "an invalid explicit channel changes nothing"
 
-# A channel the platform has no template for, or a machine whose platform can't
+# An ARM platform, which has no templates, or a machine whose platform can't
 # be told, stops before anything changes.
-mv "$SUDO_TEST_ROOT/default/pacman/aarch64-apple/pacman-stable.conf" "$boundary_tmp/saved-template"
-for platform in aarch64-apple; do
-  for channel in stable; do
-    reset_boundary
-    if SUDO_TEST_PLATFORM=$platform refresh "$channel"; then fail "$platform: $channel is refused"; fi
-    [[ -z $(events) ]] || fail "$platform: $channel stops before anything" "$(events)"
-    grep -q "maitri has no $channel channel for $platform" "$boundary_tmp/output" || fail "the refusal says why" "$(cat "$boundary_tmp/output")"
-  done
+for platform in aarch64 aarch64-apple; do
+  reset_boundary
+  if SUDO_TEST_PLATFORM=$platform refresh stable; then fail "$platform: stable is refused"; fi
+  [[ -z $(events) ]] || fail "$platform: stable stops before anything" "$(events)"
 done
-mv "$boundary_tmp/saved-template" "$SUDO_TEST_ROOT/default/pacman/aarch64-apple/pacman-stable.conf"
 cat >"$SUDO_TEST_ROOT/bin/maitri-hw-platform" <<'STUB'
 #!/bin/bash
 exit 1
@@ -263,4 +245,4 @@ STUB
 reset_boundary
 if refresh stable; then fail "an unknown platform is refused"; fi
 [[ -z $(events) ]] || fail "an unknown platform stops before anything" "$(events)"
-pass "a channel without a template, or a machine whose platform can't be told, changes nothing"
+pass "an ARM platform, or a machine whose platform can't be told, changes nothing"

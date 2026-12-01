@@ -65,49 +65,17 @@ for channel in stable edge dev; do
   pass "$channel runs the refresh hook before the transaction and hands off to one update authorization"
 done
 
-# Every aarch64 platform switches to all three channels, copying its own
-# templates.
+# maitri builds no ARM packages yet (maitrios/maitri#7), so every ARM platform
+# refuses every channel before anything changes, the dev confirmation included.
 for platform in aarch64 aarch64-apple; do
-  case $platform in
-    aarch64-apple) templates=default/pacman/aarch64-apple channels="stable edge dev" ;;
-    *) templates=default/pacman/aarch64 channels="stable edge dev" ;;
-  esac
-  for channel in $channels; do
-    # dev refreshes from the checkout it links, on edge.
-    pacman_channel=$channel root=$SUDO_TEST_ROOT
-    [[ $channel != "dev" ]] || pacman_channel=edge root=$SUDO_TEST_HOME/maitri
+  for channel in stable edge dev; do
     reset_boundary
-    SUDO_TEST_PLATFORM=$platform run_channel "$channel" || fail "$platform $channel failed" "$(<"$boundary_tmp/output")"
-    assert_channel_order
-    # The caller renders from the platform's template; root copies the result.
-    grep -Eq "^step:cp $root/$templates/pacman-$pacman_channel.conf [^ ]+/pacman.conf\$" "$SUDO_TEST_LOG" ||
-      fail "$platform $channel renders its own template" "$(<"$SUDO_TEST_LOG")"
+    if SUDO_TEST_PLATFORM=$platform run_channel "$channel"; then fail "$platform accepted $channel"; fi
+    if grep -Eq '^step:|^sudo ' "$SUDO_TEST_LOG"; then fail "$platform $channel was refused before any change" "$(<"$SUDO_TEST_LOG")"; fi
+    grep -q "no package repository for $platform" "$boundary_tmp/output" || fail "$platform $channel: the refusal says why" "$(<"$boundary_tmp/output")"
   done
 done
-pass "aarch64 platforms switch to every channel they have templates for through their own templates"
-
-# A platform without a stable template refuses stable before anything changes.
-mv "$SUDO_TEST_ROOT/default/pacman/aarch64-apple/pacman-stable.conf" "$boundary_tmp/saved-template"
-for channel in stable; do
-  reset_boundary
-  if SUDO_TEST_PLATFORM=aarch64-apple run_channel "$channel"; then fail "aarch64-apple accepted $channel"; fi
-  if grep -Eq '^step:|^sudo ' "$SUDO_TEST_LOG"; then fail "aarch64-apple $channel was refused before any change" "$(<"$SUDO_TEST_LOG")"; fi
-  grep -q "maitri has no $channel channel for aarch64-apple" "$boundary_tmp/output" || fail "aarch64-apple $channel: the refusal says why" "$(<"$boundary_tmp/output")"
-done
-mv "$boundary_tmp/saved-template" "$SUDO_TEST_ROOT/default/pacman/aarch64-apple/pacman-stable.conf"
-pass "a platform without a stable template refuses stable before any change"
-
-# A channel the platform has no template for stops before anything, the dev
-# confirmation included.
-mv "$SUDO_TEST_ROOT/default/pacman/aarch64-apple/pacman-edge.conf" "$boundary_tmp/saved-template"
-for channel in edge dev; do
-  reset_boundary
-  if SUDO_TEST_PLATFORM=aarch64-apple run_channel "$channel"; then fail "a channel without a template was accepted ($channel)"; fi
-  if grep -Eq '^step:|^sudo ' "$SUDO_TEST_LOG"; then fail "$channel was refused before any change" "$(<"$SUDO_TEST_LOG")"; fi
-  grep -q "maitri has no edge channel for aarch64-apple" "$boundary_tmp/output" || fail "the refusal says why" "$(<"$boundary_tmp/output")"
-done
-mv "$boundary_tmp/saved-template" "$SUDO_TEST_ROOT/default/pacman/aarch64-apple/pacman-edge.conf"
-pass "a channel without a template for the platform is refused before any change"
+pass "ARM platforms refuse every channel before any change"
 
 reset_boundary
 required="$SUDO_TEST_HOME/maitri/bin/maitri-refresh-pacman"
@@ -120,35 +88,18 @@ grep -q 'Update the checkout before switching to dev' "$boundary_tmp/output" || 
 mv "$boundary_tmp/saved-required" "$required"
 pass "a stale dev checkout is rejected before linking or privileged work"
 
-# On aarch64 the checkout's own refresh keeps the machine's repositories only
-# once it tells platforms apart: a checkout without that is refused the same way.
-checkout="$SUDO_TEST_HOME/maitri"
-for required in bin/maitri-hw-platform install/helpers/pacman.sh; do
-  for platform in aarch64; do
-    reset_boundary
-    mv "$checkout/$required" "$boundary_tmp/saved-required"
-    if SUDO_TEST_PLATFORM=$platform run_channel dev; then fail "$platform: a dev checkout without $required was accepted"; fi
-    mv "$boundary_tmp/saved-required" "$checkout/$required"
-    if grep -Eq '^step:maitri-(dev-link|state)|^step:pacman|^sudo ' "$SUDO_TEST_LOG"; then
-      fail "$platform: a dev checkout without $required changed the system before rejection" "$(<"$SUDO_TEST_LOG")"
-    fi
-    grep -q "Update the checkout before switching to dev; on $platform it needs $required" "$boundary_tmp/output" ||
-      fail "$platform: the rejection names $required" "$(<"$boundary_tmp/output")"
-  done
-done
-pass "on aarch64 a dev checkout that can't keep the machine's repositories is rejected before linking"
-
 # The checkout's own refresh copies its own templates, so one without them for
 # this platform is refused before linking.
-template=$checkout/default/pacman/aarch64/mirrorlist-edge
+checkout="$SUDO_TEST_HOME/maitri"
+template=$checkout/default/pacman/mirrorlist-edge
 mv "$template" "$boundary_tmp/saved-template"
 reset_boundary
-if SUDO_TEST_PLATFORM=aarch64 run_channel dev; then fail "a dev checkout without its templates was accepted"; fi
+if run_channel dev; then fail "a dev checkout without its templates was accepted"; fi
 mv "$boundary_tmp/saved-template" "$template"
 if grep -Eq '^step:maitri-(dev-link|state)|^step:pacman|^sudo ' "$SUDO_TEST_LOG"; then
   fail "a dev checkout without its templates changed the system before rejection" "$(<"$SUDO_TEST_LOG")"
 fi
-grep -q "Update the checkout before switching to dev; it has no edge templates for aarch64" "$boundary_tmp/output" ||
+grep -q "Update the checkout before switching to dev; it has no edge templates for x86" "$boundary_tmp/output" ||
   fail "the rejection names the missing templates" "$(<"$boundary_tmp/output")"
 pass "a dev checkout without its templates for the platform is rejected before linking"
 

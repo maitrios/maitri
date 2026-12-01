@@ -360,9 +360,8 @@ pass "a step that only changed module options gets the rebuild"
 
 # --- The pacman keyring -------------------------------------------------------
 
-# Install finalization makes the pacman keyring on plain aarch64.
-# An image build asks for it instead, so every machine flashed from the image
-# makes its own master key on its first boot, before any step installs a package.
+# Upstream makes the pacman keyring in finalization on plain aarch64, and an
+# image build leaves it to the first boot; maitri refuses ARM finalization.
 keyring_bin="$test_tmp/keyring-bin"
 mkdir -p "$keyring_bin" "$fixture/install/post-install"
 # Finalization's repositories are pacman-templates-test.sh's; here they land in
@@ -399,24 +398,15 @@ keyring_boot() {
     PATH="$keyring_bin:$base_path" "$ROOT/bin/maitri-provision-hardware"
 }
 
-for platform in aarch64; do
+# maitri builds no ARM packages yet (maitrios/maitri#7): finalization refuses
+# an ARM install before it touches the keyring.
+for platform in aarch64 aarch64-apple; do
   rm -f "$KEYRING"
   root=$(new_root "install-$platform")
-  finalize "$root" "$platform" || fail "$platform: install finalization succeeds"
-  [[ $(cat "$KEYRING") == $'maitri-pkg-add archlinuxarm-keyring\npacman-key --init\npacman-key --populate' ]] ||
-    fail "$platform: an install makes its pacman keyring in finalization, as before" "$(cat "$KEYRING")"
-  [[ ! -e $root/$request ]] || fail "$platform: an install requests no first-boot keyring"
-
-  rm -f "$KEYRING"
-  root=$(new_root "image-$platform")
-  write_manifest "$root" $'format=1\nplatform='"$platform"$'\n'
-  build "$root" >/dev/null || fail "$platform: the fixture image builds"
-  finalize "$root" "$platform" || fail "$platform: image finalization succeeds"
-  [[ $(cat "$KEYRING") == "maitri-pkg-add archlinuxarm-keyring" ]] ||
-    fail "$platform: an image build makes no pacman keyring" "$(cat "$KEYRING")"
-  [[ -f $root/$request ]] || fail "$platform: an image build asks its first boot for the keyring"
+  if finalize "$root" "$platform" 2>/dev/null; then fail "$platform: install finalization is refused"; fi
+  [[ ! -e $KEYRING && ! -e $root/$request ]] || fail "$platform: a refused finalization leaves the keyring alone" "$(cat "$KEYRING" 2>/dev/null)"
 done
-for platform in aarch64-apple x86; do
+for platform in x86; do
   rm -f "$KEYRING"
   root=$(new_root "image-$platform")
   write_manifest "$root" $'format=1\nplatform='"$platform"$'\n'
@@ -425,7 +415,7 @@ for platform in aarch64-apple x86; do
   finalize "$(new_root "install-$platform")" "$platform" || fail "$platform: install finalization succeeds"
   [[ ! -e $KEYRING && ! -e $root/$request ]] || fail "$platform: finalization leaves the keyring alone" "$(cat "$KEYRING" 2>/dev/null)"
 done
-pass "an image build on plain aarch64 leaves the pacman keyring to the first boot"
+pass "x86 finalization leaves the pacman keyring alone, and ARM finalization is refused"
 
 reset_logs
 rm -f "$KEYRING"
@@ -435,6 +425,13 @@ build "$root" >/dev/null || fail "the Mac fixture image builds"
 keyring_boot "$root" >/dev/null || fail "a Mac image's first boot finishes"
 [[ ! -e $KEYRING ]] || fail "a first boot nobody asked for a keyring leaves the keyring alone" "$(cat "$KEYRING")"
 pass "a first boot nobody asked for a keyring leaves the keyring alone"
+
+# An image whose finalization asked its first boot for the keyring, as
+# upstream's plain aarch64 build does.
+root=$(new_root image-aarch64)
+write_manifest "$root" $'format=1\nplatform=aarch64\n'
+build "$root" >/dev/null || fail "aarch64: the fixture image builds"
+install -Dm644 /dev/null "$root/$request"
 
 reset_logs
 root=$test_tmp/root-image-aarch64
