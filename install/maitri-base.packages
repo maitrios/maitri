@@ -82,6 +82,7 @@ inotify-tools
 inxi
 jq
 kernel-modules-hook
+lazydocker
 lazygit
 less
 libreoffice-fresh
