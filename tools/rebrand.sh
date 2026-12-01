@@ -148,11 +148,10 @@ DELETE_LIST=(
   'migrations/1788941927.sh'
   'test/shell.d/omasnap-test.sh'
   'test/shell.d/nvim-transparency-migration-test.sh'
-  # The speed test client (/usr/lib/omarchy/speedtest) and the connectivity check talk to
-  # Omarchy's own servers; maitri keeps fast.com and NetworkManager's default (no probe).
+  # The speed test client (/usr/lib/omarchy/speedtest) and the NTP pool talk to Omarchy's own
+  # servers; maitri keeps fast.com and systemd's default pool. The connectivity check stays,
+  # pointed at ping.archlinux.org (resolve sync conflicts in it toward maitri's side).
   'test/shell.d/network-speedtest-test.sh'
-  'etc/NetworkManager/conf.d/omarchy-connectivity.conf'
-  'migrations/1792507034.sh'
   'default/systemd/timesyncd.conf.d/10-omarchy.conf'
   # Regional mirrors live on omarchy.cn, which rebrands to a domain maitri doesn't own.
   'default/regions/cn'
@@ -165,6 +164,17 @@ DELETE_LIST=(
   '.github/workflows/i18n-sync.yml'
   '.greptile'
   '.github/SECURITY.md'
+  # maitri builds no ARM packages yet (maitrios/maitri#7); these templates point [maitri] at
+  # Omarchy's aarch64 repositories.
+  'default/pacman/aarch64'
+  'default/pacman/aarch64-apple'
+  # Per-monitor workspace blocks fight hyprmoncfgd, which owns displays.
+  'default/hypr/monitor-workspaces.lua'
+  'test/shell.d/hyprland-monitor-workspaces-test.sh'
+  # An app-building skill for Omarchy's own apps, its symlink and its Qt toolchain install.
+  'default/agents/skills/omarchy-app'
+  'migrations/1790702606.sh'
+  'migrations/1790702362.sh'
 )
 
 # Stock upstream themes are not shipped; only maitri's own live in themes/.
