@@ -26,7 +26,7 @@ jobs:
           pacman -Syu --noconfirm --needed \
             git jq python lua nodejs imagemagick libvips librsvg fontconfig \
             fish zsh plocate util-linux sudo pciutils glib2 which diffutils \
-            ripgrep gum openssh mise gcc neovim python-yaml emacs-nox socat xdg-utils
+            ripgrep gum openssh mise gcc neovim python-yaml emacs-nox socat xdg-utils ffmpeg tmux libxkbcommon python-gobject
 
       - name: Check out maitri
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -35,6 +35,8 @@ jobs:
       - name: Prepare an unprivileged test user
         run: |
           useradd -m tester
+          # The update lock and stay-awake suites need the user's private runtime directory.
+          install -d -m 700 -o tester -g tester "/run/user/$(id -u tester)"
           chown -R tester:tester "$GITHUB_WORKSPACE"
           runuser -u tester -- env HOME=/home/tester git config --global --add safe.directory "$GITHUB_WORKSPACE"
           runuser -u tester -- git clone --depth 1 https://github.com/maitrios/maitri-pkgs.git /tmp/maitri-pkgs

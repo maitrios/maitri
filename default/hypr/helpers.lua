@@ -1,5 +1,7 @@
 -- Shared helpers for Hyprland Lua configuration.
 
+local paths = require("default.hypr.paths")
+
 o = o or {}
 
 local function shell_quote(value)
@@ -53,6 +55,38 @@ function o.cmd_missing(command)
   return not o.cmd_present(command)
 end
 
+-- The global shortcuts the shell registers, read from the same list it reads.
+local shell_shortcuts = nil
+
+local function shell_shortcut_registered(name)
+  if not shell_shortcuts then
+    shell_shortcuts = {}
+    local file = io.open(paths.maitri_path .. "/default/maitri/shortcuts", "r")
+    if file then
+      for line in file:lines() do
+        local kind, target = line:match("^(%a+)%s+(%S+)%s*$")
+        if kind then
+          shell_shortcuts[kind .. "." .. target] = true
+        end
+      end
+      file:close()
+    end
+  end
+
+  return shell_shortcuts[name] == true
+end
+
+-- Reach the shell through its global shortcut when it registers one, so the
+-- keypress spawns nothing. Anything else runs the command as before.
+local function shell_dispatcher(kind, target, command)
+  local name = kind .. "." .. target
+  if shell_shortcut_registered(name) then
+    return hl.dsp.global("maitri:" .. name)
+  end
+
+  return command
+end
+
 local function command_from(value, description)
   if type(value) ~= "table" then
     return value
@@ -60,6 +94,18 @@ local function command_from(value, description)
 
   if value.maitri then
     return "maitri-launch-" .. value.maitri
+  elseif value.menu then
+    return shell_dispatcher("menu", value.menu, "maitri-menu toggle " .. shell_quote(value.menu))
+  elseif value.panel then
+    return shell_dispatcher("panel", value.panel, "maitri-shell shell toggle " .. shell_quote(value.panel))
+  elseif value.audio then
+    return shell_dispatcher("audio", value.audio, "maitri-audio-output-volume " .. shell_quote(value.audio))
+  elseif value.brightness then
+    local step = value.brightness == "raise" and "+5%" or "5%-"
+    return shell_dispatcher("brightness", value.brightness, "maitri-brightness-display " .. step)
+  elseif value.ipc then
+    local target, method = value.ipc:match("^([^.]+)%.(.+)$")
+    return shell_dispatcher("ipc", value.ipc, "maitri-shell " .. shell_quote(target) .. " " .. shell_quote(method))
   elseif value.focus and value.launch then
     return o.launch_sole(value.focus, value.launch)
   elseif value.launch then
@@ -105,8 +151,37 @@ function o.bind(keys, description, dispatcher, options)
   hl.bind(keys, dispatcher, opts)
 end
 
+function o.rebind(keys, description, dispatcher, options)
+  hl.unbind(keys)
+  o.bind(keys, description, dispatcher, options)
+end
+
 function o.launch(command)
   return "uwsm-app -- " .. command
+end
+
+-- The command each function bind stands for, so the keybindings menu can still
+-- run a bind that Hyprland only reports as Lua.
+o.bind_commands = {}
+
+-- The Lua expression each function bind stands for, for binds with no command
+-- to run instead. The menu dispatches it as `hyprctl dispatch <expression>`.
+o.bind_expressions = {}
+
+-- Hand the launcher the focused window's pid, which it would otherwise ask
+-- Hyprland for, to open the new terminal in that terminal's directory.
+function o.launch_terminal()
+  local function launch()
+    local window = hl.get_active_window()
+    if window and window.pid then
+      hl.exec_cmd("maitri-launch-terminal --pid=" .. window.pid)
+    else
+      hl.exec_cmd("maitri-launch-terminal")
+    end
+  end
+
+  o.bind_commands[launch] = "maitri-launch-terminal"
+  return launch
 end
 
 function o.exec_on_start(command)
@@ -170,6 +245,13 @@ function o.bind_hold(keys, press_description, press, release_description, releas
     end
   end
 
+  if type(press) == "string" then
+    o.bind_commands[on_press] = press
+  end
+  if type(release) == "string" then
+    o.bind_commands[on_release] = release
+  end
+
   local press_options, release_options = {}, {}
   for key, value in pairs(options or {}) do
     press_options[key], release_options[key] = value, value
@@ -189,7 +271,15 @@ function o.notify(message)
   return "maitri-notification-send -u low " .. shell_quote(message)
 end
 
+-- What makes apps float on their own account, so a floating workspace can
+-- leave their floating to them: the class and title patterns of rules that
+-- float them, the tags rules float, and the patterns of rules that tag them.
+o.floating_apps = { class = {}, title = {}, tags = {}, tagged = {} }
+-- Helpers reload before workspace modes, so discard the previous config's hook.
+o.floating_apps_changed = nil
+
 function o.window(match, rules)
+  local floating_changed = false
   rules.match = rules.match or {}
 
   if type(match) == "string" then
@@ -200,5 +290,40 @@ function o.window(match, rules)
     end
   end
 
+  if rules.float == true then
+    -- Only a rule floating a tag alone floats everything with that tag; one
+    -- that also names a class or title floats just those, recorded below.
+    if type(rules.match.tag) == "string" and rules.match.class == nil and rules.match.title == nil then
+      o.floating_apps.tags[rules.match.tag] = true
+      floating_changed = true
+    end
+    for _, key in ipairs({ "class", "title" }) do
+      if type(rules.match[key]) == "string" then
+        table.insert(o.floating_apps[key], rules.match[key])
+        floating_changed = true
+      end
+    end
+  end
+
+  if type(rules.tag) == "string" and rules.tag:sub(1, 1) == "+" then
+    local tag = rules.tag:sub(2)
+    o.floating_apps.tagged[tag] = o.floating_apps.tagged[tag] or {}
+    for _, key in ipairs({ "class", "title" }) do
+      if type(rules.match[key]) == "string" then
+        table.insert(o.floating_apps.tagged[tag], { key = key, pattern = rules.match[key] })
+        floating_changed = true
+      end
+    end
+  end
+
   hl.window_rule(rules)
+  if floating_changed and o.floating_apps_changed then
+    o.floating_apps_changed()
+  end
+end
+
+-- Opt a window in to maitri's standard active/inactive transparency. The tag
+-- lets Appearance > Windows > Window Opacity turn these windows opaque or glassy.
+function o.transparent_window(match, opacity)
+  o.window(match, { opacity = opacity or "0.985 0.96", tag = "+transparent-window" })
 end

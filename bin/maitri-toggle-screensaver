@@ -5,7 +5,7 @@
 maitri-toggle screensaver-off
 
 if maitri-toggle-enabled screensaver-off; then
-  maitri-notification-send -g 󱄄 "Screensaver disabled"
+  maitri-notification-send -g 󱄄 "$(maitri-i18n screensaver.disabled)"
 else
-  maitri-notification-send -g 󱄄 "Screensaver enabled"
+  maitri-notification-send -g 󱄄 "$(maitri-i18n screensaver.enabled)"
 fi

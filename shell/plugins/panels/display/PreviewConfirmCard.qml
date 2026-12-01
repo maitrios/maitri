@@ -122,7 +122,7 @@ BorderSurface {
         height: parent.height
         radius: parent.radius
         color: Commons.Color.accent
-        Behavior on width { NumberAnimation { duration: 240 } }
+        Behavior on width { NumberAnimation { duration: Style.duration(240) } }
       }
     }
 

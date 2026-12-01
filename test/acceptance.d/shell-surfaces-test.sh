@@ -24,7 +24,7 @@ open_and_close() {
 # Search and select an emoji. This covers the picker's UI, not the shortcut
 # that opens it.
 maitri-shell shell summon maitri.emojis >/dev/null
-wait_until "emoji picker opens" 15 layer_present "maitri-emojis"
+wait_until "emoji picker opens" 15 layer_on_overlay "maitri-emojis"
 wtype "rocket"
 sleep 1
 screenshot "success-emoji-picker-search"
@@ -39,7 +39,7 @@ printf '%s' "clipboard decoy" | wl-copy
 sleep 1
 
 maitri-shell shell summon maitri.clipboard >/dev/null
-wait_until "clipboard opens" 15 layer_present "maitri-clipboard"
+wait_until "clipboard opens" 15 layer_on_overlay "maitri-clipboard"
 wtype "$clipboard_token"
 wait_until "clipboard search finds test text" 15 screen_contains "maitri acceptance clipboard"
 screenshot "success-clipboard-search"
@@ -49,7 +49,7 @@ wait_until "clipboard selection restores test text" 15 bash -c '[[ $(wl-paste --
 
 # Exercise the system branch without invoking any destructive action.
 maitri-shell shell summon maitri.menu '{"menu":"system"}' >/dev/null
-wait_until "system menu opens" 15 layer_present "maitri-menu"
+wait_until "system menu opens" 15 layer_on_overlay "maitri-menu"
 wait_until "system menu content is visible" 15 screen_contains "Shutdown"
 screenshot "success-system-menu"
 wtype -k Escape
@@ -58,14 +58,14 @@ wait_until "system menu closes" 15 layer_absent "maitri-menu"
 # Preview both visual selectors and cancel without changing user state. These
 # cover thumbnail generation, the image-grid overlay, and current selection.
 launch_app "maitri-theme-bg-switcher"
-wait_until "background selector opens" 30 layer_present "maitri-image-selector"
+wait_until "background selector opens" 30 layer_on_overlay "maitri-image-selector"
 sleep 1
 screenshot "success-background-selector"
 wtype -k Escape
 wait_until "background selector closes" 15 layer_absent "maitri-image-selector"
 
 launch_app "maitri-theme-switcher"
-wait_until "theme selector opens" 30 layer_present "maitri-image-selector"
+wait_until "theme selector opens" 30 layer_on_overlay "maitri-image-selector"
 sleep 1
 screenshot "success-theme-selector"
 wtype -k Escape
@@ -74,7 +74,7 @@ wait_until "theme selector closes" 15 layer_absent "maitri-image-selector"
 # Walk the reminder flow through each input screen, but dismiss before it
 # schedules a real timer in the test user's session.
 maitri-shell shell summon maitri.reminders >/dev/null
-wait_until "reminder flow opens" 15 layer_present "maitri-reminders"
+wait_until "reminder flow opens" 15 layer_on_overlay "maitri-reminders"
 screenshot "success-reminder-01-minutes-prompt"
 wtype "5"
 sleep 1
@@ -92,7 +92,9 @@ wait_until "notification popup opens" 15 layer_present "maitri-notifications"
 wait_until "notification content is visible" 15 screen_contains "Acceptance notification"
 screenshot "success-notification-popup"
 maitri-shell notifications dismissAll >/dev/null
-wait_until "notification popup closes" 15 layer_absent "maitri-notifications"
+# The notification surface stays mapped while idle, so wait for the count.
+notifications_cleared() { [[ $(maitri-shell notifications count) == "0" ]]; }
+wait_until "notification popup closes" 15 notifications_cleared
 
 # The menu's Apps submenu does the full launcher loop: open, search by
 # typing, launch the top hit.
@@ -101,7 +103,7 @@ if window_present "(?i)pinta" >/dev/null 2>&1; then
 fi
 
 maitri-menu summon apps >/dev/null
-wait_until "apps menu opens" 15 layer_present "maitri-menu"
+wait_until "apps menu opens" 15 layer_on_overlay "maitri-menu"
 sleep 1
 screenshot "success-apps-menu-open"
 

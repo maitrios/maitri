@@ -80,7 +80,8 @@ chmod +x "$mock_bin/maitri-system-lock"
 run_lid_close || fail "a failing lock does not fail the lid handler"
 pass "a failing lock does not fail the lid handler"
 
-grep -F '/proc/acpi/button/lid/*/state' "$ROOT/bin/maitri-hw-laptop-closed" >/dev/null ||
+grep -F 'MAITRI_ACPI_LID_PATH:-/proc/acpi/button/lid}' "$ROOT/bin/maitri-hw-laptop-closed" >/dev/null &&
+  grep -F '"$acpi_lid"/*/state' "$ROOT/bin/maitri-hw-laptop-closed" >/dev/null ||
   fail "the lid helper reads the ACPI lid state"
 pass "the lid helper reads the ACPI lid state"
 

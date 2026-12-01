@@ -18,6 +18,9 @@ else
   editor="code"
 fi
 
+# sublime-text-4 ships `subl` on PATH, not `sublime_text`.
+[[ $editor == sublime_text ]] && editor=subl
+
 # VS Code is the default; fall back to nvim when the chosen editor is missing.
 maitri-cmd-present "$editor" || editor="nvim"
 

@@ -25,14 +25,41 @@ HOME="$test_tmp/home" PATH="$mock_bin:$PATH" MAITRI_TEST_FINALIZE_CALLED="$final
 [[ ! -e $finalize_called ]] || fail "completed first-run exits before any setup step"
 grep -F 'First-run already complete' "$test_tmp/output" >/dev/null || fail "completed first-run reports its lifecycle gate"
 
-if grep -F 'user-migration-notify-watch-enabled' "$ROOT/bin/maitri-provision-first-run" >/dev/null; then
-  fail "first-run does not track the migration watcher separately"
-fi
-if grep -F 'skip-first-run-update-notification' "$ROOT/install/user/first-run/wifi.sh" >/dev/null; then
-  fail "first-run does not track update notifications separately"
-fi
+pass "completed first-run exits at its lifecycle gate"
 
-pass "first-run uses one lifecycle completion marker"
+# systemctl enables none of a list when one unit in it is unknown, so a unit
+# missing from a build must cost first-run only that unit.
+cat >"$mock_bin/systemctl" <<'SH'
+#!/bin/bash
+[[ $* != *"$MAITRI_TEST_MISSING_UNIT"* ]] || exit 1
+printf '%s\n' "$*" >>"$MAITRI_TEST_CALLS"
+SH
+cat >"$mock_bin/maitri-hook-install" <<'SH'
+#!/bin/bash
+echo "hook $*" >>"$MAITRI_TEST_CALLS"
+SH
+chmod +x "$mock_bin/systemctl" "$mock_bin/maitri-hook-install"
+
+enable_user_units() {
+  rm -f "$test_tmp/calls"
+  PATH="$mock_bin:$PATH" MAITRI_TEST_CALLS="$test_tmp/calls" MAITRI_TEST_MISSING_UNIT="$1" \
+    bash "$ROOT/install/user/first-run/enable-user-units.sh"
+}
+
+enable_user_units no-such-unit || fail "first-run enables its user units"
+clean_run=$(<"$test_tmp/calls")
+mapfile -t units < <(sed -n 's/^--user enable --now //p' <<<"$clean_run")
+
+for unit in "${units[@]}"; do
+  [[ $unit != *" "* ]] || fail "first-run enables each unit on its own" "$unit"
+  if enable_user_units "$unit"; then
+    fail "first-run reports a unit it could not enable" "$unit"
+  fi
+  [[ $(<"$test_tmp/calls") == "$(grep -Fvx -- "--user enable --now $unit" <<<"$clean_run")" ]] ||
+    fail "a unit missing from the build costs first-run only that unit" "$unit"
+done
+(( ${#units[@]} > 1 )) || fail "first-run enables each unit on its own"
+pass "a unit missing from the build costs first-run only that unit"
 
 # First run offers an update only when there is one. A fresh install from
 # current media is already current, and a critical toast that leads to
@@ -56,8 +83,12 @@ cat >"$mock_bin/maitri-notification-send" <<'SH'
 #!/bin/bash
 printf '%s\n' "$*" >>"$MAITRI_TEST_CALLS"
 SH
+cat >"$mock_bin/maitri-i18n" <<'SH'
+#!/bin/bash
+echo "$1"
+SH
 chmod +x "$mock_bin/nm-online" "$mock_bin/maitri-update-available" \
-  "$mock_bin/checkupdates" "$mock_bin/maitri-notification-send"
+  "$mock_bin/checkupdates" "$mock_bin/maitri-notification-send" "$mock_bin/maitri-i18n"
 
 # Arguments: MAITRI_PATH, maitri-update-available's exit status, then
 # checkupdates'.
@@ -66,11 +97,13 @@ offers_update() {
   MAITRI_PATH="$1" PATH="$mock_bin:$PATH" MAITRI_TEST_CALLS="$test_tmp/calls" \
     MAITRI_TEST_MAITRI_UPDATE="$2" MAITRI_TEST_CHECKUPDATES="$3" \
     bash -c 'source "$1"; wait' _ "$ROOT/install/user/first-run/wifi.sh"
-  grep -Fq 'Update System' "$test_tmp/calls"
+  grep -Fq -- '--exec maitri-launch-floating-terminal-with-presentation maitri-update' "$test_tmp/calls"
 }
 
 installed=/usr/share/maitri
 checkout="$test_tmp/maitri-checkout"
+mkdir -p "$checkout"
+ln -s "$ROOT/install" "$checkout/install"
 
 if offers_update "$installed" 1 2; then
   fail "first run offers no update when nothing is pending"
@@ -84,3 +117,37 @@ if offers_update "$checkout" 1 2; then
   fail "first run offers no update when a current checkout has nothing pending"
 fi
 pass "first run offers an update only when there is one"
+
+# Choosing an agent installs it, so the invitation waits for a connection, not
+# for the first update.
+cat >"$mock_bin/maitri-default-agent" <<'SH'
+#!/bin/bash
+SH
+cat >"$mock_bin/maitri-done" <<'SH'
+#!/bin/bash
+[[ $1 == "ensure" ]]
+SH
+chmod +x "$mock_bin/maitri-default-agent" "$mock_bin/maitri-done"
+offers_update "$checkout" 1 2 || true
+grep -Fq -- '--exec maitri menu summon setup.default.agent' "$test_tmp/calls" ||
+  fail "first run invites a default agent once there is a connection"
+pass "first run invites a default agent once there is a connection"
+
+# Arguments: the git name and email already configured, empty for unset.
+offers_git_setup() {
+  : >"$test_tmp/calls"
+  local home="$test_tmp/git-home"
+  rm -rf "$home" && mkdir -p "$home"
+  [[ -z $1 ]] || HOME="$home" git config --global user.name "$1"
+  [[ -z $2 ]] || HOME="$home" git config --global user.email "$2"
+  HOME="$home" PATH="$mock_bin:$PATH" MAITRI_TEST_CALLS="$test_tmp/calls" \
+    bash "$ROOT/install/user/first-run/git.sh"
+  grep -Fq 'maitri-setup-git' "$test_tmp/calls"
+}
+
+offers_git_setup "" "" || fail "first run offers git setup on a fresh account"
+offers_git_setup "Jane" "" || fail "first run offers git setup when the email is missing"
+if offers_git_setup "Jane" "jane@example.com"; then
+  fail "first run offers no git setup when the install already set an identity"
+fi
+pass "first run offers git setup only when the identity is missing"

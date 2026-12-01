@@ -6,7 +6,7 @@ source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/base-test.sh"
 
 require_command lua
 
-HOME="$(mktemp -d)" MAITRI_PATH="$ROOT" lua <<'LUA'
+HOME="$(mktemp -d)" MAITRI_PATH="$ROOT" lua - <<'LUA' || fail "hold bindings pair each release with its press"
 package.path = os.getenv("MAITRI_PATH") .. "/?.lua;" .. package.path
 
 local binds, ran = {}, {}
@@ -46,6 +46,8 @@ assert(release.opts.release and release.opts.transparent and release.opts.ignore
 assert(release.opts.non_consuming, "the release half leaves the key to apps when its press did not run")
 assert(press.opts.locked and release.opts.locked, "caller options apply to both halves")
 assert(options.release == nil and options.description == nil, "caller options are not modified")
+assert(o.bind_commands[press.dispatcher] == "start-cmd" and o.bind_commands[release.dispatcher] == "stop-cmd",
+  "the keybindings menu can run each half")
 
 assert(ran_since(release.dispatcher) == "", "a release without its press does nothing")
 assert(ran_since(press.dispatcher) == "start-cmd", "the press runs its command")

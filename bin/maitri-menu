@@ -2,13 +2,13 @@
 
 # maitri:summary=Control the maitri menu (toggle / summon / close / refresh)
 # maitri:args=[toggle|summon|close|refresh|ping] [route]
-# maitri:examples=maitri menu | maitri menu toggle system | maitri menu summon style.theme | maitri menu refresh
+# maitri:examples=maitri menu | maitri menu toggle system | maitri menu summon appearance.theme | maitri menu refresh
 
 # The maitri menu is the maitri Vicinae extension, which renders the same
 # maitri-menu.jsonc the Quickshell menu plugin would. Routes travel as the
 # extension's fallbackText; the extension resolves ids and aliases exactly like
 # MenuModel.js does, so `maitri menu toggle capture` and
-# `maitri menu summon style.theme` keep working.
+# `maitri menu summon appearance.theme` keep working.
 
 set -euo pipefail
 

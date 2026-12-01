@@ -3,16 +3,16 @@
 # maitri:summary=Prompt for confirmation before starting an update
 
 gum style --border normal --padding "1 2" \
-  "Ready to update?" \
+  "$(maitri-i18n update.ready)" \
   "" \
-  "• You cannot stop the update once you start!" \
-  "• Make sure you're connected to power or have a full battery" \
+  "• $(maitri-i18n update.cannotStop)" \
+  "• $(maitri-i18n update.connectPower)" \
   "" \
-  "What's new: https://github.com/maitrios/maitri/releases/latest"
+  "$(maitri-i18n update.whatsNew "https://github.com/maitrios/maitri/releases/latest")"
 
 echo
 
-if ! gum confirm "Continue with update?"; then
+if ! gum confirm --affirmative "$(maitri-i18n common.yes)" --negative "$(maitri-i18n common.no)" "$(maitri-i18n update.continue)"; then
   echo "Update cancelled"
   exit 1
 fi

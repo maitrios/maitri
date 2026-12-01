@@ -15,6 +15,7 @@ echo "Installing Steam..."
 # GPU.
 maitri-install-gaming-gpu-lib32
 maitri-pkg-add steam
+maitri-lifecycle-dispatch post-install steam
 
 echo ""
 echo "Steam will start automatically now. This might take a while..."

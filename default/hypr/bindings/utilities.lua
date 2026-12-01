@@ -16,22 +16,27 @@ o.bind("XF86Calculator", "Calculator", { launch = "gnome-calculator", focus = "^
 o.bind_toggle("SUPER + SHIFT + SPACE", "Toggle top bar", "bar")
 o.bind("SUPER + CTRL + SPACE", "Background switcher", "maitri-launch-vicinae vicinae://launch/@maitrios/maitri/background-picker")
 o.bind("SUPER + SHIFT + CTRL + SPACE", "Theme menu", "maitri-launch-vicinae vicinae://launch/@maitrios/maitri/theme-picker")
-o.bind("SUPER + BACKSPACE", "Toggle window transparency", "maitri-hyprland-window-transparency-toggle")
+o.bind("SUPER + BACKSPACE", "Toggle transparency on a window", "maitri-hyprland-window-transparency-toggle")
 o.bind("SUPER + SHIFT + BACKSPACE", "Toggle window gaps", "maitri-hyprland-window-gaps-toggle")
 o.bind("SUPER + CTRL + BACKSPACE", "Toggle single-window square aspect", "maitri-hyprland-window-single-square-aspect-toggle")
+o.bind_toggle("SUPER + CTRL + ALT + F", "Toggle full screen desktop", "fullscreen-desktop")
 
 -- xkbcommon names the comma keysym "comma"; the upper-case "COMMA" does not match.
-o.bind("SUPER + comma", "Dismiss last notification", "maitri-shell notifications dismissOne")
-o.bind("SUPER + SHIFT + comma", "Dismiss all notifications", "maitri-shell notifications dismissAll")
-o.bind_toggle("SUPER + CTRL + comma", "Toggle silencing notifications", "notification-silencing")
-o.bind("SUPER + ALT + comma", "Invoke last notification", "maitri-shell notifications invokeLast")
-o.bind("SUPER + SHIFT + ALT + comma", "Open notification history", "maitri-shell notifications showHistory")
+o.bind("SUPER + comma", "Dismiss, invoke, or focus last notification", { ipc = "notifications.act" })
+o.bind("SUPER + SHIFT + comma", "Dismiss all notifications", { ipc = "notifications.dismissAll" })
+o.bind("SUPER + CTRL + comma", "Control notifications with the keyboard", { ipc = "notifications.keyboard" })
+o.bind("SUPER + ALT + comma", "Dismiss last notification", { ipc = "notifications.dismissOne" })
+o.bind("SUPER + SHIFT + ALT + comma", "Open notification history", { ipc = "notifications.showHistory" })
+o.bind_toggle("SUPER + CTRL + ALT + comma", "Toggle silencing notifications", "notification-silencing")
 
 o.bind_toggle("SUPER + CTRL + I", "Toggle locking on idle", "idle")
 o.bind_toggle("SUPER + CTRL + N", "Toggle nightlight", "nightlight")
 o.bind("switch:on:Lid Switch", nil, "maitri-system-lid-close", { locked = true })
+-- Apple Silicon reports its lid through the SMC, under its own switch name.
+o.bind("switch:on:Apple SMC power/lid events", nil, "maitri-system-lid-close", { locked = true })
 
 o.bind("PRINT", "Screenshot", "maitri-capture-screenshot")
+o.bind("SUPER + CTRL + ALT + C", "Screenshot", "maitri-capture-screenshot")
 o.bind("ALT + PRINT", "Screenrecording", "maitri-capture-screenrecording --stop-recording || maitri-menu toggle trigger.capture.screenrecord")
 o.bind("SUPER + ALT + code:34", "Make webcam overlay smaller", "maitri-capture-webcam-resize smaller")
 o.bind("SUPER + ALT + code:35", "Make webcam overlay larger", "maitri-capture-webcam-resize larger")
@@ -39,28 +44,39 @@ o.bind("SUPER + PRINT", "Color picker", "pkill hyprpicker || hyprpicker -a")
 o.bind("SUPER + CTRL + PRINT", "Extract text (OCR) from screenshot", "maitri-capture-text")
 
 -- Keyboard control for the slurp region picker (see maitri-capture-region).
--- The binds live exactly as long as a selection layer is on screen (slurp
--- opens one per monitor), so they cannot leak or get stuck.
--- Unbinding by key would take a same-key binding out of the user's own config
--- with it, so each handle is kept and removed individually.
+-- The binds are enabled exactly as long as a selection layer is on screen
+-- (slurp opens one per monitor), so they cannot leak or get stuck.
+-- They are disabled rather than unbound, since Hyprland's unbind() removes every
+-- bind on the chord, the user's own included. Without descriptions, the
+-- keybindings menu leaves them out.
 local selection_layers = 0
+local selection_keys = {
+  ["RETURN"] = "--take-window",
+  ["CTRL + RETURN"] = "--take-fullscreen",
+  ["TAB"] = "--select-window next",
+  ["CTRL + TAB"] = "--select-window prev",
+  ["LEFT"] = "--select-window left",
+  ["RIGHT"] = "--select-window right",
+  ["UP"] = "--select-window up",
+  ["DOWN"] = "--select-window down",
+}
 local selection_binds = {}
+
+-- Any unbind of the chord expires the handle, and Hyprland 0.56 dereferences an
+-- expired handle in every method but tostring().
+local function selection_bind_alive(keybind)
+  return keybind ~= nil and tostring(keybind) ~= "HL.Keybind(expired)"
+end
 
 hl.on("layer.opened", function(layer)
   if layer.namespace == "selection" then
     selection_layers = selection_layers + 1
     if selection_layers == 1 then
-      selection_binds = {
-        hl.bind("RETURN", hl.dsp.exec_cmd("maitri-capture-region --take-window"), { description = "Capture highlighted window" }),
-        hl.bind("CTRL + RETURN", hl.dsp.exec_cmd("maitri-capture-region --take-fullscreen"), { description = "Capture entire screen" }),
-        hl.bind("TAB", hl.dsp.exec_cmd("maitri-capture-region --select-window next"), { description = "Select next window to capture" }),
-        hl.bind("CTRL + TAB", hl.dsp.exec_cmd("maitri-capture-region --select-window prev"), { description = "Select previous window to capture" }),
-      }
-      for _, direction in ipairs({ "left", "right", "up", "down" }) do
-        table.insert(
-          selection_binds,
-          hl.bind(direction:upper(), hl.dsp.exec_cmd("maitri-capture-region --select-window " .. direction), { description = "Select window to capture" })
-        )
+      for keys, mode in pairs(selection_keys) do
+        if not selection_bind_alive(selection_binds[keys]) then
+          selection_binds[keys] = hl.bind(keys, hl.dsp.exec_cmd("maitri-capture-region " .. mode))
+        end
+        selection_binds[keys]:set_enabled(true)
       end
     end
   end
@@ -70,19 +86,20 @@ hl.on("layer.closed", function(layer)
   if layer.namespace == "selection" and selection_layers > 0 then
     selection_layers = selection_layers - 1
     if selection_layers == 0 then
-      for _, keybind in ipairs(selection_binds) do
-        keybind:unbind()
+      for _, keybind in pairs(selection_binds) do
+        if selection_bind_alive(keybind) then
+          keybind:set_enabled(false)
+        end
       end
-      selection_binds = {}
     end
   end
 end)
 
-o.bind("SUPER + CTRL + S", "Share", "maitri-menu toggle share")
+o.bind("SUPER + CTRL + S", "Share", { menu = "share" })
 
 o.bind("SUPER + CTRL + PERIOD", "Transcode", "maitri-transcode")
 
-o.bind("SUPER + CTRL + R", "Set reminder", "maitri-menu toggle reminder-set")
+o.bind("SUPER + CTRL + R", "Set reminder", { menu = "reminder-set" })
 o.bind("SUPER + CTRL + ALT + R", "Show reminders", "maitri-reminder show")
 o.bind("SUPER + SHIFT + CTRL + R", "Clear reminders", "maitri-reminder clear")
 
@@ -91,12 +108,13 @@ o.bind("SUPER + CTRL + ALT + B", "Show battery remaining", "maitri-notification-
 o.bind("SUPER + CTRL + ALT + W", "Toggle weather", "maitri-notification-weather")
 
 o.bind("SUPER + SHIFT + CTRL + A", "Agent", "maitri-agent --pick")
-o.bind("SUPER + CTRL + A", "Audio", "maitri-shell shell toggle maitri.audio")
-o.bind("SUPER + CTRL + B", "Bluetooth", "maitri-shell shell toggle maitri.bluetooth")
-o.bind("SUPER + CTRL + D", "Display", "maitri-shell shell toggle maitri.display")
-o.bind("SUPER + CTRL + ALT + D", "Calendar", "maitri-shell shell toggle maitri.clock")
-o.bind("SUPER + CTRL + W", "Network", "maitri-shell shell toggle maitri.network")
-o.bind("SUPER + CTRL + P", "Power", "maitri-shell shell toggle maitri.power")
+o.bind("SUPER + CTRL + A", "Audio", { panel = "maitri.audio" })
+o.bind("SUPER + CTRL + B", "Bluetooth", { panel = "maitri.bluetooth" })
+o.bind("SUPER + CTRL + D", "Display", { panel = "maitri.display" })
+o.bind("SUPER + CTRL + ALT + D", "Calendar", { panel = "maitri.clock" })
+o.bind("SUPER + CTRL + ALT + E", "World clock", { panel = "maitri.elsewhen" })
+o.bind("SUPER + CTRL + W", "Network", { panel = "maitri.network" })
+o.bind("SUPER + CTRL + P", "Power", { panel = "maitri.power" })
 o.bind("SUPER + CTRL + T", "Activity", { tui = "btop" })
 
 -- The letters above name a panel; the numbers count them. 1 is the leftmost

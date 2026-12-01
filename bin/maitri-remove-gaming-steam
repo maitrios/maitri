@@ -5,6 +5,7 @@
 
 set -e
 
+maitri-lifecycle-dispatch pre-remove steam
 maitri-pkg-drop steam
 
 rm -rf \

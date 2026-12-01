@@ -190,11 +190,11 @@ Panel {
   property bool panelSizeAnimated: false
   Behavior on appliedPanelWidth {
     enabled: root.panelSizeAnimated
-    NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+    NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic }
   }
   Behavior on appliedPanelHeight {
     enabled: root.panelSizeAnimated
-    NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+    NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic }
   }
 
   function applyPanelSize(modeChanged) {

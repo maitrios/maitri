@@ -97,8 +97,9 @@ write_shell_json() {
 }
 
 # The stock bar from before Mail joined it.
+# The shipped bar without Mail, in whichever section it ships in.
 stock_shell_json() {
-  jq '.bar.layout.center |= map(select(.id != "maitri.mail"))' "$ROOT/config/maitri/shell.json"
+  jq '.bar.layout |= map_values(map(select((.id // .) != "maitri.mail")))' "$ROOT/config/maitri/shell.json"
 }
 
 # Andrew's setup: omamail last in the center section, carrying its settings.

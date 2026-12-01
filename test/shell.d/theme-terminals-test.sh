@@ -91,7 +91,9 @@ def checks():
     sections = re.findall(r"^\[(colors-\w+)\]\n(.*?)(?=^\[|\Z)", f, re.S | re.M)
     if [name for name, _ in sections] != ["colors-dark", "colors-light"]:
         fail(f"foot.ini sections are {[name for name, _ in sections]}")
-    if len({body.strip() for _, body in sections}) != 1:
+    # Blur is a dark-section setting foot reads at launch; the palettes must match.
+    palettes = {"\n".join(line for line in body.strip().splitlines() if not line.startswith(("#", "blur="))) for _, body in sections}
+    if len(palettes) != 1:
         fail("foot.ini colors-dark and colors-light differ")
     foot = dict(re.findall(r"^([\w-]+)=(\S+)", sections[0][1], re.M))
     terminal("foot", foot["background"], foot["foreground"], foot["selection-foreground"], foot["selection-background"], foot["bright0"])

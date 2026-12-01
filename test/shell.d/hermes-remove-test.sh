@@ -10,9 +10,6 @@ trap 'rm -rf "$test_tmp"' EXIT
 mock_bin="$test_tmp/bin"
 test_home="$test_tmp/home"
 mkdir -p "$mock_bin"
-# The remover uses the installed helper; keep it available even in the Python
-# cases that deliberately replace PATH with the fixture and system binaries.
-ln -s "$ROOT/bin/maitri-cmd-present" "$mock_bin/maitri-cmd-present"
 
 # Keep package-path checks scoped to the fixture, even with a live app open.
 python3 - "$ROOT/bin/maitri-remove-ai-hermes" "$test_tmp" <<'PY'

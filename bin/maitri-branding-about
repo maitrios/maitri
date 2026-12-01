@@ -10,7 +10,7 @@ set -euo pipefail
 
 case "${1:-}" in
 image)
-  image=$(maitri-file-select --title "Pick PNG or SVG for About" --extensions "png svg")
+  image=$(maitri-file-select --title "$(maitri-i18n branding.pickAboutImage)" --extensions "png svg")
   if maitri-transcode-ascii "$image" ~/.config/maitri/branding/about.txt --width 54 --height 26; then
     maitri-launch-about >/dev/null 2>&1
   fi

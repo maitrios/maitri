@@ -12,6 +12,7 @@ if [[ ! -s $HOME/.local/state/maitri/current/theme.name ]]; then
 fi
 maitri-theme-set-pi --activate
 maitri-theme-set-fish
+maitri-theme-set-fcitx5 --activate
 
 mkdir -p ~/.config/btop/themes
 ln -snf "$HOME/.local/state/maitri/current/theme/btop.theme" ~/.config/btop/themes/current.theme

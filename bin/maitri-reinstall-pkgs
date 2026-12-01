@@ -1,18 +1,24 @@
 #!/bin/bash
 
-# maitri:summary=Reinstall all default maitri packages from the stable channel
+# maitri:summary=Reinstall all default maitri packages from the stable channel, or on Apple Silicon the edge channel
 # maitri:requires-sudo=true
 
 set -e
 
-# Reinstall all default maitri packages from the stable channel and downgrade any packages that are too new.
+# Reinstall all default maitri packages from the platform's default channel
+# (stable, or edge on Apple Silicon) and downgrade any packages that are too new.
 
-# Set the package repository to the stable mirrors
-maitri-refresh-pacman stable
+# Set the package repository to the platform's default channel
+source "$MAITRI_PATH/install/helpers/pacman.sh"
+platform=$(maitri-hw-platform)
+channel=$(maitri_pacman_default_channel "$platform")
+maitri-refresh-pacman "$channel"
 
-# Downgrade any packages to the stable setup
+# Downgrade any packages to that channel's setup
 maitri-update-pacman -Suu --noconfirm
 
-# Ensure all packages are installed
-mapfile -t packages < <(grep -v '^#' "$MAITRI_PATH/install/maitri-base.packages" | grep -v '^$')
-maitri-update-pacman -Syu --noconfirm --needed "${packages[@]}"
+# Ensure this platform's default packages are installed
+default_packages=$(maitri-pkg-defaults)
+mapfile -t packages <<<"$default_packages"
+# --ask 4 accepts removing a stock package a default replaces.
+maitri-update-pacman -Syu --noconfirm --ask 4 --needed "${packages[@]}"

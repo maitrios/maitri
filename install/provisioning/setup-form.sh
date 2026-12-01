@@ -18,8 +18,14 @@
 # so it never reaches the shell as SIGINT. Act on the status, never on a trap.
 #
 # Callers supply `notice <message> <seconds>` for validation feedback, and set
-# the variables these prompts write: keyboard, keyboard_label, username,
+# the variables these prompts write: keyboard, keyboard_label,
+# keyboard_input_method, keyboard_xkb_layout, username,
 # password, password_confirmation, full_name, email_address, hostname, timezone.
+#
+# Callers may also set MAITRI_FORM_LANGUAGE (a language registry code for the
+# form's text), MAITRI_FORM_KEYBOARD_DEFAULT (a layout label to preselect),
+# MAITRI_FORM_TIMEZONE_DEFAULT (a timezone that beats the network's guess) and
+# MAITRI_FORM_TIMEZONE_FALLBACK (one used only when that guess fails).
 
 MAITRI_FORM_BACK=1
 MAITRI_FORM_SIGNAL=130
@@ -36,28 +42,32 @@ English (US, Colemak)|colemak
 Belarusian|by
 Belgian|be-latin1
 Bulgarian|bg-cp1251
+Chinese (Simplified, Pinyin)|us|pinyin
 Croatian|croat
 Czech|cz
 Danish|dk-latin1
 Dutch|nl
 Estonian|et
 Finnish|fi
-French|fr
+French|fr-latin1
 French (Canada)|cf
-French (Switzerland)|fr_CH
+French (Switzerland)|fr_CH-latin1
 Georgian|ge
-German|de
+German|de-latin1
 German (Switzerland)|de_CH-latin1
 Greek|gr
 Hebrew|il
+Hong Kong (Cangjie)|us|cangjie5
 Hungarian|hu
 Icelandic|is-latin1
 Irish|ie
 Italian|it
-Japanese|jp106
+Japanese|jp106|mozc
+Japanese (US keyboard)|us|mozc
 Kazakh|kazakh
+Korean|us|hangul|kr:kr104
 Kyrgyz|kyrgyz
-Lao|la-latin1
+Lao|us||la
 Latvian|lv
 Lithuanian|lt
 Macedonian|mk-utf
@@ -73,6 +83,7 @@ Slovenian|slovene
 Spanish|es
 Spanish (Latin American)|la-latin1
 Swedish|sv-latin1
+Taiwan (Zhuyin)|us|chewing
 Tajik|tj_alt-UTF8
 Turkish|trq
 Ukrainian|ua'
@@ -90,32 +101,74 @@ maitri_username_taken() { return 1; }
 # by `status=$?`: one caller runs under `set -e`, where a cancelled prompt is a
 # failing assignment that would kill the script before the status is read.
 
+# Install media for one market can leave its keyboard and timezone choices for
+# a first-boot owner setup: plain KEY=value lines, read as data. The live
+# installer sets the same defaults in its environment instead.
+maitri_form_defaults=${MAITRI_FORM_DEFAULTS:-/etc/maitri/form-defaults}
+if [[ -r $maitri_form_defaults ]]; then
+  while IFS='=' read -r maitri_form_key maitri_form_value; do
+    case "$maitri_form_key" in
+      KEYBOARD) : "${MAITRI_FORM_KEYBOARD_DEFAULT:=$maitri_form_value}" ;;
+      TIMEZONE) : "${MAITRI_FORM_TIMEZONE_DEFAULT:=$maitri_form_value}" ;;
+    esac
+  done <"$maitri_form_defaults"
+  unset maitri_form_key maitri_form_value
+fi
+
+# The form's strings live in maitri's CLI catalogs, which the live ISO carries
+# too. The caller names the language in MAITRI_FORM_LANGUAGE; English fills in.
+maitri_form_i18n=${MAITRI_PATH:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}/default/i18n
+
+maitri_form_text() {
+  local language=${MAITRI_FORM_LANGUAGE:-en} text
+  local -a catalogs=("$maitri_form_i18n/en/cli.json")
+  [[ $language =~ ^[a-z]{2,3}(-[A-Z]{2})?$ && -r $maitri_form_i18n/$language/cli.json ]] &&
+    catalogs=("$maitri_form_i18n/$language/cli.json" "${catalogs[@]}")
+  text=$(jq -rn --arg key "$1" 'first(inputs | .[$key] // empty) // empty' "${catalogs[@]}" 2>/dev/null) || text=""
+  printf '%s' "${text:-$1}"
+}
+
 maitri_prompt_keyboard() {
-  local choice status
+  local choice status default=${MAITRI_FORM_KEYBOARD_DEFAULT:-English (US)}
+  # gum splits --selected on commas, so "Chinese (Simplified, Pinyin)" needs them escaped.
   choice=$(printf '%s\n' "$MAITRI_KEYBOARD_LAYOUTS" | cut -d'|' -f1 |
-    gum choose --height 10 --selected "English (US)" --header "Select keyboard layout") && status=0 || status=$?
+    gum choose --height 10 --selected "${default//,/\\,}" --header "$(maitri_form_text setupForm.keyboardHeader)") && status=0 || status=$?
   ((status == 0)) || return $status
 
-  keyboard_label="$choice"
-  keyboard=$(printf '%s\n' "$MAITRI_KEYBOARD_LAYOUTS" | awk -F'|' -v c="$choice" '$1==c{print $2; exit}')
+  local selection
+  selection=$(printf '%s\n' "$MAITRI_KEYBOARD_LAYOUTS" | awk -F'|' -v c="$choice" '$1==c{print; exit}')
+  [[ -n $selection ]] || return 1
+  IFS='|' read -r keyboard_label keyboard keyboard_input_method keyboard_xkb_layout <<< "$selection"
+  keyboard_input_method=${keyboard_input_method:-none}
+  keyboard_xkb_layout=${keyboard_xkb_layout:-}
+}
+
+# Root-side persistence. Console keymaps remain real keymaps; the input
+# preference survives separately for every user of the installed system.
+maitri_persist_input_selection() {
+  local target_root=${1:-} method=${keyboard_input_method:-none} layout=${keyboard_xkb_layout:-}
+  case "$method" in none | mozc | hangul | pinyin | chewing | cangjie5) ;; *) return 1 ;; esac
+  case "$layout" in "" | kr | kr:kr104 | la) ;; *) return 1 ;; esac
+  mkdir -p "$target_root/etc/maitri"
+  printf 'INPUT_METHOD=%s\nXKB_LAYOUT=%s\n' "$method" "$layout" > "$target_root/etc/maitri/input-method"
 }
 
 maitri_prompt_username() {
   local status
   while true; do
-    username=$(gum input --placeholder "Alphanumeric without spaces (like sam)" --prompt.foreground="#845DF9" --prompt "Username> ") && status=0 || status=$?
+    username=$(gum input --placeholder "$(maitri_form_text setupForm.usernamePlaceholder)" --prompt.foreground="#845DF9" --prompt "$(maitri_form_text setupForm.usernamePrompt)") && status=0 || status=$?
     ((status == 0)) || return $status
 
     if [[ "$username" =~ $MAITRI_USERNAME_PATTERN ]]; then
       if [[ "$username" =~ $MAITRI_RESERVED_USERNAMES ]]; then
-        notice "Username is reserved for system" 1
+        notice "$(maitri_form_text setupForm.usernameReserved)" 1
       elif maitri_username_taken "$username"; then
-        notice "That username already exists on this machine" 1
+        notice "$(maitri_form_text setupForm.usernameTaken)" 1
       else
         return 0
       fi
     else
-      notice "Username must be alphanumeric with no spaces" 1
+      notice "$(maitri_form_text setupForm.usernameInvalid)" 1
     fi
   done
 }
@@ -123,21 +176,22 @@ maitri_prompt_username() {
 maitri_prompt_password() {
   local status
   while true; do
-    password=$(gum input --placeholder "Used for user + root, and disk encryption when enabled" --prompt.foreground="#845DF9" --password --prompt "Password> ") && status=0 || status=$?
+    password=$(gum input --placeholder "$(maitri_form_text setupForm.passwordPlaceholder)" --prompt.foreground="#845DF9" --password --prompt "$(maitri_form_text setupForm.passwordPrompt)") && status=0 || status=$?
     ((status == 0)) || return $status
-    password_confirmation=$(gum input --placeholder "Must match the password you just typed" --prompt.foreground="#845DF9" --password --prompt "Confirm> ") && status=0 || status=$?
+    password_confirmation=$(gum input --placeholder "$(maitri_form_text setupForm.confirmPlaceholder)" --prompt.foreground="#845DF9" --password --prompt "$(maitri_form_text setupForm.confirmPrompt)") && status=0 || status=$?
     ((status == 0)) || return $status
 
     if [[ -n "$password" && "$password" == "$password_confirmation" ]]; then
       return 0
     elif [[ -z "$password" ]]; then
-      notice "Your password can't be blank!" 1
+      notice "$(maitri_form_text setupForm.passwordBlank)" 1
     else
-      notice "Passwords didn't match!" 1
+      notice "$(maitri_form_text setupForm.passwordMismatch)" 1
     fi
   done
 }
 
+# Only ISO configurators from before maitri-setup-git still call this.
 # Both fields are skippable with Return, so an empty value is a real answer and
 # only Esc/Ctrl+C end the prompt early.
 maitri_prompt_identity() {
@@ -151,7 +205,7 @@ maitri_prompt_identity() {
 maitri_prompt_hostname() {
   local status
   while true; do
-    hostname=$(gum input --placeholder "Letters, digits, and dashes (or return for 'maitri')" --prompt.foreground="#845DF9" --prompt "Hostname> ") && status=0 || status=$?
+    hostname=$(gum input --placeholder "$(maitri_form_text setupForm.hostnamePlaceholder)" --prompt.foreground="#845DF9" --prompt "$(maitri_form_text setupForm.hostnamePrompt)") && status=0 || status=$?
     ((status == 0)) || return $status
 
     if [[ -z $hostname ]]; then
@@ -160,22 +214,34 @@ maitri_prompt_hostname() {
     elif [[ "$hostname" =~ $MAITRI_HOSTNAME_PATTERN ]]; then
       return 0
     else
-      notice "Hostname must be 1-63 letters, digits, or dashes, and cannot start or end with a dash" 1
+      notice "$(maitri_form_text setupForm.hostnameInvalid)" 1
     fi
   done
 }
 
 # A fresh machine often hasn't joined a network yet, so the geo guess fails
-# often; guard it or a `set -e` caller dies before the filter fallback.
+# often; guard it or a `set -e` caller dies before the picker opens.
+#
+# The picker is always gum filter, so a city can be typed. The guess leads the
+# list with the search left empty: Enter takes it, and the first key typed
+# searches every zone. Neither --value nor --selected does this. --value puts
+# the guess in the search, so typing "london" searches "Europe/Amsterdamlondon".
+# At limit 1, --selected prints that entry even after another one was picked.
 maitri_prompt_timezone() {
-  local guess status
-  guess=$(tzupdate -p 2>/dev/null) || guess=""
+  local guess status zones
+  # A preset install media names its timezone; otherwise ask tzupdate where
+  # this network is, and failing that take the caller's fallback, like the
+  # language's capital.
+  guess=${MAITRI_FORM_TIMEZONE_DEFAULT:-}
+  [[ -n $guess ]] || guess=$(timeout 5 tzupdate -p 2>/dev/null) || guess=""
+  [[ -n $guess ]] || guess=${MAITRI_FORM_TIMEZONE_FALLBACK:-}
 
-  if [[ -n $guess ]]; then
-    timezone=$(timedatectl list-timezones | gum choose --height 10 --selected "$guess" --header "Timezone") && status=0 || status=$?
-  else
-    timezone=$(timedatectl list-timezones | gum filter --height 10 --header "Timezone") && status=0 || status=$?
+  zones=$(timedatectl list-timezones)
+  if [[ -n $guess && $guess != *$'\n'* && $'\n'$zones$'\n' == *$'\n'"$guess"$'\n'* ]]; then
+    zones=$(printf '%s\n' "$guess"; grep -vxF -- "$guess" <<<"$zones")
   fi
+
+  timezone=$(gum filter --height 10 --header "$(maitri_form_text setupForm.timezoneHeader)" <<<"$zones") && status=0 || status=$?
   ((status == 0)) || return $status
 
   [[ -n $timezone ]] || timezone="UTC"

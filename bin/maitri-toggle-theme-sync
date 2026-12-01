@@ -1,0 +1,11 @@
+#!/bin/bash
+
+# maitri:summary=Toggle mirroring theme changes to and from your herdr machines
+
+maitri-toggle herdr-theme-sync
+
+if maitri-toggle-enabled herdr-theme-sync; then
+  maitri-notification-send -g 󰸌 "$(maitri-i18n themeSync.enabled)"
+else
+  maitri-notification-send -g 󰸌 "$(maitri-i18n themeSync.disabled)"
+fi

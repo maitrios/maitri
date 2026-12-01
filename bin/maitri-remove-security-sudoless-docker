@@ -29,6 +29,6 @@ echo "need it, and the plain 'docker' CLI runs under sudo. It takes effect after
 echo ""
 # The migration reuses this command during 'maitri update' and defers the
 # reboot to maitri-update-restart, so it doesn't cut the update short.
-if [[ -z ${MAITRI_DEFER_REBOOT:-} ]] && gum confirm "Reboot now to apply?"; then
-  maitri-system-reboot
+if [[ -z ${MAITRI_DEFER_REBOOT:-} ]] && gum confirm --affirmative "$(maitri-i18n common.yes)" --negative "$(maitri-i18n common.no)" "$(maitri-i18n docker.rebootToApply)"; then
+  maitri-system reboot
 fi

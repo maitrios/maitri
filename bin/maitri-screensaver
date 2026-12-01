@@ -18,6 +18,7 @@ exit_screensaver() {
 trap exit_screensaver SIGINT SIGTERM SIGHUP SIGQUIT
 
 printf '\033]11;rgb:00/00/00\007'  # Set background color to black
+stty -echo 2>/dev/null  # Don't echo the key that stops the screensaver into the corner
 
 hyprctl eval 'hl.config({ cursor = { invisible = true } })' &>/dev/null || hyprctl keyword cursor:invisible true &>/dev/null
 
@@ -53,7 +54,7 @@ while true; do
   # ttfx exits at once on empty input, which would respawn it in a tight loop
   # that never reaches the input and focus checks below.
   if [[ ! -s $frame_dir/next ]]; then
-    maitri-notification-send -g 󱄄 "Screensaver has nothing to show" "Restore the default under Style > Screensaver"
+    maitri-notification-send -g 󱄄 "$(maitri-i18n screensaver.nothingToShow)" "$(maitri-i18n screensaver.restoreDefault)"
     exit_screensaver
   fi
 

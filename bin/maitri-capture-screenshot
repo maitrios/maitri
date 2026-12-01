@@ -68,7 +68,7 @@ case "$PROCESSING" in
 
     # Best-effort: the screenshot is already saved and on the clipboard, so a
     # notification outage must not report the capture itself as failed.
-    maitri-notification-send "Screenshot saved to clipboard and file" "Edit with Super + Alt + , (or click this)" \
+    maitri-notification-send "$(maitri-i18n capture.screenshotSavedToClipboard)" "$(maitri-i18n capture.screenshotEditHint)" \
       --image "$FILEPATH" \
       --exec "$SCREENSHOT_EDITOR" "$FILEPATH" || true
     ;;
