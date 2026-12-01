@@ -2,7 +2,7 @@
 
 # maitri:summary=Show, list, or set the kernel Limine boots by default
 # maitri:args=[get|list|set <kernel>]
-# maitri:examples=maitri kernel | maitri kernel list | maitri kernel set linux-maitri
+# maitri:examples=maitri kernel | maitri kernel list | maitri kernel set linux
 # maitri:requires-sudo=true
 
 set -euo pipefail
