@@ -38,18 +38,18 @@ ps -eo pid=,args= \
 section "Sleep lock service"
 systemctl --user status maitri-sleep-lock.service --no-pager 2>/dev/null || true
 
-section "Hyprland screensaver layers"
-hyprctl layers -j 2>/dev/null \
-  | jq -r '.. | objects | select(.namespace? == "org.maitri.screensaver") | [.pid,.namespace,.x,.y,.w,.h] | @tsv' || true
+clients=$(hyprctl clients -j 2>/dev/null) || clients='[]'
+
+section "Hyprland screensaver clients"
+jq -r '.[] | select(.mapped and .class == "org.maitri.screensaver") | [.pid,.class,.title] | @tsv' <<<"$clients" || true
 
 section "Idle inhibitors"
-hyprctl clients -j 2>/dev/null \
-  | jq -r '.[] | select(.inhibitingIdle == true or ((.tags // []) | index("noidle"))) | [.pid,.class,.title,((.tags // []) | join(",")),.inhibitingIdle] | @tsv' || true
+jq -r '.[] | select(.inhibitingIdle == true or ((.tags // []) | index("noidle"))) | [.pid,.class,.title,((.tags // []) | join(",")),.inhibitingIdle] | @tsv' <<<"$clients" || true
 
 section "Screensaver detector"
-if hyprctl layers -j 2>/dev/null | jq -e '[.. | objects | select(.namespace? == "org.maitri.screensaver")] | length > 0' >/dev/null; then
-  echo "running-layer"
-elif pgrep -f '[/]usr/lib/maitri-screensaver/maitri-screensaver' >/dev/null; then
+if jq -e 'any(.[]; .mapped and .class == "org.maitri.screensaver")' <<<"$clients" >/dev/null; then
+  echo "running-client"
+elif pgrep -f '^(/usr)?/bin/bash (.*[/])?maitri-screensaver$' >/dev/null; then
   echo "running-process"
 elif maitri-toggle-enabled screensaver-off; then
   echo "disabled"
