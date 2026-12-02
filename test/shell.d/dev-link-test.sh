@@ -11,7 +11,15 @@ stub_bin="$test_tmp/bin"
 log_file="$test_tmp/dev.log"
 conf_file="$test_tmp/maitri.conf"
 sudoers_file="$test_tmp/maitri-dev-path"
-mkdir -p "$stub_bin" "$test_tmp/home"
+package_root="$test_tmp/package"
+mkdir -p "$stub_bin" "$test_tmp/home" "$package_root/bin"
+ln -s "$ROOT/default" "$package_root/default"
+ln -s "$ROOT/bin/"maitri-agent-{skills-link,pi-defaults} "$package_root/bin/"
+ln -s "$ROOT/bin/maitri-dev-link" "$package_root/bin/"
+# Unlink runs the agent setup helpers beside itself, against the packaged tree.
+sed "s|^default_target=.*|default_target=\"$package_root\"|" \
+  "$ROOT/bin/maitri-dev-unlink" >"$package_root/bin/maitri-dev-unlink"
+chmod +x "$package_root/bin/maitri-dev-unlink"
 
 cat >"$stub_bin/sudo" <<'SH'
 #!/bin/bash
@@ -62,7 +70,7 @@ run_dev() {
     MAITRI_DEV_TEST_CONF="$conf_file" \
     MAITRI_DEV_TEST_SUDOERS="$sudoers_file" \
     PATH="$stub_bin:$PATH" \
-    "$ROOT/bin/maitri-dev-$command" "$@"
+    "$package_root/bin/maitri-dev-$command" "$@"
 }
 
 make_checkout() {
@@ -132,7 +140,7 @@ run_dev unlink --no-reboot
 
 grep -Fx $'sudo\ttee\t/etc/maitri.conf' "$log_file" >/dev/null ||
   fail "dev unlink writes the package path without rebooting" "$(cat "$log_file")"
-[[ $(<"$conf_file") == 'export MAITRI_PATH="/usr/share/maitri"' ]] ||
+[[ $(<"$conf_file") == "export MAITRI_PATH=\"$package_root\"" ]] ||
   fail "dev unlink writes the package path guard" "$(<"$conf_file")"
 
 # Left behind, it keeps sudo running a checkout nothing else points at.
