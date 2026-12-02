@@ -1,4 +1,5 @@
-<<<<<<< HEAD
+local keyboard = require("default.hypr.keyboard")
+
 o.bind("SUPER + SPACE", "Launcher", "maitri-launch-vicinae")
 o.bind("SUPER + ALT + SPACE", "maitri menu", "maitri-menu toggle root")
 o.bind("SUPER + CTRL + E", "Emojis", "maitri-menu-emoji")
@@ -9,20 +10,6 @@ o.bind("SUPER + SHIFT + code:201", "maitri menu", "maitri-menu toggle root")
 o.bind("SUPER + ESCAPE", "System menu", "maitri-menu toggle system")
 o.bind("XF86PowerOff", "Power menu", "maitri-menu toggle system", { locked = true })
 o.bind("SUPER + K", "Keybindings", "maitri-launch-vicinae vicinae://launch/@maitrios/maitri/keybindings")
-=======
-local keyboard = require("default.hypr.keyboard")
-
-o.bind("SUPER + SPACE", "maitri menu", { menu = "root" })
-o.bind("SUPER + ALT + SPACE", "Apps", { ipc = "maitri.dock.apps" })
-o.bind("SUPER + CTRL + E", "Emojis", { panel = "maitri.emojis" })
-o.bind("SUPER + CTRL + C", "Capture menu", { menu = "capture" })
-o.bind("SUPER + CTRL + O", "Toggle menu", { menu = "toggle" })
-o.bind("SUPER + CTRL + H", "Hardware menu", { menu = "hardware" })
-o.bind("SUPER + SHIFT + code:201", "maitri menu", { menu = "root" })
-o.bind("SUPER + ESCAPE", "System menu", { menu = "system" })
-o.bind("XF86PowerOff", "Power menu", { menu = "system" }, { locked = true })
-o.bind("SUPER + K", "Keybindings", { menu = "learn.keybindings" })
->>>>>>> upstream
 o.bind("SUPER + ALT + K", "Tmux keybindings", "maitri-menu-tmux-keybindings")
 o.bind("SUPER + CTRL + K", "Herdr keybindings", "maitri-menu-herdr-keybindings")
 o.bind("SUPER + CTRL + Q", "Calculator", { launch = "gnome-calculator", focus = "^org.gnome.Calculator$" })
@@ -47,18 +34,8 @@ o.bind("SUPER + CTRL + ALT + comma", "Toggle silencing notifications", { ipc = "
 o.bind_toggle("SUPER + CTRL + I", "Toggle locking on idle", "idle")
 o.bind_toggle("SUPER + CTRL + N", "Toggle nightlight", "nightlight")
 o.bind("switch:on:Lid Switch", nil, "maitri-system-lid-close", { locked = true })
-<<<<<<< HEAD
 -- Apple Silicon reports its lid through the SMC, under its own switch name.
 o.bind("switch:on:Apple SMC power/lid events", nil, "maitri-system-lid-close", { locked = true })
-=======
-o.bind("switch:off:Lid Switch", nil, "maitri-system-lid-open", { locked = true })
--- Apple Silicon reports its lid through the SMC, under its own switch name.
-o.bind("switch:on:Apple SMC power/lid events", nil, "maitri-system-lid-close", { locked = true })
-o.bind("switch:off:Apple SMC power/lid events", nil, "maitri-system-lid-open", { locked = true })
--- ChromeOS EC laptops (Googlebooks, Chromebooks) report their lid through cros_ec_buttons.
-o.bind("switch:on:cros_ec_buttons", nil, "maitri-system-lid-close", { locked = true })
-o.bind("switch:off:cros_ec_buttons", nil, "maitri-system-lid-open", { locked = true })
->>>>>>> upstream
 
 o.bind("PRINT", "Screenshot", "maitri-capture-screenshot")
 o.bind("SUPER + CTRL + ALT + C", "Screenshot", "maitri-capture-screenshot")
@@ -121,11 +98,11 @@ hl.on("layer.closed", function(layer)
   end
 end)
 
-o.bind("SUPER + CTRL + S", "Share", { menu = "share" })
+o.bind("SUPER + CTRL + S", "Share", "maitri-menu toggle share")
 
 o.bind("SUPER + CTRL + " .. keyboard.key("PERIOD"), "Transcode", "maitri-transcode")
 
-o.bind("SUPER + CTRL + R", "Set reminder", { menu = "reminder-set" })
+o.bind("SUPER + CTRL + R", "Set reminder", "maitri-menu toggle reminder-set")
 o.bind("SUPER + CTRL + ALT + R", "Show reminders", "maitri-reminder show")
 o.bind("SUPER + SHIFT + CTRL + R", "Clear reminders", "maitri-reminder clear")
 
@@ -141,12 +118,8 @@ o.bind("SUPER + CTRL + ALT + D", "Calendar", { panel = "maitri.clock" })
 o.bind("SUPER + CTRL + ALT + E", "World clock", { panel = "maitri.elsewhen" })
 o.bind("SUPER + CTRL + W", "Network", { panel = "maitri.network" })
 o.bind("SUPER + CTRL + P", "Power", { panel = "maitri.power" })
-<<<<<<< HEAD
-o.bind("SUPER + CTRL + T", "Activity", { tui = "btop" })
-=======
 o.bind("SUPER + CTRL + X", "Agents", { panel = "maitri.agents" })
-o.bind("SUPER + SHIFT + T", "Activity", { tui = "btop" })
->>>>>>> upstream
+o.bind("SUPER + CTRL + T", "Activity", { tui = "btop" })
 
 -- The letters above name a panel; the numbers count them. 1 is the leftmost
 -- panel in the bar's right section, and a widget with no panel of its own (the

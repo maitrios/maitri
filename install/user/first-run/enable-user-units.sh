@@ -13,15 +13,14 @@ set -euo pipefail
 maitri-input-method configure --defaults || echo "Input method defaults deferred; run maitri setup input after login." >&2
 
 # Enable one at a time without reloading on every call: given a list, systemctl
-# enables none of it when it cannot find one unit, while 8 separate reloads
+# enables none of it when it cannot find one unit, while separate reloads
 # stall the user manager during first-login startup.
 units=(
   bt-agent.service
-  owed.service
-  maitri-recover-internal-monitor.service
+  hyprmoncfgd.service
+  vicinae.service
   maitri-sleep-lock.service
   maitri-migrate-notify.service
-  maitri-boot-notify.service
   maitri-fcitx5.service
   maitri-crash-watch.service
   maitri-clock-resync.timer
@@ -39,25 +38,10 @@ done
 
 systemctl --user daemon-reload
 
-<<<<<<< HEAD
-# One at a time: given a list, systemctl enables none of it when it cannot find
-# one unit, and that should not cost the session its bluetooth agent as well.
-failed=0
-for unit in \
-  bt-agent.service \
-  hyprmoncfgd.service \
-  maitri-sleep-lock.service \
-  maitri-migrate-notify.service \
-  maitri-fcitx5.service \
-  maitri-crash-watch.service \
-  vicinae.service; do
-  systemctl --user enable --now "$unit" || failed=1
-=======
 # Start one at a time too: a multi-unit start runs as one systemd transaction,
 # so one broken unit could stop the rest from starting.
 for unit in "${enabled[@]}"; do
   systemctl --user start "$unit" || failed=1
->>>>>>> upstream
 done
 
 exit "$failed"

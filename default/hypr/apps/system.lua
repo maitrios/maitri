@@ -27,11 +27,10 @@ o.window("org.maitri.about", { float = true })
 o.window("org.maitri.about", { center = true })
 o.window("org.maitri.about", { size = { 920, 480 } })
 
-<<<<<<< HEAD
 o.window("dev.tensaku.Tensaku", { float = true })
 o.window("dev.tensaku.Tensaku", { center = true })
 o.window("org.gnome.Calculator", { float = true })
-=======
+
 -- Files' Space preview floats over the file manager, at the size it picks
 -- to fit the screen.
 o.window("folio-preview", { float = true })
@@ -41,7 +40,6 @@ o.window("folio-preview", { float = true })
 o.window("folio-chooser", { tag = "+floating-window" })
 
 o.window("omacalc", { float = true })
->>>>>>> upstream
 
 -- Omaview sizes its window to the picture or video it opens, so it floats and
 -- centers without the standard float's fixed size.

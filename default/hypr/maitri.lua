@@ -5,13 +5,6 @@ local require_optional = require("default.hypr.require_optional")
 
 -- Use maitri defaults, but don't edit these directly.
 require("default.hypr.autostart")
-<<<<<<< HEAD
-=======
--- Before any monitor rule, so every one of them passes through it.
-require("default.hypr.wide-gamut")
-require("default.hypr.monitors")
-require("default.hypr.monitor-workspaces")
->>>>>>> upstream
 if _G.maitri_default_bindings ~= false then
   require("default.hypr.bindings.media")
   require("default.hypr.bindings.clipboard")

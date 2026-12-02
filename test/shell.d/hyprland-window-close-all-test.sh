@@ -25,14 +25,8 @@ PATH="$mock_bin:$PATH" HYPRCTL_LOG="$hyprctl_log" "$ROOT/bin/maitri-hyprland-win
 
 expected_log="$test_tmp/expected.log"
 cat >"$expected_log" <<'EOF'
-<<<<<<< HEAD
-dispatch hl.dsp.window.close({ window = "address:0xabc" })
-dispatch hl.dsp.window.close({ window = "address:0xdef" })
-dispatch hl.dsp.focus({ workspace = "1" })
-=======
 --batch dispatch hl.dsp.window.close({ window = "address:0xabc" }) ; dispatch hl.dsp.window.close({ window = "address:0xdef" })
-dispatch o.workspaces.focus(1)
->>>>>>> upstream
+dispatch hl.dsp.focus({ workspace = "1" })
 EOF
 
 diff -u "$expected_log" "$hyprctl_log" || fail "close-all batches window closes with the Lua dispatcher"
