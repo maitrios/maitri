@@ -1,5 +1,11 @@
 echo "Replace Nautilus with Files as the file manager"
 
+# Check before removing Nautilus or changing file associations.
+if maitri-pkg-missing folio && ! pacman -Si -- folio >/dev/null 2>&1; then
+  echo "Waiting for Files (folio) to reach this machine's package repositories"
+  exit 75
+fi
+
 # Nautilus goes, with its extensions and its previewer. nautilus-dropbox
 # depends on it, so it goes too. Only these: removing their dependencies as
 # well (pacman -s) would take whatever arrived with them first, which on some

@@ -1,7 +1,7 @@
 echo "Mark the T2 Mac t2bce_vhci initramfs module optional so other kernels build"
 
 # Only linux-t2 ships t2bce, so a bare t2bce_vhci in MODULES fails the initramfs
-# build for linux-maitri installed next to it and leaves that kernel's UKI stale.
+# build for any other kernel installed next to it and leaves its boot image stale.
 # The 4.5.0 installer then wrote zz-maitri-kernel-modules.conf, which takes a
 # module out of every image when any kernel lacks it, so linux-t2 lost it too
 # and the internal keyboard was gone at the LUKS prompt. That filter matches

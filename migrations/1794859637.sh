@@ -23,7 +23,7 @@ for pkg in "${t2_packages[@]}"; do
   [[ $(pacman -Qq -- "$pkg" 2>/dev/null) == "$pkg" ]] || continue
   if ! pacman -Si "maitri/$pkg" &>/dev/null; then
     echo "maitri/$pkg is not available on this channel yet; leaving the $old_repo repository in place" >&2
-    exit 1
+    exit 75
   fi
   targets+=("maitri/$pkg")
 done

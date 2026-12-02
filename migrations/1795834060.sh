@@ -2,7 +2,7 @@ echo "Replace Plymouth with the maitri boot splash, and SDDM with greetd's login
 
 # maitri-settings ships the splash, and the login screen greetd runs from
 # below, and can land after the maitri package carrying this migration.
-if [[ ! -e /etc/initcpio/install/maitri-splash ]]; then
+if [[ ! -e /etc/initcpio/install/maitri-splash || ! -f /etc/pam.d/maitri-login ]]; then
   echo "Waiting for maitri-settings with the maitri boot splash and login screen"
   exit 75
 fi
@@ -16,6 +16,7 @@ maitri-pkg-add sway seatd wlroots0.20 greetd
 # a failed enable leaves SDDM intact, and a retry after the switch is harmless.
 # Neither daemon is stopped, so this session keeps working until the next boot.
 if systemctl is-enabled --quiet sddm.service 2>/dev/null; then
+  # The import reads the SDDM user and autologin state independently of its theme.
   sudo maitri-system-login --from-sddm
   sudo systemctl enable --force greetd.service
   sudo systemctl disable sddm.service
@@ -39,30 +40,62 @@ fi
 rebuild_marker=/var/lib/maitri/migrations/1795834060
 [[ ! -e $rebuild_marker ]] || exit 0
 
-# Whether the HOOKS baseline draws the prompt with maitri-splash.
-hooks=$(bash -c 'source <(cat -- /etc/mkinitcpio.conf /etc/mkinitcpio.conf.d/*.conf 2>/dev/null) && echo " ${HOOKS[*]} "')
-
-# Whether it will once an edited maitri_hooks.conf, still setting Plymouth's
-# busybox line, is replaced by the packaged one pacman left beside it.
-pending=""
-if [[ -e /etc/mkinitcpio.conf.d/maitri_hooks.conf.pacnew && $hooks == *" udev "* && $hooks == *" plymouth "* && $hooks != *" systemd "* ]]; then
-  pending=$(bash -c '
+read_hooks() {
+  bash -c '
     files=(/etc/mkinitcpio.conf)
     for file in /etc/mkinitcpio.conf.d/*.conf; do
-      if [[ $file == */maitri_hooks.conf ]]; then
+      if [[ $1 == pending && $file == */maitri_hooks.conf ]]; then
         file+=.pacnew
       fi
       files+=("$file")
     done
     source <(cat -- "${files[@]}" 2>/dev/null) && echo " ${HOOKS[*]} "
-  ')
+  ' bash "$1"
+}
+
+hooks=$(read_hooks active)
+pending=""
+if [[ -f /etc/mkinitcpio.conf.d/maitri_hooks.conf.pacnew ]]; then
+  pending=$(read_hooks pending)
+fi
+
+# Local overrides (including a later merge of the .pacnew) can still select
+# Plymouth. Convert the effective busybox hooks after those files load, keeping
+# the owner's other hooks and settings. Apple-owned and systemd initramfs
+# layouts need their own platform transition.
+if ! maitri-hw-aarch64-apple &&
+  { [[ $hooks == *" udev "* && $hooks == *" plymouth "* && $hooks != *" systemd "* && $hooks != *" asahi "* ]] ||
+    [[ $pending == *" udev "* && $pending == *" plymouth "* && $pending != *" systemd "* && $pending != *" asahi "* ]]; }; then
+  sudo install -Dm644 /dev/stdin /etc/mkinitcpio.conf.d/zzzz-maitri-splash.conf <<'EOF'
+# Convert a legacy Plymouth hook in the effective busybox configuration.
+if [[ " ${HOOKS[*]} " == *" udev "* && " ${HOOKS[*]} " != *" systemd "* && " ${HOOKS[*]} " != *" asahi "* ]]; then
+  _maitri_splash_hooks=()
+  _maitri_has_splash=0
+  [[ " ${HOOKS[*]} " != *" maitri-splash "* ]] || _maitri_has_splash=1
+  for _maitri_hook in "${HOOKS[@]}"; do
+    if [[ $_maitri_hook == "plymouth" ]]; then
+      if (( ! _maitri_has_splash )); then
+        _maitri_splash_hooks+=(maitri-splash)
+        _maitri_has_splash=1
+      fi
+    else
+      _maitri_splash_hooks+=("$_maitri_hook")
+    fi
+  done
+  HOOKS=("${_maitri_splash_hooks[@]}")
+  unset _maitri_splash_hooks _maitri_has_splash _maitri_hook
+fi
+EOF
+  hooks=$(read_hooks active)
+  if [[ -n $pending ]]; then
+    pending=$(read_hooks pending)
+  fi
 fi
 
 # Plymouth typed a KEYMAP-only layout through the console, and the splash types
 # with vconsole.conf's XKB lines: give such a keymap the lines setup writes,
-# before the image is built with them. Not where Plymouth keeps the prompt (a
-# systemd initramfs, as on Apple Silicon), which would type with them too. The
-# desktop, its lock screen and the login screen then type the keymap's layout,
+# before the image is built with them. The desktop, its lock screen and the
+# login screen then type the keymap's layout,
 # where they typed US before.
 source "$MAITRI_PATH/install/provisioning/setup-form.sh"
 vconsole_keymap=$(unset KEYMAP XKBLAYOUT; . /etc/vconsole.conf 2>/dev/null || true; [[ -n ${XKBLAYOUT:-} ]] || printf %s "${KEYMAP:-}")
@@ -82,9 +115,41 @@ if [[ $hooks == *" maitri-splash "* && $zenbook == *" plymouth.enable=0 "* ]]; t
   sudo maitri-boot-cmdline set zenbook-a16 "${zenbook% }"
 fi
 
-if ! sudo maitri-update-boot-splash; then
-  echo "A boot image was not rebuilt. Fix the error above, then run maitri-migrate again before rebooting." >&2
-  exit 1
+if [[ $hooks == *" maitri-splash "* ]]; then
+  sudo maitri-update-boot-splash
+elif [[ $hooks != *" plymouth "* ]]; then
+  # Rebuild console or systemd initramfs images after the packaged baseline
+  # drops Plymouth, too.
+  if maitri-cmd-present limine-mkinitcpio; then
+    sudo maitri-boot-rebuild
+  else
+    sudo mkinitcpio -P
+  fi
+fi
+
+# Retire Plymouth only after rebuilding and only if neither the active hooks
+# nor the pending config still needs it. Use a non-recursive package removal
+# so an owner or another distro package can keep the rest of its dependencies.
+if [[ $hooks == *" plymouth "* || $pending == *" plymouth "* ]]; then
+  echo "Keeping Plymouth for a platform or custom initramfs that still uses it"
+elif ! maitri-pkg-present plymouth || pacman -R --print -- plymouth >/dev/null 2>&1; then
+  if maitri-pkg-present plymouth; then
+    sudo pacman -R --noconfirm -- plymouth
+  fi
+
+  legacy_theme=/usr/share/plymouth/themes/maitri
+  legacy_config=/etc/plymouth/plymouthd.conf
+  backup=/var/lib/maitri/retired-plymouth
+  if [[ -d $legacy_theme && -z $(pacman -Qqo -- "$legacy_theme" "$legacy_theme"/* "$legacy_theme"/logos/* 2>/dev/null) ]]; then
+    sudo install -d -m 0755 "$backup"
+    sudo mv -n -- "$legacy_theme" "$backup/maitri"
+  fi
+  if [[ -f $legacy_config && $(<"$legacy_config") == $'[Daemon]\nTheme=maitri' ]] &&
+    ! pacman -Qo -- "$legacy_config" >/dev/null 2>&1; then
+    sudo install -d -m 0755 "$backup"
+    sudo mv -n -- "$legacy_config" "$backup/plymouthd.conf"
+  fi
 fi
 
 sudo install -Dm644 /dev/null "$rebuild_marker"
+maitri-state set reboot-required

@@ -1,13 +1,9 @@
 echo "Install OpenRazer on Razer laptops so the keyboard lighting follows the theme"
 
-maitri-hw-razer && maitri-pkg-present linux-maitri || exit 0
+maitri-hw-razer || exit 0
 
-# The modules only install next to the kernel they were built with.
-installed=$(pacman -Q linux-maitri | cut -d' ' -f2)
-offered=$(pacman -Si linux-maitri-openrazer 2>/dev/null | grep -o 'linux-maitri=[^ ]*' || true)
-
-if [[ $offered != "linux-maitri=$installed" ]] || ! pacman -Si openrazer-driver &>/dev/null; then
-  echo "Waiting for linux-maitri-openrazer $installed to reach this machine's packages"
+if maitri-pkg-missing openrazer-driver-dkms && ! pacman -Si -- openrazer-driver-dkms >/dev/null 2>&1; then
+  echo "Waiting for openrazer-driver-dkms to reach this machine's package repositories"
   exit 75
 fi
 
