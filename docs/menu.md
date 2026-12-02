@@ -1,22 +1,10 @@
 # The maitri menu
 
-The menu is the `maitri.menu` plugin of the Quickshell desktop, with its
-content defined as data in `default/maitri/maitri-menu.jsonc` (read at
-runtime from `$MAITRI_PATH`) and overlaid by the user's
-`~/.config/maitri/extensions/maitri-menu.jsonc`. The shell parses both files
-at startup and watches them for changes, so the keybind → IPC → visible path
-never shells out to parse anything, and edits to either file take effect
-without restarting the shell. Rendering and behavior live in
-`shell/plugins/menu/Menu.qml`; the pure logic lives in
-`shell/plugins/menu/MenuModel.js`, which is plain JavaScript that Node can
-also load — the shell tests in `test/shell.d/menu-test.sh` and
-`menu-guards-test.sh` exercise it directly.
+The maitri Vicinae extension renders the menu from `$MAITRI_PATH/default/maitri/maitri-menu.jsonc`, overlaid by `~/.config/maitri/extensions/maitri-menu.jsonc`. The extension reads both files when launched and uses the shared JavaScript helpers in `shell/plugins/menu/MenuModel.js`. The Quickshell menu plugin uses the same model and is disabled in maitri's default configuration.
 
 JSONC here means JSON plus comments and trailing commas, stripped by the
 parser rather than a real JSONC grammar: only whole-line `//` comments are
-removed, so an inline trailing comment breaks the parse. A file that fails to
-parse contributes no entries — a broken user extension silently drops every
-user entry while the shipped menu keeps working.
+removed, so an inline trailing comment breaks the parse. A file that fails to parse contributes no entries. Vicinae surfaces the error and continues with the entries from the other file.
 
 ## Entry schema
 
@@ -49,7 +37,9 @@ alternate names users already type (`power-menu`, `settings`), kept for
 compatibility — see `AGENTS.md`. Search does not need them: labels, the last
 id segment, and descriptions are all searchable.
 
-## Alt variants
+## Alt variants in Quickshell
+
+Vicinae shows Reboot and Reboot to BIOS as separate actions when their guards allow them. The `alt` field applies to the Quickshell renderer.
 
 An action row can name another entry with `alt:` to stand in for it while Alt is held: System > Reboot carries `"alt":"system.firmware"`, so holding Alt turns it into Reboot to BIOS, and Enter or an Alt-click runs that instead. The stand-in is an ordinary entry with its own label, icon, guards, and translation, so it stays searchable and routable (`maitri menu summon system.firmware`); it is only left out of its submenu's list, where it would duplicate the row it replaces. When its `when:` fails or its `disabled:` succeeds, the row stays as it is, and an `alt:` that names a submenu or a missing id is ignored rather than hiding anything. `altVariant` and `altVariantIds` in `MenuModel.js` hold the logic; `Menu.qml` tracks Alt from the key events it already receives, so an Alt held down before the menu opened only counts once another key or a click reports it.
 
@@ -143,20 +133,18 @@ and the app merge return fresh item maps for the caller to assign in one go —
 writing into a map held by a QML `var` property occasionally loses the write,
 which used to duplicate launcher rows. Never mutate `root.items` in place.
 
-Adding a provider means adding an entry to the `providers` map in `Menu.qml`
-(script, icon, `actionFor`, optionally `volatile`) and pointing a submenu at
-it with `provider:`.
+Vicinae uses its built-in search for `apps` and implements `fonts` and `power-profiles` in the extension. To make another dynamic list available in Vicinae, add an extension provider or use an action that calls `maitri-menu-select`.
 
 ## Driving the menu from the CLI
 
-`bin/maitri-menu` is a thin wrapper over the standard plugin IPC surface:
+`bin/maitri-menu` opens the Vicinae extension and passes the route in the launch link.
 
 ```bash
 maitri menu                    # toggle the root menu
 maitri menu toggle system      # open at a route, or close if already open
 maitri menu summon appearance.theme # always open (no close-if-visible)
 maitri menu close
-maitri menu refresh            # re-parse the JSONC files
+maitri menu refresh            # compatibility no-op
 maitri menu ping
 ```
 
@@ -172,20 +160,8 @@ link is followed to its target. The default Hyprland bindings in
 
 ## Select and input modes
 
-The same plugin doubles as the system's dmenu. `maitri-menu-select` and
-`maitri-menu-input` summon it with a `mode: select` or `mode: input`
-payload, then block on a tempfile handshake: the shell writes the selection
-to `selectionFile` and touches `doneFile`, and cancellation (empty
-selection) exits 1. A select option is `label`, `glyph\tlabel`, or
-`glyph\tlabel\tsubtext` — the glyph shows but never returns, the subtext
-renders under the label, filters with it, and comes back as
-`label\tsubtext` so callers with same-named rows get a stable key. This is
-how the pickers behind menu actions (`maitri-menu-plugin`,
-`maitri-menu-timezone`, ...) present lists without owning any UI.
+`maitri-menu-select` displays single-choice lists through `vicinae dmenu`. An option is `label`, `glyph\tlabel`, or `glyph\tlabel\tsubtext`. A selection returns the label and, when supplied, a tab followed by its subtext. The glyph stays in the display. Pass `-- --width <pixels> --maxheight <pixels>` after the options to size the picker.
 
+`maitri-menu-input` opens a free-text form in the extension. The form writes the response to `selectionFile` and signals completion through `doneFile`. Both pickers exit 1 on cancellation.
 
-Pass `-- --multiple` to `maitri-menu-select` for a multi-select request. Repeat `--selected <value>` to preselect returned values (labels plus any subtext, without icons). Clicking or pressing Enter toggles an option without closing the menu; Apply returns a JSON array in option order, including `[]` when all choices are deselected. Cancellation still exits 1. Selections survive filtering.
-
-With `--on-change <JSON command array>`, each toggle runs that command with the proposed selection JSON appended as its final argument, and no Apply row is shown. The checkbox changes only after the command succeeds; a failed command retains the previous selection. Changes persist when the menu closes. The typing selectors use this mode.
-
-For immediate multi-select requests, `--change-key <key>` identifies the setting being changed across picker openings. The menu keeps queued selections for that key when reopened, so a new toggle cannot discard a change still being saved. Without a key, the command array identifies the setting.
+The `--multiple`, `--on-change`, and `--change-key` flags belong to Quickshell’s picker. The Vicinae wrapper supports single selection.
