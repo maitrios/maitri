@@ -564,7 +564,7 @@ for _ in {1..80}; do
   if jq -e --argjson layout "$default_layout" '
     . as $rows |
     all([$layout[]] | add | .[]; (.id // .) as $id | any($rows[]; .id == $id)) and
-    all("maitri.menu", "maitri.workspaces", "maitri.clock"; . as $id | any($rows[]; .id == $id and .visible == true))
+    all("maitri.launcher", "maitri.workspaces", "maitri.clock"; . as $id | any($rows[]; .id == $id and .visible == true))
   ' <<<"$geometry" >/dev/null 2>&1; then
     break
   fi
@@ -594,11 +594,6 @@ jq -e --argjson layout "$default_layout" '
 }
 pass "default bar layout renders each widget in its configured section"
 
-<<<<<<< HEAD
-for panel_id in maitri.audio maitri.bluetooth maitri.display maitri.network maitri.power; do
-  scratch_ipc "$panel_id" open >/dev/null || fail_with_log "direct panel IPC opens $panel_id"
-  scratch_ipc "$panel_id" close >/dev/null || fail_with_log "direct panel IPC closes $panel_id"
-=======
 # The clear bar's text color check is handed the stretches that hold widgets.
 # An empty list would quietly leave it judging the strip as a whole, so the
 # default bar has to report its left, center and right groups, each a real
@@ -628,7 +623,7 @@ pass "default bar reports the stretches that hold its widgets"
 # these calls get 10s. Right after the reload above, widgets also finish their
 # asynchronous component load in parallel, so retry open while a target is
 # still registering; close must succeed on the first call.
-for panel_id in maitri.audio maitri.bluetooth maitri.monitor maitri.network maitri.power; do
+for panel_id in maitri.audio maitri.bluetooth maitri.display maitri.network maitri.power; do
   opened=0
   err=""
   for _ in {1..50}; do
@@ -643,7 +638,6 @@ for panel_id in maitri.audio maitri.bluetooth maitri.monitor maitri.network mait
   (( opened )) || fail_with_log "direct panel IPC opens $panel_id: ${err:-no answer}"
   err=$(MAITRI_SHELL_IPC_TIMEOUT=10s scratch_ipc "$panel_id" close 2>&1 >/dev/null) ||
     fail_with_log "direct panel IPC closes $panel_id: ${err:-no answer}"
->>>>>>> upstream
 done
 pass "direct panel IPC opens and closes default panels"
 

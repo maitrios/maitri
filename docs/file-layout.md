@@ -15,7 +15,7 @@ separate `maitri-pkgs` repository, under `pkgbuilds/`):
   the maitri package installs (specifically before `useradd -m` and the
   limine bootloader install): all `/etc/skel/**`, `/etc/` drop-ins,
   package-owned system files under `/usr/share` and `/usr/lib`, fonts,
-  plymouth theme, boot splash hook, branding, plus the limine/snapper configs
+  greetd greeter, boot splash hook, branding, plus the limine/snapper configs
   (mkinitcpio hooks, limine-entry-tool drop-ins, snapper template, the
   `default/limine/` and `default/snapper/` trees, and the boot/snapshot
   story end-to-end). Also ships the two debug binaries
@@ -90,18 +90,15 @@ bin/maitri-security-functions ──►  maitri-settings    /usr/bin/  (the pass
 
 default/libalpm/hooks/*.hook
                                 ──►  maitri             /usr/share/libalpm/hooks/*.hook
-<<<<<<< HEAD
 default/libalpm/hooks/05-maitri-passwordless-revoke.hook
                                 ──►  maitri-settings    /usr/share/libalpm/hooks/  (with the grant command)
 etc/tmpfiles.d/maitri-nopasswd-sudo.conf
                                 ──►  maitri-settings    /etc/tmpfiles.d/
-=======
 default/polkit/*.policy        ──►  maitri             /usr/share/polkit-1/actions/*.policy
->>>>>>> upstream
 
 install/**                     ──►  maitri             /usr/share/maitri/install/
 migrations/**                  ──►  maitri             /usr/share/maitri/migrations/
-themes/**                      ──►  maitri             /usr/share/maitri/themes/   (stills, intros and loops ship from maitri-themes-backgrounds, -intros and -loops)
+themes/**                      ──►  maitri             /usr/share/maitri/themes/   (maitri themes and bundled wallpapers)
 icons/**                       ──►  maitri             /usr/share/maitri/icons/    (icon sets, see theming.md "App icons")
 shell/**                       ──►  maitri             /usr/share/maitri/shell/
 version                        ──►  maitri             /usr/share/maitri/version
@@ -122,18 +119,14 @@ default/applications/*.desktop
 applications/icons/*           ──►  maitri-settings    /usr/share/icons/hicolor/{48,256,scalable}/apps/
 
 etc/**                         ──►  maitri-settings    /etc/**           (drop-ins we own outright)
-<<<<<<< HEAD
-  ├─ mkinitcpio.conf.d/{00-maitri-hooks,maitri_hooks,zz-maitri-nvidia-kms,thunderbolt_module}.conf
-=======
-  ├─ mkinitcpio.conf.d/{00-maitri-hooks,maitri_compression,maitri_hooks,maitri_mount_events,thunderbolt_module}.conf
+  ├─ mkinitcpio.conf.d/{00-maitri-hooks,maitri_compression,maitri_hooks,maitri_mount_events,zz-maitri-nvidia-kms,thunderbolt_module}.conf
   ├─ initcpio/{install,hooks}/maitri-splash             (the boot splash; mkinitcpio reads /etc/initcpio)
->>>>>>> upstream
   ├─ limine-entry-tool.d/{maitri-defaults,maitri-uki}.conf
   ├─ mise/conf.d/{maitri,maitri-tools}.toml
   ├─ NetworkManager/, sudoers.d/, sysctl.d/, tmpfiles.d/,
   │  profile.d/maitri.sh, …                            (a summary — `ls etc/` for the full ~17-entry tree)
   └─ security/faillock.conf, nsswitch.conf,
-     cups/cups-browsed.conf, plymouth/plymouthd.conf    /usr/share/maitri/etc-overrides/
+     cups/cups-browsed.conf    /usr/share/maitri/etc-overrides/
                                                           → /etc/* (post_install cp -f, see below)
 
 default/limine/limine.conf     ──►  maitri-settings    /usr/share/maitri/default/limine/limine.conf
@@ -179,8 +172,7 @@ default/**                     ──►  maitri-settings    /usr/share/maitri/d
   ├─ splash/                                            /usr/share/maitri/default/splash/
   │                                                       (boot splash, built into the initramfs by
   │                                                        etc/initcpio/; and the greetd login screen)
-  ├─ wayland-sessions/maitri.desktop                   /usr/local/share/wayland-sessions/
-  └─ plymouth/                                          /usr/share/plymouth/themes/maitri/
+  └─ wayland-sessions/maitri.desktop                   /usr/local/share/wayland-sessions/
 
 logo.{txt,svg}, icon.{txt,png}  ──► maitri-settings    /usr/share/maitri/  (resync source)
                                                         /usr/share/pixmaps/maitri.png
@@ -222,7 +214,7 @@ No environment variable moves the file: these commands also run under `sudo` and
 
 `maitri-hw-fingerprint` finds USB readers by their product string or vendor. A reader the kernel drives some other way (a Mac's Touch ID sensor, behind its Secure Enclave) is named by the platform package in `/usr/share/maitri-platform/fingerprint-readers`; maitri ships none. Each line is an absolute path, a shell glob, then the value that file reads once the reader is usable; the reader is present when any file the glob matches reads that value. The value must be the file's whole content, not part of it (Touch ID reads `not-ready` before it reads `ready`). Three details decide a match: the file's trailing newlines are dropped before comparing (sysfs ends every value with one), fields are split on whitespace (so neither the glob nor the value can contain a space), and the file is read as the user running the check, the session user, so it must be readable by that user and not only by root. Blank lines, whole-line `#` comments, relative paths and lines with a missing or extra word are ignored. A platform file never hides a USB reader: when no platform-named file matches, the USB scan still runs. On Apple Silicon, maitri-mac names `/run/maitri-mac/touchid` twice, with `ready` and with `available`. Its own units write that file (`0644`): `available` at boot on a Mac that can set up Touch ID but whose owner hasn't turned it on, since nothing loads the Secure Enclave driver before the owner agrees, and `ready` once the driver's attributes say Touch ID can enrol and match; anything else is a reason, which no line names. A reader that is only `available` is turned on by setup's `enable-fingerprint` hook ([lifecycle-dispatch.md](lifecycle-dispatch.md)), which asks the owner first. The file follows the kernel's names for the Secure Enclave driver (`apple_sep`) and its `diag` attributes, read by maitri-mac, so a kernel rename is that package's to follow.
 
-The rest of the fingerprint path is the same for every reader: the setup's first-run invitation follows `maitri-hw-fingerprint`, so it reaches a machine once its platform's reader is usable or can be turned on, and `maitri-setup-security-fingerprint` installs `libfprint-git`, runs the platform's `enable-fingerprint` hook (a no-op where there is none) and enrolls. On the desktop that command summons the fingerprint panel, which does the same through `maitri-setup-security-fingerprint-enroll` and leaves the hook, which asks on a terminal, to `maitri-setup-security-fingerprint --terminal`. Removal (`maitri-remove-security-fingerprint`) authenticates `sudo` in view, then deletes the user's prints through `fprintd-delete` while fprintd still runs, since a match-on-chip reader (a Mac's Touch ID among them) keeps them in the device too; a delete that fails, or finds no reader, is reported and doesn't stop the removal. It runs `disable-fingerprint` before the packages go. Setup can only enroll a platform's reader once that package carries its driver; for a Mac's Touch ID that is the aarch64 build from omacom/omarchy-pkgs#806. `test/shell.d/hw-fingerprint-test.sh` runs a copy rewritten to read a fixture in place of the file.
+The rest of the fingerprint path is the same for every reader: the setup's first-run invitation follows `maitri-hw-fingerprint`, so it reaches a machine once its platform's reader is usable or can be turned on, and `maitri-setup-security-fingerprint` installs `libfprint-git`, runs the platform's `enable-fingerprint` hook (a no-op where there is none) and enrolls. On the desktop that command summons the fingerprint panel, which does the same through `maitri-setup-security-fingerprint-enroll` and leaves the hook, which asks on a terminal, to `maitri-setup-security-fingerprint --terminal`. Removal (`maitri-remove-security-fingerprint`) authenticates `sudo` in view, then deletes the user's prints through `fprintd-delete` while fprintd still runs, since a match-on-chip reader (a Mac's Touch ID among them) keeps them in the device too; a delete that fails, or finds no reader, is reported and doesn't stop the removal. It runs `disable-fingerprint` before the packages go. Setup can only enroll a platform's reader once that package carries its driver; for a Mac's Touch ID that is the aarch64 build carrying Touch ID support. `test/shell.d/hw-fingerprint-test.sh` runs a copy rewritten to read a fixture in place of the file.
 
 #### Audio hints (`audio.json`)
 
@@ -242,7 +234,7 @@ A virtual source (an `Audio/Source/Virtual`, such as EasyEffects' or a platform'
 ### Why `etc-overrides/` exists
 
 Some files under `/etc/` (`.bashrc` in `/etc/skel`, `nsswitch.conf`,
-`security/faillock.conf`, `cups/cups-browsed.conf`, `plymouth/plymouthd.conf`)
+`security/faillock.conf`, `cups/cups-browsed.conf`)
 are owned by upstream Arch packages, so we can't install over them via pacman
 without a file conflict. Instead their sources (under `etc/` in the repo;
 `.bashrc` from `default/bashrc`) ship at
@@ -256,11 +248,7 @@ upgrade. This is documented in the PKGBUILD.
 
 `default/systemd/system/plocate-updatedb.service.d/10-maitri.conf` ships through `maitri-settings` to `/usr/lib/systemd/system/plocate-updatedb.service.d/10-maitri.conf`. It replaces the existing service's `ExecStart` with `updatedb --prune-bind-mounts=no --add-prunepaths="/.snapshots /var/lib/docker" --add-prunenames="node_modules .venv target .next .turbo .cache"`, keeping Btrfs subvolume mounts searchable while excluding Snapper snapshots, Docker layers and dev-tree directories that make a full index slow and memory hungry, and runs it at `Nice=19` with idle I/O. The upstream service retains its timer, resource limits, and sandbox; maitri's existing AC-power condition still applies.
 
-<<<<<<< HEAD
 `/etc/updatedb.conf` remains owned by plocate and is never rewritten by maitri. The command-line options override bind-mount pruning and add to the administrator's existing path exclusions. The installer passes the same options directly because installation may run without systemd. AUR installs do not reindex; the scheduled service covers them.
-=======
-`/etc/updatedb.conf` remains owned by plocate and is never rewritten by maitri. The command-line options override bind-mount pruning and add to the administrator's existing path exclusions. AUR package refreshes pass the same options directly because an explicitly requested refresh should work on battery. A fresh install builds no database: the timer is `Persistent`, so the first run comes soon after first boot, once on AC power.
->>>>>>> upstream
 
 Arch's systemd package hook reloads units when the vendor drop-in is installed or upgraded. The settings package containing the drop-in must ship alongside the runtime package that removes the old configuration helper and migration. Pacman removes those retired files; no new state migration is needed. A running indexer finishes with its original options, and subsequent service starts use the drop-in. For an immediate local test after installing the packages, restart `plocate-updatedb.service` while connected to AC power.
 
@@ -314,13 +302,7 @@ It only does the things `/etc/skel` can't:
   and `~/.config/gtk-3.0/bookmarks` (needs `$HOME` expansion).
 - Hyprland's package-owned default input reads `XKBLAYOUT` / `XKBVARIANT`
   from `/etc/vconsole.conf`; no per-user Hyprland config rewrite is needed.
-<<<<<<< HEAD
 - `xdg-settings set default-web-browser helium.desktop` (XDG-aware paths).
-=======
-- `xdg-settings set default-web-browser chromium.desktop` (XDG-aware paths).
-  Mail links go to HEY because its launcher declares the `mailto` handler, so
-  a region without HEY has none.
->>>>>>> upstream
 - `maitri-refresh-applications` (composes generated `.desktop` launchers).
 - Sources `install/user/all.sh` — theme, chromium, git, xcompose, mise,
   keyring, per-user hardware quirks (asus mic/mixer, framework f13 audio, …).
@@ -373,18 +355,7 @@ first runs `maitri-provision-user || true` so finalize catches up if it
 never ran, then handles the steps that need a running graphical session
 and/or a working user systemd instance:
 
-<<<<<<< HEAD
-- `install/user/first-run/enable-user-units.sh` — daemon-reload, then
-  `systemctl --user enable --now` the shipped user units (`bt-agent`,
-  `hyprmoncfgd`, `maitri-sleep-lock`, `maitri-migrate-notify.service`,
-  `maitri-fcitx5.service`, `maitri-crash-watch.service`) so they run in the
-  first session too.
-  Done here, not at finalize, because
-  the user manager isn't reachable from the ISO chroot; `ConditionPath*`
-  in the unit files keeps services inert when they don't apply.
-=======
-- `install/user/first-run/enable-user-units.sh` — enables the shipped user units (`bt-agent`, `owed`, `maitri-sleep-lock`, `maitri-recover-internal-monitor`, `maitri-migrate-notify.service`, `maitri-boot-notify.service`, `maitri-fcitx5.service`, `maitri-crash-watch.service`, `maitri-clock-resync.timer`) with `--no-reload`, runs a single `systemctl --user daemon-reload`, and starts each enabled unit so they run in the first session too. Done here, not at finalize, because the user manager isn't reachable from the ISO chroot; `ConditionPath*` in the unit files keeps services inert when they don't apply.
->>>>>>> upstream
+- `install/user/first-run/enable-user-units.sh` — enables the shipped user units (`bt-agent`, `owed`, `maitri-sleep-lock`, `hyprmoncfgd`, `maitri-migrate-notify.service`, `maitri-fcitx5.service`, `maitri-crash-watch.service`, `maitri-clock-resync.timer`) with `--no-reload`, runs a single `systemctl --user daemon-reload`, and starts each enabled unit so they run in the first session too. Done here, not at finalize, because the user manager isn't reachable from the ISO chroot; `ConditionPath*` in the unit files keeps services inert when they don't apply.
 - `maitri-lifecycle-dispatch setup-user` — the platform's own user setup,
   now with the session up (a no-op where the platform registers none; see
   [lifecycle-dispatch.md](lifecycle-dispatch.md)).

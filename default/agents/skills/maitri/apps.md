@@ -7,21 +7,21 @@ Read this before changing which app opens something, adding a web app or TUI lau
 | Role | Default | Change it with |
 |------|---------|----------------|
 | Terminal | foot | `maitri default terminal <alacritty\|foot\|ghostty\|kitty>` |
-| Browser | Google Chrome | `maitri default browser <chromium\|chrome\|brave\|brave-origin\|edge\|firefox\|zen\|ladybird>` |
-| Editor (GUI and `$EDITOR`) | Plain | `maitri default editor <plain\|code\|cursor\|zed\|sublime_text\|helix\|vim\|emacs\|nvim>` |
+| Browser | Helium | `maitri default browser <helium\|chromium\|chrome\|brave\|brave-origin\|edge\|firefox\|zen\|ladybird>` |
+| Editor (GUI and `$EDITOR`) | VS Code | `maitri default editor <plain\|code\|cursor\|zed\|sublime_text\|helix\|vim\|emacs\|nvim>` |
 | Dictation | Superwhisper | `maitri default dictation <superwhisper\|voxtype\|hex>` |
 | Coding agent | chosen at first use | `maitri default agent <claude\|codex\|opencode\|pi\|...>` |
 | Files | Folio | `xdg-mime default <app>.desktop inode/directory`, and rebind Super+Shift+F, which always opens Folio |
 | Images, video, music | Omaview | `xdg-mime default <app>.desktop <mimetype>` |
 | PDF | Papers | `xdg-mime default <app>.desktop application/pdf` |
 | Markdown | Omawrite | `xdg-mime default <app>.desktop text/markdown` |
-| Email links | HEY web app | `xdg-mime default <app>.desktop x-scheme-handler/mailto` |
+| Email links | User’s mail handler | `xdg-mime default <app>.desktop x-scheme-handler/mailto` |
 
 Each `maitri default` command prints the current choice when run without an argument, and the same choices are in the menu under Setup > Defaults. `maitri install terminal <name>` installs a terminal and switches to it; `maitri install browser <name>` only installs, so change the browser with `maitri default browser <name>`, which installs a missing one first. The terminal is reached through `xdg-terminal-exec` (`$TERMINAL`), and every editor through `maitri-launch-editor` (`$EDITOR`), so bindings and scripts that use those follow the choice.
 
 `xdg-mime default` writes `~/.config/mimeapps.list`, which overrides maitri's defaults in `/usr/share/applications/mimeapps.list`. Leave `~/.config/hyprland-mimeapps.list` alone: it routes web links through `maitri-browser.desktop`, which opens them in whichever browser is the default.
 
-maitri also ships Omacalc, Omacut (video trimming), Hype (presentations), Monologue (webcam recording), Signed (PDF signing), Obsidian, LibreOffice, Pinta, LocalSend, Fantasi (image and media models), Flowtunes (endless music from the local music model), btop (Activity), and the HEY, ChatGPT and Grok web apps. `maitri menu keybindings --print` shows which of them have hotkeys.
+maitri also ships Omacalc, Omacut (video trimming), Hype (presentations), Monologue (webcam recording), Signed (PDF signing), Obsidian, LibreOffice, Pinta, LocalSend, Fantasi (image and media models), Flowtunes (endless music from the local music model), btop (Activity), and the web apps shipped for the selected region. `maitri menu keybindings --print` shows which of them have hotkeys.
 
 ## Web Apps and TUIs
 

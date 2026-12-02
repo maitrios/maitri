@@ -58,7 +58,7 @@ maitri refresh dock                 # back to the default settings and pinned ap
 
 ## Customizing Built-In Plugins and Widgets
 
-To customize a built-in bar widget, never edit `$MAITRI_PATH/shell/plugins/`.
+To customize a built-in bar widget, never edit `$MAITRI_PATH/shell/plugins/` or `/usr/share/maitri-plugins/`, which holds packaged plugins such as Mail.
 Clone it into the user plugin directory instead:
 
 ```bash

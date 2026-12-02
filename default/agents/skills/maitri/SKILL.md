@@ -1,18 +1,8 @@
 ---
 name: maitri
 description: >
-<<<<<<< HEAD
-  REQUIRED for end-user customization of Linux desktop, window manager, or system config.
-  Use when editing ANY file in ~/.config/, ~/.config/hypr/, ~/.config/maitri/,
-  ~/.config/alacritty/, ~/.config/foot/, ~/.config/kitty/, or ~/.config/ghostty/.
-  Triggers: Hyprland, window rules, window behavior, animations, keybindings, monitors, hyprmoncfg, gaps, borders,
-  blur, opacity, maitri-shell, bar, widgets, terminal config, themes, fonts, background,
-  night light, idle, lock screen, screenshots, screen recording, reminders, layer rules, workspace
-  settings, display config, appearance changes, and user-facing maitri commands. Excludes maitri
-  source development through `maitri dev link` workflows.
-=======
-  REQUIRED for end-user customization of an maitri desktop, and when editing ANY file in ~/.config/
-  (hypr, maitri, alacritty, foot, kitty, ghostty). Triggers: Hyprland, keybindings, monitors, window
+  REQUIRED for end-user customization of a maitri desktop, and when editing ANY file in ~/.config/
+  (hypr, maitri, alacritty, foot, kitty, ghostty). Triggers: Hyprland, keybindings, monitors (hyprmoncfg), window
   rules, gaps, borders, blur, opacity, animations, workspaces, the bar, dock and widgets, themes, fonts,
   backgrounds, terminal config, default apps (browser, terminal, editor), web apps, installing software,
   environment variables, keyboard layouts, language, power profiles, night light, idle, lock screen,
@@ -20,7 +10,6 @@ description: >
   development (`maitri dev link`). Making a new theme, shell plugin, app, or game follows
   maitri-make-theme, maitri-make-plugin, maitri-make-app, or maitri-make-game instead, and
   reporting a bug or contributing upstream follows maitri-contribute.
->>>>>>> upstream
 ---
 
 # maitri Skill
@@ -35,17 +24,11 @@ It is not for contributing to maitri source code.
 Deeper instructions for common areas live next to this file. Read the
 matching guide before starting:
 
-<<<<<<< HEAD
-- [`hyprland.md`](hyprland.md) - keybindings, monitors (hyprmoncfg), window rules, and other Hyprland config
-- [`plugins.md`](plugins.md) - the maitri shell: bar layout, widgets, plugins, idle behavior
-- [`theming.md`](theming.md) - themes, backgrounds, and fonts
-=======
-- [`hyprland.md`](hyprland.md) - keybindings, monitors, window look and feel, keyboard and touchpad, window rules
+- [`hyprland.md`](hyprland.md) - keybindings, monitors (hyprmoncfg), window look and feel, keyboard and touchpad, window rules
 - [`shell.md`](shell.md) - the maitri shell: bar layout, dock, built-in widgets, idle behavior
 - [`theming.md`](theming.md) - switching and tweaking themes, backgrounds, fonts, icons, and the boot screen
 - [`apps.md`](apps.md) - default apps, web app and TUI launchers, installing and removing software
 - [`system.md`](system.md) - environment variables, toggles, language, power, network, audio, security, updates
->>>>>>> upstream
 - [`hooks.md`](hooks.md) - automation hooks that run on system events
 - [`capture.md`](capture.md) - screenshots, screen recordings, OCR and QR capture, and file sharing
 
@@ -120,19 +103,12 @@ maitri is built on:
 |-----------|---------|-----------------|
 | **Arch Linux** | Base OS | `/etc/`, `~/.config/` |
 | **Hyprland** | Wayland compositor/WM | `~/.config/hypr/` |
-<<<<<<< HEAD
-| **maitri shell** | Status bar + notifications (Quickshell) | `~/.config/maitri/shell.json` |
-| **Launcher/menus** | Vicinae + the maitri extension | `~/.config/maitri/extensions/maitri-menu.jsonc`, `~/.config/vicinae/settings.json` |
-| **Alacritty/Foot/Kitty/Ghostty** | Terminals | `~/.config/<terminal>/` |
-| **maitri OSD** | On-screen display | Quickshell plugin |
-=======
 | **maitri shell** | Bar, dock, notifications, panels, OSD (Quickshell) | `~/.config/maitri/shell.json` |
-| **Launcher/menus** | Quickshell menu | `~/.config/maitri/extensions/maitri-menu.jsonc` |
+| **Launcher/menus** | Vicinae + the maitri extension | `~/.config/maitri/extensions/maitri-menu.jsonc`, `~/.config/vicinae/settings.json` |
 | **foot** (default), Alacritty, Kitty, Ghostty | Terminals | `~/.config/<terminal>/` |
 | **UWSM** | Session and its environment | `~/.config/uwsm/env.d/` |
 
-The default apps are foot, Google Chrome, Plain (editor), Folio (files), and Omaview (images, video, music); [`apps.md`](apps.md) has the full list and how to change each.
->>>>>>> upstream
+The default apps are foot, Helium, VS Code, Folio (files), and Omaview (images, video, music); [`apps.md`](apps.md) has the full list and how to change each.
 
 ## Command Discovery
 
@@ -211,16 +187,12 @@ The maitri shell (bar, notifications, plugins, idle) is configured in
 | btop | `~/.config/btop/btop.conf` |
 | fastfetch | `/etc/fastfetch/config.jsonc` default; `~/.config/fastfetch/config.jsonc` user override |
 | lazygit | `~/.config/lazygit/config.yml` |
-<<<<<<< HEAD
-| git | `~/.config/git/config` |
-=======
 | starship | `~/.config/starship.toml` |
 | git | `~/.config/git/config` (name and email: `maitri setup git`) |
 | tmux | `~/.config/tmux/tmux.conf` (`maitri restart tmux`) |
-| Shell aliases and exports | `~/.bashrc` |
+| Shell aliases and exports | `~/.config/fish/config.fish` |
 | Desktop environment variables | `~/.config/uwsm/env.d/` (see [`system.md`](system.md)) |
 | Which app opens a file type | `~/.config/mimeapps.list` (see [`apps.md`](apps.md)) |
->>>>>>> upstream
 
 ## Safe Customization Patterns
 
@@ -334,12 +306,7 @@ This skill intentionally does not cover maitri source development. Do not use th
 
 - "Change my theme to ember" -> `maitri theme set ember`
 - "Add a keybinding for Super+E to open file manager" -> Check existing bindings first, then use `o.rebind` to replace one or `o.bind` to add one in `~/.config/hypr/bindings.lua`
-<<<<<<< HEAD
 - "Configure my external monitor" -> Arrange it in `hyprmoncfg` and save a profile (see `hyprland.md`)
-- "Make the window gaps smaller" -> Edit `~/.config/hypr/looknfeel.lua`
-- "Turn on night light" -> `maitri toggle nightlight` (for time-based schedules, edit `~/.config/hypr/hyprsunset.conf` profiles, then `maitri restart hyprsunset`)
-=======
-- "Configure my external monitor" -> `maitri hyprland monitor scaling|resolution|rotate --monitor <name> ...`; edit `~/.config/hypr/monitors.lua` only for the extras in hyprland.md (disabled outputs, 10-bit, VRR, unlisted modes)
 - "Make the window gaps smaller" -> Edit `~/.config/hypr/looknfeel.lua` (`maitri hyprland window gaps toggle` turns them off entirely)
 - "Make windows square" -> `maitri hyprland corners sharp`
 - "Turn on night light" -> `maitri toggle nightlight` (for a schedule, see `system.md`: hyprsunset must also be started from `autostart.lua`)
@@ -352,8 +319,6 @@ This skill intentionally does not cover maitri source development. Do not use th
 - "Keep my laptop awake" -> `maitri toggle idle stay-awake`
 - "Add a Danish keyboard layout" -> `kb_layout = "us,dk"` in `~/.config/hypr/input.lua` (or `maitri setup keyboard`)
 - "Set an environment variable for all apps" -> A file in `~/.config/uwsm/env.d/`, applied at next login
-- "Make text bigger everywhere" -> `maitri display text size <9-20>`
->>>>>>> upstream
 - "Set a reminder to pickup jack in 15 minutes" -> `maitri reminder 15 "Pickup Jack"`
 - "Show my reminders" -> `maitri reminder show`
 - "Clear all reminders" -> `maitri reminder clear`

@@ -4,10 +4,7 @@ Read this before tuning active/idle wattage or deep sleep (`s2idle` / `deep`) on
 
 ## Where Changes Live
 
-Tuning work splits cleanly across `omacom/omarchy-pkgs` and `omacom/omarchy`:
-
-- **`omacom/omarchy-pkgs`**: device-tree patches in `pkgbuilds/linux-maitri-dtbs/` (for `switch-lid`, idle states, PHY clocks), kernel patches in `pkgbuilds/linux-maitri-aarch64/` (when a driver or shared SoC `.dtsi` change belongs in the kernel, such as `2151`, `2176`, `2870`, `2871`), and board support packages in `pkgbuilds/<board>-support/` when a board needs a `systemd-sleep` hook and unit tests (`test.sh`). Every package PR must bump `pkgver`/`pkgrel`, keep `b2sums`/`sha256sums` aligned, and apply DTB patches with `patch --fuzz=0`.
-- **`omacom/omarchy`**: kernel cmdline knobs (`maitri-boot-cmdline set` + `maitri-boot-rebuild`), NetworkManager Wi-Fi power-save overrides, DMI-guarded udev rules (when no `-support` package exists), `/etc/systemd/sleep.conf.d/` drop-ins, and `migrations/`. Register every new hardware script in `install/hardware/all.sh`, and add it to `install/helpers/logging.sh` under `aarch64-qualcomm` if its vendor directory is not already globbed there (`hardware/qualcomm/*` and `hardware/anduril/*` are globbed; `hardware/asus/*`, `hardware/lenovo/*`, etc. list each script explicitly).
+Use the stock Arch kernel where available. Submit shared kernel and device-tree fixes to their upstream maintainers. A platform package can carry an accepted hardware-specific fix when the stock kernel still needs it. Keep boot-parameter, NetworkManager, udev and hardware setup changes in maitri, gated to the affected machines. Validate downstream setup against the kernel and device trees actually installed on the test laptop.
 
 ## Baseline Inventory and Measurement Rules
 
@@ -61,7 +58,7 @@ Target **99%+ residency** across `qcom_stats/{apss,cxsd,aosd,ddr}` (`Count: 1` f
 ### Choose the Right Sleep Mode
 
 - **X2 Glymur (Zenbook A16, Anduril BlueChip, Surface Laptop 8)**: only `[s2idle]` is exposed (`MemorySleepMode=s2idle`).
-  - `cluster_cl5` must stay attached to CPU clusters with `min-residency-us = <1000000000>` (`1000 s`), already fixed SoC-wide in `linux-maitri-dtbs` patch `0072`. That keeps runtime `Usage=0` to avoid omacom/omarchy#19916 hard freezes while letting `s2idle` enter `cluster_cl5` + `domain_ss3` cleanly instead of spinning on `PSCI_RET_DENIED`.
+  - `cluster_cl5` must stay attached to CPU clusters with `min-residency-us = <1000000000>` (`1000 s`), a prerequisite to verify in the installed device tree. That keeps runtime `Usage=0` to avoid omacom/omarchy#19916 hard freezes while letting `s2idle` enter `cluster_cl5` + `domain_ss3` cleanly instead of spinning on `PSCI_RET_DENIED`.
   - Per-board hooks and PCIe wakeup rules may also be required. Surface Laptop 8 (`microsoft-surface-laptop-8-support`) ships only `60-surface-laptop8-sleep.conf` and USB runtime-PM rules, whereas Zenbook A16 and Anduril BlueChip also need:
     - A board-guarded `systemd-sleep` hook (`<board>-sleep` in `maitri-pkgs`) that drops `bi_tcxo` blockers before sleep and restores exact prior state on resume: soft-block only currently unblocked Bluetooth `rfkill` adapters (track per-adapter IDs so pre-blocked adapters stay blocked), disable `a{2,4,6,8}00000.usb` `power/wakeup`, and if WSA SoundWire controllers hold `mclk`/`wsa2-mclk` active, switch their `power/control` to `auto` across sleep and restore afterward.
     - A udev rule disabling `power/wakeup` on both the PCIe4 Wi-Fi root port (`0004:00:00.0`) and endpoint (`0004:01:00.0`) so `dw_pcie_suspend_noirq()` power-cycles `WL_EN` via `pci_pwrctrl` across CX collapse (otherwise `skip_pwrctrl_off=true` leaves `ath12k` unable to start MHI on resume, `-110`).
@@ -76,7 +73,7 @@ Target **99%+ residency** across `qcom_stats/{apss,cxsd,aosd,ddr}` (`Count: 1` f
 ### Fix Spurious Open-Lid Wakes (`switch-lid`)
 
 - Check `/sys/firmware/devicetree/base/gpio-keys/switch-lid/wakeup-event-action`. Inherited `wakeup-event-action = <EV_ACT_DEASSERTED>` arms TLMM GPIO 92 for the rising edge only, causing lid hall-sensor glitches on CX collapse exit to wake open-lid suspend immediately.
-- Add a patch in `maitri-pkgs/pkgbuilds/linux-maitri-dtbs/` deleting `wakeup-event-action` from `gpio-keys/switch-lid` in the board's `.dts` (see `0075`, `0076`, `0077`). Keeping `wakeup-source;` preserves lid-open wake from closed-lid sleep while open-lid suspend stays asleep.
+- Submit a board device-tree fix deleting `wakeup-event-action` from `gpio-keys/switch-lid`. Keeping `wakeup-source;` preserves lid-open wake from closed-lid sleep while open-lid suspend stays asleep.
 
 ### Isolate Remaining Blockers
 
@@ -85,6 +82,6 @@ Target **99%+ residency** across `qcom_stats/{apss,cxsd,aosd,ddr}` (`Count: 1` f
 
 ## Safe Rollout, Gating, and Tests
 
-- **Gate both the setup leaf and the migration on DTB readiness.** Never switch a board to a sleep mode that depends on a new `linux-maitri-dtbs` patch until BOTH the package version (`vercmp`) AND the running live device tree under `/sys/firmware/devicetree/base/` confirm the fix is active (e.g., `[[ -d $dt_root/gpio-keys/switch-lid && ! -e $dt_root/gpio-keys/switch-lid/wakeup-event-action ]]`). In the migration, call `maitri-state set reboot-required` and `exit 75` until rebooted onto the new tree; in the `install/hardware/` leaf, fall back to the safe setting until both checks pass (so `maitri-apply-hardware` before reboot cannot bypass the migration gate).
+- **Gate both the setup leaf and the migration on DTB readiness.** Never switch a board to a sleep mode that depends on a new device-tree fix until BOTH the package version (`vercmp`) AND the running live device tree under `/sys/firmware/devicetree/base/` confirm the fix is active (e.g., `[[ -d $dt_root/gpio-keys/switch-lid && ! -e $dt_root/gpio-keys/switch-lid/wakeup-event-action ]]`). In the migration, call `maitri-state set reboot-required` and `exit 75` until rebooted onto the new tree; in the `install/hardware/` leaf, fall back to the safe setting until both checks pass (so `maitri-apply-hardware` before reboot cannot bypass the migration gate).
 - **Use quoted heredocs for privileged writes.** Every heredoc writing under `/etc` or `/usr` in `install/hardware/` must quote its delimiter (`<<'CONF'`, `<<'RULES'`). `test/shell.d/privileged-heredoc-test.sh` rejects unquoted heredocs in privileged install scripts.
 - **Verify before opening PRs.** Follow [`docs/testing.md`](../../docs/testing.md) (migrations get no suite test). Run `bash -n`, `test/shell.d/privileged-heredoc-test.sh`, `test/shell.d/hw-platform-test.sh`, `test/shell.d/platform-setup-test.sh`, and `test/shell.d/qualcomm-device-trees-test.sh` locally in `maitri`, and test `makepkg -f` plus package `test.sh` in `maitri-pkgs`. Always verify post-reboot defaults and a live multi-minute suspend/resume cycle on the target laptop before shipping.
