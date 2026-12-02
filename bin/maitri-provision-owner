@@ -884,6 +884,9 @@ create_user() {
   # for specific commands), and a duplicate grant is harmless.
   echo "%wheel ALL=(ALL:ALL) ALL" >/etc/sudoers.d/00-maitri-wheel
   chmod 440 /etc/sudoers.d/00-maitri-wheel
+
+  # Apply the browser policy using the target machine's memory at first boot.
+  source "$MAITRI_PATH/install/config/browser-policy.sh"
 }
 
 install_authorized_keys() {
@@ -1010,7 +1013,6 @@ finalize_user() {
 PROVISIONING_UNLOCK_FILES=(
   /etc/maitri/provisioning.key
   /etc/limine-entry-tool.d/99-maitri-provisioning-unlock.conf
-  /etc/cmdline.d/99-maitri-provisioning-unlock.conf
   /etc/mkinitcpio.conf.d/99-maitri-provisioning-key.conf
 )
 
@@ -1022,18 +1024,10 @@ limine_auto_unlock_present() {
   return 1
 }
 
-boot_backend() {
-  "$MAITRI_PATH/bin/maitri-boot-backend"
-}
-
-# Rebuilds the boot images, on whichever loader this machine boots.
+# Refresh this machine's Limine entries and rebuild its UKIs.
 rebuild_boot_images() {
-  if [[ $(boot_backend) == systemd-boot ]]; then
-    "$MAITRI_PATH/bin/maitri-boot-rebuild" >>"$LOG_FILE" 2>&1
-  else
-    reset_limine_config
-    limine-update >>"$LOG_FILE" 2>&1
-  fi
+  reset_limine_config
+  limine-update >>"$LOG_FILE" 2>&1
 }
 
 # Rebuild the UKI without the embedded keyfile. A failed rebuild restores the
@@ -1050,13 +1044,9 @@ limine_auto_unlock_drop() {
   if [[ -f $PROVISIONING_DIR/luks-key ]]; then
     log_step "the boot image rebuild failed during re-key; restoring auto-unlock for retry"
     install -Dm600 "$PROVISIONING_DIR/luks-key" /etc/maitri/provisioning.key
-    if [[ $(boot_backend) == systemd-boot ]]; then
-      mkdir -p /etc/cmdline.d
-      echo 'cryptkey=rootfs:/etc/maitri/provisioning.key' >/etc/cmdline.d/99-maitri-provisioning-unlock.conf
-    else
-      echo 'KERNEL_CMDLINE[default]+=" cryptkey=rootfs:/etc/maitri/provisioning.key"' \
-        >/etc/limine-entry-tool.d/99-maitri-provisioning-unlock.conf
-    fi
+    mkdir -p /etc/limine-entry-tool.d
+    echo 'KERNEL_CMDLINE[default]+=" cryptkey=rootfs:/etc/maitri/provisioning.key"' \
+      >/etc/limine-entry-tool.d/99-maitri-provisioning-unlock.conf
     echo 'FILES+=(/etc/maitri/provisioning.key)' >/etc/mkinitcpio.conf.d/99-maitri-provisioning-key.conf
   else
     log_step "the boot image rebuild failed during re-key; the staged key is gone, so no auto-unlock is restored"
@@ -1169,11 +1159,9 @@ esp_path() {
 # or the bare header reset_limine_config leaves when the rebuild after it
 # failed. Other machine-ids are not stale: a shared ESP holds other systems'
 # entries, and the factory reset already re-keyed this system's entry to the
-# identity it boots with. A machine on systemd-boot has no Limine entry: a
-# limine.conf on its ESP is another installation's.
+# identity it boots with.
 limine_entries_stale() {
   local esp machine_id
-  [[ $(boot_backend) != systemd-boot ]] || return 1
   esp=$(esp_path)
   machine_id=$(cat /etc/machine-id 2>/dev/null || true)
   [[ -f $esp/limine.conf && -n $machine_id ]] || return 1
