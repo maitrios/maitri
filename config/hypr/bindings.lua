@@ -25,4 +25,4 @@
 
 -- Logitech MX Keys examples:
 -- o.bind("SUPER + H", nil, "voxtype record toggle")
--- o.bind("SUPER + PERIOD", nil, { panel = "maitri.emojis" })
+-- o.bind("SUPER + PERIOD", nil, { panel = "maitri.display" })
