@@ -2,6 +2,8 @@
 
 A service-only plugin for the models that run on hardware you own. `Models.qml` follows what `maitri-models` writes to `~/.local/state/maitri/agent-local/` (this machine's models in `status.json`, the catalog's recipes in `list.json`, the models other machines share on the tailnet in `network.json`) and runs the setups the agents panel starts, so they carry on while it's closed. [`docs/local-models.md`](../../../docs/local-models.md) covers the contract with the engine.
 
+Enable the service once the `maitri-local-ai` package is installed. It provides the engine and model recipes used by `maitri-models`. Models run in Podman with crun. NVIDIA hosts also need `nvidia-container-toolkit`.
+
 It has no panel of its own. Coding models are managed from the agents panel, which draws a line for each one added and offers the rest under +; see the [agents README](../agents/README.md). Image, video and music models have no shell UI: Fantasi and Flowtunes manage them, as `maitri models` does.
 
 What it does beyond following the files:

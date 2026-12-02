@@ -122,7 +122,7 @@ assertEqual(dock.webAppEntryId('google-chrome', webAppEntries), '', 'dock leaves
 assertDeepEqual(dock.iconCandidates('maitri-agent', 'maitri-agent'), ['maitri-agent'], 'dock uses the claiming entry icon when it has one')
 assertDeepEqual(dock.iconCandidates('', 'org.maitri.terminal'), ['org.maitri.terminal', 'terminal', 'maitri'], 'dock tries the suffix then maitri icon for unclaimed org.maitri windows')
 assertDeepEqual(dock.iconCandidates('', 'org.maitri.maitri'), ['org.maitri.maitri', 'maitri'], 'dock does not repeat maitri when the suffix is maitri')
-assertDeepEqual(dock.iconCandidates('', 'maitri'), ['maitri', 'maitri'], 'dock falls back to the maitri icon for maitri windows')
+assertDeepEqual(dock.iconCandidates('', 'Maitri'), ['Maitri', 'maitri'], 'dock falls back to the maitri icon for mixed-case maitri windows')
 assertDeepEqual(dock.iconCandidates('', 'xeyes'), ['xeyes'], 'dock leaves other unclaimed windows with their app id')
 assertDeepEqual(dock.iconCandidates('', ''), [], 'dock yields no candidates for an empty key')
 
