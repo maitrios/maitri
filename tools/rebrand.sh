@@ -164,6 +164,10 @@ DELETE_LIST=(
   '.github/workflows/i18n-sync.yml'
   '.greptile'
   '.github/SECURITY.md'
+  '.github/workflows/ci-qemu-image.yml'
+  '.github/ci-qemu'
+  '.github/workflows/visual-evidence.yml'
+  '.github/pull_request_template.md'
   # maitri builds no ARM packages yet (maitrios/maitri#7); these templates point [maitri] at
   # Omarchy's aarch64 repositories.
   'default/pacman/aarch64'
