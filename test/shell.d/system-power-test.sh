@@ -8,7 +8,7 @@ trap 'rm -rf "$test_tmp"' EXIT
 mock_bin="$test_tmp/bin"
 call_log="$test_tmp/calls.log"
 mkdir -p "$mock_bin"
-export PATH="$mock_bin:$PATH" CALL_LOG="$call_log" MAITRI_PATH="$ROOT"
+export PATH="$mock_bin:$ROOT/bin:$PATH" CALL_LOG="$call_log" MAITRI_PATH="$ROOT"
 export HYPRLAND_INSTANCE_SIGNATURE="test-session"
 export EXPECTED_PATH="$PATH" EXPECTED_MAITRI_PATH="$MAITRI_PATH"
 
