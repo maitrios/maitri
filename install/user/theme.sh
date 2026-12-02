@@ -6,7 +6,8 @@ if [[ ! -s $HOME/.local/state/maitri/current/theme.name ]]; then
   # iso-chroot and provision-owner both run without a live session to notify.
   if [[ ${MAITRI_SETUP_CONTEXT:-runtime} != "runtime" ]]; then
     MAITRI_THEME_HEADLESS=1 maitri-theme-set "$default_theme"
-    rm -f ~/.config/{net.imput.helium,helium,google-chrome,chromium}/SingletonLock
+    rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/net.imput.helium/SingletonLock" \
+      ~/.config/{helium,google-chrome,chromium}/SingletonLock
   else
     maitri-theme-set "$default_theme"
   fi

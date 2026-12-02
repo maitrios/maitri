@@ -36,3 +36,13 @@ HOME="$test_tmp/home" PATH="$mock_bin:$ROOT/bin:$PATH" MAITRI_TEST_THEME_CALLS="
 [[ ! -s $calls ]] || fail "user theme setup preserves an existing theme"
 
 pass "user theme setup only seeds the default theme once"
+
+# The image finalizer can carry a singleton lock from a different user.
+rm "$test_tmp/home/.local/state/maitri/current/theme.name"
+helium_config="$test_tmp/xdg-config/net.imput.helium"
+mkdir -p "$helium_config"
+ln -s image-builder-123 "$helium_config/SingletonLock"
+HOME="$test_tmp/home" XDG_CONFIG_HOME="$test_tmp/xdg-config" PATH="$mock_bin:$ROOT/bin:$PATH" \
+  MAITRI_SETUP_CONTEXT=iso-chroot MAITRI_TEST_THEME_CALLS="$calls" bash "$ROOT/install/user/theme.sh"
+[[ ! -L $helium_config/SingletonLock ]] || fail "headless user theme setup clears Helium's XDG singleton lock"
+pass "headless user theme setup clears Helium's XDG singleton lock"
