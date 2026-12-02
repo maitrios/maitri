@@ -859,25 +859,14 @@ dispatch_binding() {
   esac
 }
 
-<<<<<<< HEAD
 # --records and --dispatch back the maitri Vicinae extension's keybindings
 # view, so the Lua-bind recovery above has exactly one implementation.
-if [[ $1 == "--print" || $1 == "-p" ]]; then
-  output_keybindings
-elif [[ $1 == "--records" ]]; then
-  output_binding_records
-elif [[ $1 == "--dispatch" ]]; then
-  dispatch_binding "${2-}" "${3-}"
-=======
 if [[ ${1:-} == "--print" || ${1:-} == "-p" ]]; then
   output_keybindings
 elif [[ ${1:-} == "--records" ]]; then
   output_binding_records
 elif [[ ${1:-} == "--dispatch" ]]; then
   dispatch_binding "${2:-}" "${3:-}"
-elif maitri-shell shell toggle maitri.menu '{"mode":"keybindings"}' >/dev/null 2>&1; then
-  :
->>>>>>> upstream
 else
   records=$(output_binding_records)
   selection=$(cut -f1 <<<"$records" |
