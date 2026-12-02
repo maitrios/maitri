@@ -374,7 +374,7 @@ reported_bind() {
 }
 
 stub_hyprctl <<BINDS
-$(reported_bind 64 "SPACE" "maitri menu" "HL.Dispatcher(global)" 371)
+$(reported_bind 72 "SPACE" "maitri menu" "HL.Dispatcher(exec_cmd)" 371)
 $(reported_bind 64 "W" "Close window" "HL.Dispatcher(close)" 101)
 $(reported_bind 64 "Q" "Close window" "HL.Dispatcher(close)" 102)
 $(reported_bind 64 "RETURN" "Terminal" "function: 0x55c70da57d20" 18)
@@ -386,8 +386,10 @@ BINDS
 rm -rf "$tmpdir/cache"
 rendered=$(keybindings)
 records=$(cat "$tmpdir"/cache/maitri/keybindings-*.records)
-grep -qP '→ maitri menu\tlua\thl\.dsp\.global\("maitri:menu\.root"\)$' <<<"$records" ||
+grep -qP '→ Close window\tlua\thl\.dsp\.window\.close\(\)$' <<<"$records" ||
   fail "picking an hl.dsp bind Hyprland names HL.Dispatcher runs it" "$records"
+grep -qP '→ maitri menu\texec\tmaitri-menu toggle root$' <<<"$records" ||
+  fail "picking the maitri menu bind opens Vicinae through the menu command" "$records"
 grep -qP '→ Terminal\texec\tmaitri-launch-terminal$' <<<"$records" ||
   fail "picking a Lua function Hyprland names by address runs its command" "$records"
 grep -qP '→ Zoom in\t\t$' <<<"$records" && grep -qP '→ Only Hyprland knows\t\t$' <<<"$records" ||
@@ -432,7 +434,7 @@ translated=$(printf '%s\n' \
   $'SUPER + RETURN                      → Terminal\texec\tmaitri-launch-terminal' \
   $'SUPER + 3                           → Switch to workspace 3\tworkspace\t3' \
   $'SUPER + X                           → My own thing\texec\tmy-thing' |
-  MAITRI_PATH=$translate_root MAITRI_LANGUAGE_FILE=$tmpdir/translate-language translate_binding_records)
+  PATH="$ROOT/bin:$PATH" MAITRI_PATH=$translate_root MAITRI_LANGUAGE_FILE=$tmpdir/translate-language translate_binding_records)
 expected=$(printf '%s\n' \
   $'SUPER + RETURN                      → Terminal (da)\texec\tmaitri-launch-terminal' \
   $'SUPER + 3                           → Skift til arbejdsområde 3\tworkspace\t3' \
