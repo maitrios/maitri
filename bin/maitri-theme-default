@@ -18,7 +18,9 @@ for hardware in "$MAITRI_PATH"/themes/*/hardware; do
 done
 
 if [[ -z $default_theme ]]; then
-  default_theme=$(<"$MAITRI_PATH/default/regions/$(maitri-region)/theme")
+  region_theme="$MAITRI_PATH/default/regions/$(maitri-region)/theme"
+  [[ -s $region_theme ]] || region_theme="$MAITRI_PATH/default/regions/global/theme"
+  default_theme=$(<"$region_theme")
 fi
 
 echo "$default_theme"

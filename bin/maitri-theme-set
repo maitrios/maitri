@@ -582,21 +582,14 @@ visible_theme_commands=(
 # backlight. Nothing on screen waits for these.
 other_theme_commands=(
   maitri-theme-set-gnome
-<<<<<<< HEAD
   maitri-theme-set-gtk
-=======
   maitri-theme-set-qt
->>>>>>> upstream
   maitri-theme-set-pi
   maitri-theme-set-claude
   maitri-theme-set-hermes
   maitri-theme-set-t3code
-<<<<<<< HEAD
-=======
   maitri-theme-set-herdr-app
-  maitri-theme-set-browser
   maitri-theme-set-splash
->>>>>>> upstream
   maitri-theme-set-vscode
   maitri-theme-set-obsidian
   maitri-theme-set-keyboard
@@ -605,7 +598,6 @@ other_theme_commands=(
   maitri-theme-set-sublime
   maitri-theme-set-zed maitri-theme-set-jetbrains maitri-theme-set-emacs
   maitri-theme-set-firefox maitri-theme-set-chromium
-  maitri-theme-set-icons
   # fzf only points fish's BAT_THEME at maitri once bat's cache has the theme.
   maitri-theme-set-lazygit "maitri-theme-set-bat; maitri-theme-set-fzf" maitri-theme-set-yazi
   maitri-theme-set-slack maitri-theme-set-chatgpt maitri-theme-set-insomnia maitri-theme-set-fish

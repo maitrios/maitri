@@ -93,21 +93,12 @@
     "syntaxOperator": "color5",
     "syntaxPunctuation": "punctuation",
     "thinkingOff": "borderMuted",
-<<<<<<< HEAD
     "thinkingMinimal": "thinkingMinimal",
     "thinkingLow": "thinkingLow",
     "thinkingMedium": "accent",
     "thinkingHigh": "thinkingHigh",
     "thinkingXhigh": "thinkingXhigh",
     "bashMode": "link"
-=======
-    "thinkingMinimal": "accent",
-    "thinkingLow": "accent",
-    "thinkingMedium": "accent",
-    "thinkingHigh": "accent",
-    "thinkingXhigh": "accent",
-    "bashMode": "color3"
->>>>>>> upstream
   },
   "export": {
     "pageBg": "{{ background }}",

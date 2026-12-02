@@ -7,23 +7,15 @@
     "chrome": "{{ background }}",
     "toolbar": "{{ background }}",
     "toolbarForeground": "{{ foreground }}",
-<<<<<<< HEAD
     "toolbarBorder": "{{ border }}",
     "toolbarControl": "{{ lighter_background }}",
     "toolbarControlForeground": "{{ foreground }}",
     "toolbarControlHover": "{{ mix lighter_background foreground 8% }}",
-=======
-    "toolbarBorder": "{{ mix background foreground 12% }}",
-    "toolbarControl": "{{ background }}",
-    "toolbarControlForeground": "{{ foreground }}",
-    "toolbarControlHover": "{{ mix background foreground 8% }}",
->>>>>>> upstream
 
     "surface": "{{ dark_background }}",
     "surfaceRaised": "{{ dark_background }}",
     "surfaceOverlay": "{{ dark_background }}",
     "text": "{{ foreground }}",
-<<<<<<< HEAD
     "textMuted": "{{ comment }}",
     "border": "{{ border }}",
     "input": "{{ border }}",
@@ -46,29 +38,6 @@
     "update": "{{ accent }}",
     "updateForeground": "{{ accent }}",
     "updateSurface": "{{ mix background accent 13% }}",
-=======
-    "border": "{{ mix background foreground 12% }}",
-    "input": "{{ mix background foreground 40% }}",
-    "focus": "{{ accent }}",
-
-    "surface": "{{ background }}",
-    "surfaceRaised": "{{ mix background foreground 4% }}",
-    "surfaceOverlay": "{{ background }}",
-    "secondary": "{{ mix background foreground 8% }}",
-    "secondaryForeground": "{{ foreground }}",
-
-    "messageSurface": "{{ mix background foreground 8% }}",
-    "messageForeground": "{{ foreground }}",
-    "messageActionHover": "{{ mix background foreground 18% }}",
-
-    "sidebar": "{{ background }}",
-    "sidebarForeground": "{{ foreground }}",
-    "sidebarBorder": "{{ mix background foreground 12% }}",
-    "sidebarControlSurface": "{{ mix background foreground 4% }}",
-    "sidebarRowHover": "{{ mix background foreground 8% }}",
-    "sidebarRowActive": "{{ mix background foreground 18% }}",
-    "sidebarRowSelected": "{{ mix background foreground 18% }}",
->>>>>>> upstream
 
     "accentSurface": "{{ mix background foreground 8% }}",
     "accentSurfaceForeground": "{{ foreground }}",

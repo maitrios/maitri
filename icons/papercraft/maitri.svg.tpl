@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   <title>maitri</title>
-  <desc>maitri's square maze mark in the theme's main color, with a hard shadow.</desc>
+  <desc>maitri's loop heart in the theme's main color, with a hard shadow.</desc>
   <defs>
     <linearGradient id="main" x1="0" y1="0" x2="1" y2="1">
       <stop stop-color="{{ icon_main }}"/>
@@ -8,9 +8,9 @@
     </linearGradient>
   </defs>
   <g transform="translate(256 256) scale(1.2) translate(-256 -256)">
-    <g transform="translate(88 88) scale(22.4)">
-      <path d="M0 0H15V15H9V14H14V1H8V3H3V12H12V3H11V2H13V13H8V15H0ZM1 1V7H2V2H7V1ZM2 8H1V14H7V13H2Z" fill="{{ icon_shadow }}" transform="translate(0 .38)"/>
-      <path d="M0 0H15V15H9V14H14V1H8V3H3V12H12V3H11V2H13V13H8V15H0ZM1 1V7H2V2H7V1ZM2 8H1V14H7V13H2Z" fill="url(#main)"/>
+    <g transform="translate(256 256) scale(2.56)">
+      <path d="M-9.06 -66.39 L-15.13 -69.89 A43.75 43.75 0 0 0 -70.91 -4.35 L-25.77 51.01 A33.25 33.25 0 0 0 25.77 51.01 L70.91 -4.35 A43.75 43.75 0 0 0 5.3 -62.16 L-19.02 -36.59 A26.25 26.25 0 1 0 18.88 -36.73 L14.02 -41.77 A7.25 7.25 0 0 0 3.59 -31.7 L8.45 -26.66 A11.75 11.75 0 1 1 -8.51 -26.6 L15.81 -52.16 A29.25 29.25 0 0 1 59.67 -13.52 L14.53 41.85 A18.75 18.75 0 0 1 -14.53 41.85 L-59.67 -13.52 A29.25 29.25 0 0 1 -22.38 -57.33 L-16.31 -53.83 A7.25 7.25 0 0 0 -9.06 -66.39 Z" fill="{{ icon_shadow }}" transform="translate(0 4)"/>
+      <path d="M-9.06 -66.39 L-15.13 -69.89 A43.75 43.75 0 0 0 -70.91 -4.35 L-25.77 51.01 A33.25 33.25 0 0 0 25.77 51.01 L70.91 -4.35 A43.75 43.75 0 0 0 5.3 -62.16 L-19.02 -36.59 A26.25 26.25 0 1 0 18.88 -36.73 L14.02 -41.77 A7.25 7.25 0 0 0 3.59 -31.7 L8.45 -26.66 A11.75 11.75 0 1 1 -8.51 -26.6 L15.81 -52.16 A29.25 29.25 0 0 1 59.67 -13.52 L14.53 41.85 A18.75 18.75 0 0 1 -14.53 41.85 L-59.67 -13.52 A29.25 29.25 0 0 1 -22.38 -57.33 L-16.31 -53.83 A7.25 7.25 0 0 0 -9.06 -66.39 Z" fill="url(#main)"/>
     </g>
   </g>
 </svg>

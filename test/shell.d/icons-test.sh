@@ -148,6 +148,12 @@ run_icons set
   fail "set leaves an up-to-date override untouched"
 pass "set is idempotent"
 
+run_icons set Original
+[[ ! -e $user_apps/code.desktop && ! -e $state ]] || fail "Original releases maitri's managed launcher overrides"
+run_icons set Maitri
+grep -Fxq 'Icon=maitri-vscode' "$user_apps/code.desktop" || fail "Maitri reapplies its launcher icons after Original"
+pass "named icon sets switch away from and back to maitri's managed launcher overrides"
+
 sed -i 's/^Exec=code %F$/Exec=code --enable-features=new %F/' "$system_apps/code.desktop"
 rm "$second_apps/sublime_text.desktop"
 run_icons set
@@ -572,13 +578,13 @@ pass "restore cleans up copies left by a set that wrote no swaps"
 reset_fixture
 run_icons set
 mkdir -p "$tmpdir/slow-stubs"
-cat >"$tmpdir/slow-stubs/maitri-icons-set" <<'SCRIPT'
+cat >"$tmpdir/slow-stubs/maitri-theme-set-icons-legacy" <<'SCRIPT'
 #!/bin/bash
 echo "start $$" >>"$TEST_LOG"
 sleep 0.5
 echo "end $$" >>"$TEST_LOG"
 SCRIPT
-chmod +x "$tmpdir/slow-stubs/maitri-icons-set"
+chmod +x "$tmpdir/slow-stubs/maitri-theme-set-icons-legacy"
 : >"$tmpdir/hooks.log"
 for _ in 1 2; do
   HOME="$home" XDG_RUNTIME_DIR="$tmpdir" TEST_LOG="$tmpdir/hooks.log" PATH="$tmpdir/slow-stubs:$PATH" \

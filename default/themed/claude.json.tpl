@@ -52,11 +52,7 @@
     "cyan_FOR_SUBAGENTS_ONLY": "{{ cyan }}",
     "userMessageBackground": "{{ mix background foreground 6% }}",
     "userMessageBackgroundHover": "{{ mix background foreground 10% }}",
-<<<<<<< HEAD
     "composerSidebarBackground": "{{ dark_background }}",
-=======
-    "composerSidebarBackground": "{{ mix background foreground 5% }}",
->>>>>>> upstream
     "bashMessageBackgroundColor": "{{ mix background foreground 6% }}",
     "memoryBackgroundColor": "{{ mix background foreground 6% }}",
     "selectionBg": "{{ selection }}",
