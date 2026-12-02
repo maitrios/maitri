@@ -159,10 +159,7 @@ Panel {
   readonly property bool speedHeaderHasCursor: cursorActive && focusSection === "header" && headerIndex === speedHeaderIndex
   readonly property bool toggleHeaderHasCursor: cursorActive && focusSection === "header" && headerIndex === toggleHeaderIndex
   readonly property string toggleHint: Networking.wifiEnabled ? Commons.I18n.t("network.turnWifiOff") : Commons.I18n.t("network.turnWifiOn")
-  // China offers Alibaba's resolver in place of Cloudflare's and Google's
-  // (docs/regions.md); the region comes with the DNS reading.
-  property string region: "global"
-  readonly property var dnsProviders: region === "cn" ? ["DHCP", "AliDNS", "Custom"] : ["DHCP", "Cloudflare", "Google", "Custom"]
+  readonly property var dnsProviders: ["DHCP", "Cloudflare", "Google", "Custom"]
   property int dnsIndex: 0
   // ["2.4", "5", ...], or empty when there is nothing to choose between.
   // Wi-Fi only: on Ethernet the band of a secondary radio is not what the
@@ -631,10 +628,7 @@ Panel {
     checkConnectivity()
     if (scanWifi === undefined) scanWifi = false
     if (!detailsProc.running) detailsProc.running = true
-    if (!dnsProc.running) {
-      dnsProc.command = ["bash", "-c", root.dnsCommand("") + "; maitri-region"]
-      dnsProc.running = true
-    }
+    if (!dnsProc.running) dnsProc.running = true
     if (!bandProc.running) {
       bandProc.command = ["maitri-network-band"]
       bandProc.running = true
@@ -786,11 +780,8 @@ Panel {
     return Model.wifiIconFor(strength)
   }
 
-  // The provider on the first line, the region on the second.
   function updateDns(raw) {
-    var lines = String(raw || "").trim().split("\n")
-    dnsProvider = lines[0].trim() || "DHCP"
-    region = (lines[1] || "").trim() || "global"
+    dnsProvider = String(raw || "").trim() || "DHCP"
   }
 
   function updateBand(raw) {
@@ -1144,6 +1135,7 @@ Panel {
 
   Process {
     id: dnsProc
+    command: ["maitri-dns"]
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: root.updateDns(text)
