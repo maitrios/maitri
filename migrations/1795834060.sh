@@ -131,18 +131,19 @@ elif [[ $hooks != *" plymouth "* ]]; then
 fi
 
 # Retire Plymouth only after rebuilding and only if neither the active hooks
-# nor the pending config still needs it. Use a non-recursive package removal
-# so an owner or another distro package can keep the rest of its dependencies.
+# nor the pending config still needs it. Probe with pacman first so a package
+# that requires Plymouth can keep it without failing the migration.
 if [[ $hooks == *" plymouth "* || $pending == *" plymouth "* ]]; then
   echo "Keeping Plymouth for a platform or custom initramfs that still uses it"
 elif ! maitri-pkg-present plymouth || pacman -R --print -- plymouth >/dev/null 2>&1; then
   if maitri-pkg-present plymouth; then
-    sudo pacman -R --noconfirm -- plymouth
+    maitri-pkg-drop plymouth
   fi
 
   legacy_theme=/usr/share/plymouth/themes/maitri
   legacy_config=/etc/plymouth/plymouthd.conf
   backup=/var/lib/maitri/retired-plymouth
+  # Check package ownership before moving leftover files outside pacman's control.
   if [[ -d $legacy_theme && -z $(pacman -Qqo -- "$legacy_theme" "$legacy_theme"/* "$legacy_theme"/logos/* 2>/dev/null) ]]; then
     sudo install -d -m 0755 "$backup"
     sudo mv -n -- "$legacy_theme" "$backup/maitri"

@@ -1,7 +1,7 @@
 echo "Build Snapdragon boot images with a stub that holds every device tree"
 
-# linux-maitri-dtbs 7.3-42 ships more Snapdragon device trees than Arch Linux
-# ARM's systemd stub has header room for, so ukify stops building the boot
+# The Snapdragon device tree set can exceed the header capacity of Arch Linux
+# ARM's systemd stub, so ukify stops building the boot
 # image. systemd-stub-maitri is the same stub with room for all of them, and
 # maitri-update-qualcomm-device-trees names it in the UKI configuration once
 # it is installed. The image is rebuilt, as the last kernel update's build may
