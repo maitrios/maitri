@@ -19,11 +19,9 @@ if [[ ${1:-} == "--install" ]]; then
   install=1
 fi
 
-# When invoked as a boot pre-hook, only boot image builds
-# (limine-mkinitcpio-install and maitri-boot-rebuild) need the device tree list
-# refreshed. limine-install only copies the EFI loader and limine-snapper-sync
-# only updates snapshot entries.
-if (( ! install )) && [[ -n ${HOOK_CALLER:-} && $HOOK_CALLER != "limine-mkinitcpio-install" && $HOOK_CALLER != "maitri-boot-rebuild" ]]; then
+# Both the pacman hook and manual Limine rebuilds use this caller.
+# Loader installation and snapshot menu updates do not build boot images.
+if (( ! install )) && [[ -n ${HOOK_CALLER:-} && $HOOK_CALLER != "limine-mkinitcpio-install" ]]; then
   exit 0
 fi
 

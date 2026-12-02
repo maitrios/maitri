@@ -44,8 +44,17 @@ SH
   chmod +x "$stub_bin/$1"
 }
 stub_rebuild mkinitcpio
-# Only the stubs count as present, so a machine with Limine never runs its own
-# limine-mkinitcpio here.
+# Default to a machine without a managed bootloader. A test can opt in by
+# adding the rebuild stub.
+cat >"$stub_bin/maitri-boot-backend" <<'SH'
+#!/bin/bash
+if [[ -x ${0%/*}/maitri-boot-rebuild ]]; then
+  echo limine
+else
+  echo none
+fi
+SH
+# Only the stubs count as present.
 cat >"$stub_bin/maitri-cmd-present" <<SH
 #!/bin/bash
 [[ -x $stub_bin/\$1 ]]
@@ -59,12 +68,12 @@ base_path="$test_tmp/hw/bin:$stub_bin:$ROOT/bin:/usr/local/bin:/usr/bin:/bin"
 # An maitri tree whose hardware setup is three leaves that log their runs.
 # Leaves a and b write initramfs drop-ins; b then fails while $FAIL_B exists.
 fixture="$test_tmp/maitri"
-mkdir -p "$fixture/install/helpers" "$fixture/install/provisioning" "$fixture/install/hardware/apple" "$fixture/bin"
+mkdir -p "$fixture/install/helpers" "$fixture/install/provisioning" "$fixture/install/hardware/fixture" "$fixture/bin"
 cp "$ROOT/install/helpers/logging.sh" "$ROOT/install/helpers/image-target.sh" "$fixture/install/helpers/"
 cp "$unit_source" "$fixture/install/provisioning/"
 cat >"$fixture/install/hardware/all.sh" <<'SH'
 run_logged "$MAITRI_INSTALL/hardware/a.sh"
-run_logged "$MAITRI_INSTALL/hardware/apple/b.sh"
+run_logged "$MAITRI_INSTALL/hardware/fixture/b.sh"
 run_logged "$MAITRI_INSTALL/hardware/c.sh"
 SH
 cat >"$fixture/install/hardware/a.sh" <<'SH'
@@ -72,7 +81,7 @@ printf 'a user=%s path=%s\n' "${MAITRI_INSTALL_USER-unset}" "$MAITRI_PATH" >>"$R
 mkdir -p "$MAITRI_IMAGE_ROOT/etc/mkinitcpio.conf.d"
 echo 'MODULES+=(a)' >"$MAITRI_IMAGE_ROOT/etc/mkinitcpio.conf.d/a.conf"
 SH
-cat >"$fixture/install/hardware/apple/b.sh" <<'SH'
+cat >"$fixture/install/hardware/fixture/b.sh" <<'SH'
 mkdir -p "$MAITRI_IMAGE_ROOT/etc/mkinitcpio.conf.d"
 echo 'MODULES+=(b)' >"$MAITRI_IMAGE_ROOT/etc/mkinitcpio.conf.d/b.conf"
 [[ ! -e $FAIL_B ]] || return 1
@@ -232,7 +241,7 @@ reset_logs
 root=$(new_root fresh)
 write_manifest "$root"
 build "$root" >/dev/null || fail "the fixture image builds"
-[[ $(queue_of "$root") == $'install/hardware/a.sh\ninstall/hardware/apple/b.sh\ninstall/hardware/c.sh' ]] ||
+[[ $(queue_of "$root") == $'install/hardware/a.sh\ninstall/hardware/fixture/b.sh\ninstall/hardware/c.sh' ]] ||
   fail "the fixture image queues its three leaves" "$(queue_of "$root")"
 
 output=$(first_boot "$root") || fail "the first boot finishes the deferred hardware setup" "$output"
@@ -286,10 +295,10 @@ touch "$FAIL_B"
 status=0
 output=$(first_boot "$root" 2>&1) || status=$?
 (( status == 75 )) || fail "a failed step exits 75, so a platform first boot can tell it from a refusal" "status $status: $output"
-[[ $output == *"Deferred hardware step failed: install/hardware/apple/b.sh"* ]] ||
+[[ $output == *"Deferred hardware step failed: install/hardware/fixture/b.sh"* ]] ||
   fail "the first boot names the failed step" "$output"
 [[ $(cat "$RUNS") == "a user= path=$fixture" ]] || fail "the first boot stops at the failed step" "$(cat "$RUNS")"
-[[ $(queue_of "$root") == $'install/hardware/apple/b.sh\ninstall/hardware/c.sh' ]] ||
+[[ $(queue_of "$root") == $'install/hardware/fixture/b.sh\ninstall/hardware/c.sh' ]] ||
   fail "the failed step and those after it stay queued" "$(queue_of "$root")"
 [[ -f $root/var/lib/maitri/image/target.booted && ! -e $root/var/lib/maitri/image/target ]] ||
   fail "the machine stops being an image build once its first boot starts"
@@ -299,11 +308,11 @@ output=$(first_boot "$root" 2>&1) || status=$?
 pass "a failed step stays queued with the steps after it"
 
 rm -f "$FAIL_B" "$RUNS"
-stub_rebuild limine-mkinitcpio
+stub_rebuild maitri-boot-rebuild
 output=$(first_boot "$root") || fail "the next boot finishes the deferred hardware setup" "$output"
 [[ $(cat "$RUNS") == $'b\nc' ]] || fail "the next boot resumes at the failed step" "$(cat "$RUNS")"
-[[ $(cat "$REBUILDS") == "limine-mkinitcpio " ]] ||
-  fail "the next boot rebuilds the initramfs the earlier boot owed, through Limine when present" "$(cat "$REBUILDS" 2>/dev/null)"
+[[ $(cat "$REBUILDS") == "maitri-boot-rebuild " ]] ||
+  fail "the next boot rebuilds the initramfs the earlier boot owed, through the boot backend when present" "$(cat "$REBUILDS" 2>/dev/null)"
 [[ ! -e $root/var/lib/maitri/image/deferred-steps && ! -L $root/etc/systemd/system/multi-user.target.wants/$unit_name ]] ||
   fail "the next boot disarms the service"
 pass "the next boot resumes at the failed step and finishes"
@@ -311,11 +320,11 @@ pass "the next boot resumes at the failed step and finishes"
 # The step that changed the initramfs inputs is the one that failed: its rerun
 # changes nothing more, and the rebuild is still owed.
 reset_logs
-rm -f "$stub_bin/limine-mkinitcpio"
+rm -f "$stub_bin/maitri-boot-rebuild"
 root=$(new_root rebuild)
 write_manifest "$root"
 build "$root" >/dev/null || fail "the fixture image builds"
-printf '%s\n' install/hardware/apple/b.sh install/hardware/c.sh >"$root/var/lib/maitri/image/deferred-steps"
+printf '%s\n' install/hardware/fixture/b.sh install/hardware/c.sh >"$root/var/lib/maitri/image/deferred-steps"
 touch "$FAIL_B"
 first_boot "$root" >/dev/null 2>&1 && fail "the first boot reports the failed step"
 rm -f "$FAIL_B"
@@ -367,7 +376,7 @@ mkdir -p "$keyring_bin" "$fixture/install/post-install"
 # Finalization's repositories are pacman-templates-test.sh's; here they land in
 # the root under test, never the host's /etc.
 cp "$ROOT/install/post-install/pacman.sh" "$fixture/install/post-install/pacman.sh"
-cp "$ROOT/install/helpers/pacman.sh" "$fixture/install/helpers/pacman.sh"
+cp "$ROOT/install/helpers/"{pacman,pacman-keyring}.sh "$fixture/install/helpers/"
 target_etc='etc="${2:-/}/etc"'
 grep -Fqx "  $target_etc" "$ROOT/bin/maitri-apply-pacman" || fail "maitri-apply-pacman still names its target etc"
 sed "s|^  $target_etc\$|  etc=\"\${2:-\$MAITRI_IMAGE_ROOT}/etc\"|" "$ROOT/bin/maitri-apply-pacman" >"$fixture/bin/maitri-apply-pacman"
@@ -443,7 +452,7 @@ output=$(KEYRING=$RUNS keyring_boot "$root" 2>&1) || status=$?
 [[ $output == *"could not create the pacman keyring"* ]] || fail "the first boot says the keyring failed" "$output"
 [[ $(cat "$RUNS") == "pacman-key --gpgdir $root/etc/pacman.d/gnupg --init" ]] ||
   fail "no step runs before the keyring exists" "$(cat "$RUNS")"
-[[ -f $root/$request && $(queue_of "$root") == $'install/hardware/a.sh\ninstall/hardware/apple/b.sh\ninstall/hardware/c.sh' ]] ||
+[[ -f $root/$request && $(queue_of "$root") == $'install/hardware/a.sh\ninstall/hardware/fixture/b.sh\ninstall/hardware/c.sh' ]] ||
   fail "the keyring request and the whole queue stay for the next boot"
 pass "a keyring that can't be made stays requested and holds back every step"
 
@@ -507,7 +516,7 @@ reset_logs
 root=$(new_root request)
 write_manifest "$root"
 build "$root" >/dev/null || fail "the fixture image builds"
-printf '%s\n' install/hardware/c.sh install/hardware/apple/b.sh >"$root/var/lib/maitri/image/deferred-steps"
+printf '%s\n' install/hardware/c.sh install/hardware/fixture/b.sh >"$root/var/lib/maitri/image/deferred-steps"
 rm -f "$root/etc/mkinitcpio.conf.d/b.conf"
 touch "$REQUEST_REBUILD" "$FAIL_B"
 first_boot "$root" >/dev/null 2>&1 && fail "the first boot reports the failed step"

@@ -64,6 +64,24 @@ else
   maitri-boot-cmdline set 00-maitri-n1x-usb4 pci=hpbussize=0x20
 fi
 
+# Keep a text-console fallback alongside the normal stock ARM kernel.
+# Limine supplies the fallback command line, including root= and unlock
+# parameters, as EFI load options. The splash hook honors plymouth.enable=0.
+root_cmdline=$(cat /etc/kernel/cmdline 2>/dev/null || true)
+if [[ $root_cmdline != *root=* ]]; then
+  echo "Error: /etc/kernel/cmdline has no root= (Limine defaults not written yet)" >&2
+  return 1
+fi
+rescue_cmdline="$root_cmdline initramfs_async=0 console=tty0 acpi=nospcr plymouth.enable=0 nomodeset module_blacklist=nvidia,nvidia_drm,nvidia_modeset,nvidia_uvm,nvidia_peermem,nouveau modprobe.blacklist=nvidia,nvidia_drm,nvidia_modeset,nvidia_uvm,nvidia_peermem,nouveau nvidia_drm.modeset=0 systemd.unit=multi-user.target fbcon=map:0 loglevel=7 ignore_loglevel systemd.show_status=1 systemd.log_target=console vt.global_cursor_default=1"
+mkdir -p /etc/limine-entry-tool.d
+printf '%s\n' \
+  '# N1x: a text-console rescue entry sits below the normal one.' \
+  'MKINITCPIO_FALLBACK=linux-aarch64' \
+  "KERNEL_CMDLINE[fallback]=\"$rescue_cmdline\"" \
+  'EXCLUDE_SNAPSHOT_ENTRIES="Windows*, windows*, *fallback"' \
+  'BOOT_ORDER="linux-aarch64, linux-aarch64-fallback, *, Snapshots"' \
+  > /etc/limine-entry-tool.d/zz-maitri-n1x-boot-order.conf
+
 # GPU policy, decided by the system firmware version.
 #
 # Dell's pre-release firmware (0.x, e.g. 0.60.1) leaves the GPU's secure boot
