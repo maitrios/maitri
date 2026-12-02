@@ -19,7 +19,6 @@ ROOT=${MAITRI_INITCPIO_ROOT:-/}
 ROOT=${ROOT%/}
 MODULES=${MAITRI_BOOT_MODULES:-$ROOT/usr/lib/modules}
 STATE=${MAITRI_INITCPIO_STATE:-$ROOT/var/lib/maitri/initcpio.sha256}
-BACKEND_CMD=${MAITRI_INITCPIO_BACKEND_CMD:-maitri-boot-backend}
 REBUILD_CMD=${MAITRI_INITCPIO_REBUILD_CMD:-maitri-boot-rebuild}
 
 # Hash the sorted set of maitri initcpio hooks, boot splash files and
@@ -73,16 +72,6 @@ compute_hash() {
   } | sha256sum | awk '{print $1}'
 }
 
-has_managed_backend() {
-  local backend
-  while IFS= read -r backend; do
-    if [[ -n $backend && $backend != "none" ]]; then
-      return 0
-    fi
-  done < <("$BACKEND_CMD" --managed 2>/dev/null || true)
-  return 1
-}
-
 has_installed_kernels() {
   local pkgbase
   for pkgbase in "$MODULES"/*/pkgbase; do
@@ -106,13 +95,13 @@ case ${1:-} in
   compute_hash
   ;;
 --record)
-  if ! has_managed_backend || ! has_installed_kernels; then
+  if ! maitri-cmd-present limine-mkinitcpio || ! has_installed_kernels; then
     exit 0
   fi
   write_state "$(compute_hash)"
   ;;
 --pacman-hook | "")
-  if ! has_managed_backend || ! has_installed_kernels; then
+  if ! maitri-cmd-present limine-mkinitcpio || ! has_installed_kernels; then
     exit 0
   fi
 
