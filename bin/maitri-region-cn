@@ -1,6 +1,0 @@
-#!/bin/bash
-
-# maitri:summary=Detect whether this machine was installed for mainland China (docs/regions.md).
-# maitri:hidden=true
-
-[[ $(maitri-region) == "cn" ]]

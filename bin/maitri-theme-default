@@ -4,7 +4,7 @@
 # maitri:hidden=true
 
 # A theme made for this computer (one whose `hardware` file matches it) comes
-# before the region's choice (docs/regions.md).
+# before the default theme in the global profile.
 
 shopt -s nullglob
 
@@ -18,9 +18,7 @@ for hardware in "$MAITRI_PATH"/themes/*/hardware; do
 done
 
 if [[ -z $default_theme ]]; then
-  region_theme="$MAITRI_PATH/default/regions/$(maitri-region)/theme"
-  [[ -s $region_theme ]] || region_theme="$MAITRI_PATH/default/regions/global/theme"
-  default_theme=$(<"$region_theme")
+  default_theme=$(<"$MAITRI_PATH/default/regions/global/theme")
 fi
 
 echo "$default_theme"

@@ -4,19 +4,21 @@
 # maitri:args=[--folders]
 # maitri:examples=maitri theme list | maitri theme set "Spark"
 
-# --folders prints each theme's folder name (tokyo-night) instead of the name
-# shown to the user (Tokyo Night), for the pickers that go on to read the folder.
-
+# --folders prints folder names for pickers that need the paths.
+shopt -s nullglob
 themes=$({
-  find ~/.config/maitri/themes/ -mindepth 1 -maxdepth 1 \( -type d -o -type l \) -printf '%f\n' 2>/dev/null
+  find ~/.config/maitri/themes/ -mindepth 1 -maxdepth 1 \
+    \( -type d -o -type l \) -printf '%f\n' 2>/dev/null
   for theme in "$MAITRI_PATH"/themes/*/; do
     theme=${theme%/}
-    # A theme made for other hardware is not offered here.
-    if [[ ! -f $theme/hardware ]] || maitri-theme-available "${theme##*/}"; then
-      echo "${theme##*/}"
-    fi
+    printf '%s\n' "${theme##*/}"
   done
-} | sort -u)
+} | sort -u | while IFS= read -r theme; do
+  # A user overlay on a built-in theme follows its hardware requirement.
+  if [[ ! -f $MAITRI_PATH/themes/$theme/hardware ]] || maitri-theme-available "$theme"; then
+    printf '%s\n' "$theme"
+  fi
+done)
 
 if [[ ${1:-} == "--folders" ]]; then
   echo "$themes"
