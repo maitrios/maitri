@@ -294,6 +294,8 @@ DELETE_LIST=(
   'migrations/1796163594.sh'
   'migrations/1796165559.sh'
   'migrations/1796221423.sh'
+  'migrations/1794391847.sh'
+  'migrations/1795081508.sh'
   # Tests for code maitri deleted above.
   'test/shell.d/shutdown-handoff-test.sh'
   'test/shell.d/upload-log-test.sh'
