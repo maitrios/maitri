@@ -123,6 +123,16 @@ weather_location() {
   HOME="$test_tmp" "$ROOT/bin/maitri-weather-location" "$@"
 }
 
+mkdir -p "$test_tmp/bin"
+cat >"$test_tmp/bin/curl" <<'EOF'
+#!/bin/bash
+printf '%s\n' "${@: -1}" >>"$HOME/curl-urls"
+printf '%s' 'Amsterdam, Netherlands'
+EOF
+chmod +x "$test_tmp/bin/curl"
+
+export PATH="$test_tmp/bin:$PATH"
+
 weather_location --set "Malibu" "34.02577,-118.7804"
 [[ $(jq -c . "$test_tmp/.local/state/maitri/settings/weather.json") == '{"name":"Malibu","latitude":34.02577,"longitude":-118.7804}' ]] || fail "weather location stores name and coordinates as JSON"
 pass "weather location stores name and coordinates as JSON"
@@ -134,6 +144,8 @@ weather_location --set "New York"
 [[ $(jq -c . "$test_tmp/.local/state/maitri/settings/weather.json") == '{"name":"New York"}' ]] || fail "weather location stores a bare name as JSON"
 [[ $(weather_location) == "New York" ]] || fail "weather location returns a bare stored name"
 pass "weather location stores and returns a bare name"
+[[ ! -e $test_tmp/curl-urls ]] || fail "configured weather locations bypass IP lookup"
+pass "configured weather locations bypass IP lookup"
 
 if weather_location --set "bad" "not,coords" 2>/dev/null; then
   fail "weather location rejects malformed coordinates"
@@ -144,13 +156,6 @@ weather_location --clear
 [[ ! -e "$test_tmp/.local/state/maitri/settings/weather.json" ]] || fail "weather location clear removes the state file"
 pass "weather location clear removes the state file"
 
-mkdir -p "$test_tmp/bin"
-cat >"$test_tmp/bin/curl" <<'EOF'
-#!/bin/bash
-printf '%s\n' "${@: -1}" >>"$HOME/curl-urls"
-printf '%s' 'Amsterdam, Netherlands'
-EOF
-chmod +x "$test_tmp/bin/curl"
-[[ $(PATH="$test_tmp/bin:$PATH" weather_location) == "Amsterdam" ]] || fail "weather location names the place wttr.in detected"
+[[ $(weather_location) == "Amsterdam" ]] || fail "weather location names the place wttr.in detected"
 [[ $(cat "$test_tmp/curl-urls") == "https://wttr.in/?format=%l" ]] || fail "weather location asks only wttr.in" "$(cat "$test_tmp/curl-urls")"
 pass "weather location names the place wttr.in detected when none is stored"
