@@ -97,17 +97,11 @@ publish_shutdown_icon() {
   staged=""
 }
 
-# Resolves the partition where the UKIs and so systemd-stub live. On
-# systemd-boot it is $BOOT as maitri-boot-partitions names it for
-# maitri-boot-switch and maitri-boot-sync, and nothing where that can't be
-# told; on Limine it follows ESP_PATH in /etc/default/limine (defaulting to
-# /boot). A machine whose boot chain has no such ESP (a platform that boots its
-# own way) has no splash credential to write.
+# Limine puts its UKIs on the ESP named in /etc/default/limine.
+# The default layout mounts it at /boot.
 resolve_esp() {
-  local backend=$1 limine_conf=${2:-/etc/default/limine} esp=/boot configured
-  if [[ $backend == "systemd-boot" ]]; then
-    esp=$(maitri-boot-partitions 2>/dev/null | cut -f2) || esp=""
-  elif [[ -f $limine_conf ]]; then
+  local limine_conf=$1 esp=/boot configured
+  if [[ -f $limine_conf ]]; then
     configured=$(sed -n \
       -e 's/^ESP_PATH="\([^"]*\)".*/\1/p' \
       -e "s/^ESP_PATH='\([^']*\)'.*/\1/p" \
@@ -119,40 +113,21 @@ resolve_esp() {
 }
 
 write_esp_credentials() {
-  local limine_conf=$1
-  shift
-  local -a backends=("$@")
-  (( ${#backends[@]} )) || backends=(none)
-  local -A seen_esps=()
-  local backend esp status=0
-  for backend in "${backends[@]}"; do
-    esp=$(resolve_esp "$backend" "$limine_conf")
-    if [[ -z $esp ]]; then
-      echo "maitri-theme-set-splash-colors: which partition holds the boot images can't be told (maitri-boot-partitions)" >&2
-      status=1
-      continue
+  local limine_conf=$1 esp
+  esp=$(resolve_esp "$limine_conf")
+  if [[ $(stat -f -c %T "$esp" 2>/dev/null) == "msdos" ]]; then
+    if ! mkdir -p "$esp/${CREDENTIAL%/*}" || ! publish "$esp/$CREDENTIAL"; then
+      echo "maitri-theme-set-splash-colors: cannot write $esp/$CREDENTIAL" >&2
+      return 1
     fi
-    [[ -z ${seen_esps[$esp]:-} ]] || continue
-    seen_esps[$esp]=1
-    if [[ $(stat -f -c %T "$esp" 2>/dev/null) == "msdos" ]]; then
-      if mkdir -p "$esp/${CREDENTIAL%/*}" && publish "$esp/$CREDENTIAL"; then
-        :
-      else
-        echo "maitri-theme-set-splash-colors: cannot write $esp/$CREDENTIAL" >&2
-        status=1
-      fi
-    elif [[ $backend == "systemd-boot" || -f $limine_conf ]]; then
-      echo "maitri-theme-set-splash-colors: the ESP at $esp is not mounted" >&2
-      status=1
-    fi
-  done
-  return "$status"
+  elif [[ -f $limine_conf ]]; then
+    echo "maitri-theme-set-splash-colors: the ESP at $esp is not mounted" >&2
+    return 1
+  fi
 }
 
 failed=0
-
-mapfile -t backends < <(maitri-boot-backend --managed 2>/dev/null || true)
-write_esp_credentials /etc/default/limine "${backends[@]}" || failed=1
+write_esp_credentials /etc/default/limine || failed=1
 
 install -d -m 0755 -o root -g root "$SYSTEM_DIR"
 if ! publish_shutdown_icon "$3" "$SYSTEM_DIR/shutdown.png"; then
