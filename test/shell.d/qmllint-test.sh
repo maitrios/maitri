@@ -43,10 +43,8 @@ if [[ ! -s $json_out ]]; then
   fail "qmllint produced JSON report ($(cat "$err_out"))"
 fi
 
-# Filter only the two Qt 6.12 / Quickshell .qmltypes metadata false positives
-# that cannot be suppressed inline without masking real ImportFailure errors:
-#   - shell/shell.qml: Quickshell's ShellRoot qmltypes references PostReloadHook
-#   - shell/plugins/bar/widgets/Tray.qml: inline component SectionArea inside Loader
+# Match known Qt 6.12 / Quickshell .qmltypes diagnostics by file, category,
+# and full message so other import and unresolved-type warnings still fail.
 if violations=$(python3 - "$ROOT" "$json_out" "${qml_files[@]}" <<'PY'
 import json, os, sys
 
@@ -57,7 +55,38 @@ expected = {os.path.relpath(os.path.realpath(p), root) for p in sys.argv[3:]}
 KNOWN_METADATA_BUGS = {
   ("shell/shell.qml", "import", "PostReloadHook was not found. Did you add all imports and dependencies?"),
   ("shell/plugins/bar/widgets/Tray.qml", "import", "SectionArea was not found. Did you add all imports and dependencies?"),
+  ("shell/Ui/PopupCard.qml", "import", "HyprlandFocusGrab was not found. Did you add all imports and dependencies?"),
+  ("shell/plugins/dock/DockWindow.qml", "import", "HyprlandFocusGrab was not found. Did you add all imports and dependencies?"),
+  ("shell/shell.qml", "import", "GlobalShortcut was not found. Did you add all imports and dependencies?"),
 }
+
+# Quickshell 0.3.2 ships the Hyprland types in four submodules, but qmllint
+# fails to resolve the public aggregate qmldir's imports from some files.
+for path in (
+  "shell/Commons/Style.qml",
+  "shell/Ui/OverlayWindow.qml",
+  "shell/plugins/bar/Bar.qml",
+  "shell/plugins/bar/widgets/KeyboardLayout.qml",
+  "shell/plugins/dock/Dock.qml",
+  "shell/plugins/menu/Menu.qml",
+  "shell/plugins/notifications/Service.qml",
+  "shell/plugins/panels/display/PreviewGuard.qml",
+  "shell/plugins/services/remote-session/Service.qml",
+  "shell/services/BrightnessKeys.qml",
+  "shell/shell.qml",
+):
+  KNOWN_METADATA_BUGS.add((path, "import", 'Warnings occurred while importing module "Quickshell.Hyprland":'))
+  KNOWN_METADATA_BUGS.add((path, "import", "Failed to import Quickshell.Hyprland. Are your import paths set up properly?"))
+
+# These properties refer to exported classes by bare C++ type name in the
+# generated metadata, while their declarations use namespace-qualified names.
+for path, value_type, prop in (
+  ("shell/plugins/panels/bluetooth/Panel.qml", "BluetoothAdapter", "defaultAdapter"),
+  ("shell/plugins/polkit/PolkitAgent.qml", "AuthFlow", "flow"),
+):
+  message = (f'Type "{value_type}" of property "{prop}" not found. '
+             "This is likely due to a missing dependency entry or a type not being exposed declaratively.")
+  KNOWN_METADATA_BUGS.add((path, "unresolved-type", message))
 
 issues = []
 reported = set()
