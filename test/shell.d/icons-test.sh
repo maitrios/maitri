@@ -592,7 +592,8 @@ SCRIPT
 chmod +x "$tmpdir/slow-stubs/maitri-theme-set-icons-legacy"
 : >"$tmpdir/hooks.log"
 for _ in 1 2; do
-  HOME="$home" XDG_RUNTIME_DIR="$tmpdir" TEST_LOG="$tmpdir/hooks.log" PATH="$tmpdir/slow-stubs:$PATH" \
+  HOME="$home" XDG_RUNTIME_DIR="$tmpdir" TEST_LOG="$tmpdir/hooks.log" \
+    MAITRI_PATH="$ROOT" PATH="$tmpdir/slow-stubs:$ROOT/bin:$PATH" \
     "$ROOT/bin/maitri-theme-set-icons" &
 done
 wait
