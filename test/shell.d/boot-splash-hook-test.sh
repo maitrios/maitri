@@ -55,6 +55,10 @@ grep -Fxq "file: $ROOT/default/splash/ui/Logo.qml -> /usr/lib/maitri-splash/ui/L
 grep -Fxq "link: /usr/bin/plymouth -> /usr/lib/maitri-splash/plymouth" <<<"$output" ||
   fail "routes the busybox encrypt hook to the splash password helper" "$output"
 pass "installs the shared lockup and encrypt-hook compatibility link in the Limine initramfs"
+if grep -Fq '/usr/lib/maitri-splash/ui/shutdown.qml' <<<"$output"; then
+  fail "leaves the real-root shutdown view out of the initramfs" "$output"
+fi
+pass "leaves the real-root shutdown view out of the initramfs"
 
 # add_maitri_splash_dir bulk-copies static data directories, points chained
 # relative directory symlinks at the resolved target so they never dangle in

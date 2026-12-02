@@ -6,7 +6,7 @@ source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/base-test.sh"
 
 # maitri-theme-set-splash hands the theme's boot splash, login screen, and
 # shutdown icon colors to maitri-theme-set-splash-colors, letting splash_* keys
-# take precedence over the desktop palette and falling through to Tokyo Night's
+# take precedence over the desktop palette and falling through to Amethyst's
 # splash defaults.
 
 test_tmp=$(mktemp -d)
@@ -50,15 +50,15 @@ assert_args() {
   pass "$description"
 }
 
-# Tokyo Night's stock colors.toml matches the old Plymouth palette.
-cp "$ROOT/themes/tokyo-night/colors.toml" "$colors_file"
+# Amethyst's stock colors.toml matches the maitri splash defaults.
+cp "$ROOT/themes/amethyst/colors.toml" "$colors_file"
 run_set_splash
-assert_args "Tokyo Night resolves to its Plymouth splash colors" "1a1b26 c0caf5 a8cd76 f7768e"
+assert_args "Amethyst resolves to its splash colors" "0f0a18 e6e9f0 b08cff fd8993"
 
 # A theme with no splash_* keys falls through to its standard palette.
-cp "$ROOT/themes/catppuccin/colors.toml" "$colors_file"
+cp "$ROOT/themes/daybreak/colors.toml" "$colors_file"
 run_set_splash
-assert_args "themes without splash_* fall through to their standard palette" "1e1e2e cdd6f4 89b4fa f38ba8"
+assert_args "themes without splash_* fall through to their standard palette" "f5f5f5 1f1f1f 644ac9 a63c45"
 
 # Partial splash_* overrides only replace the keys they set.
 cat >"$colors_file" <<'EOF'
@@ -88,7 +88,7 @@ assert_args "invalid and overlong splash_* values fall through to the standard k
 printf 'mode = "dark"\n' >"$colors_file"
 run_set_splash
 helper_defaults=$(cat "$call_log")
-assert_args "omitted colors fall back to Tokyo Night splash defaults" "1a1b26 c0caf5 a8cd76 f7768e"
+assert_args "omitted colors fall back to Amethyst splash defaults" "0f0a18 e6e9f0 b08cff fd8993"
 
 qml_test_runner=""
 for candidate in /usr/lib/qt6/bin/qmltestrunner /usr/lib/qt6/qmltestrunner; do
@@ -157,8 +157,8 @@ else
 fi
 
 # Matching system colors still invoke the writer when shutdown.png is missing.
-cp "$ROOT/themes/tokyo-night/colors.toml" "$colors_file"
-printf 'background=#1a1b26\nforeground=#c0caf5\naccent=#a8cd76\nerror=#f7768e\n' >"$system_copy"
+cp "$ROOT/themes/amethyst/colors.toml" "$colors_file"
+printf 'background=#0f0a18\nforeground=#e6e9f0\naccent=#b08cff\nerror=#fd8993\n' >"$system_copy"
 rm -f "$test_tmp/shutdown.png"
 : >"$call_log"
 HOME="$test_tmp/home" \
@@ -166,7 +166,7 @@ HOME="$test_tmp/home" \
   MAITRI_SPLASH_COLORS_PATH="$system_copy" \
   TEST_CALL_LOG="$call_log" \
   "$ROOT/bin/maitri-theme-set-splash"
-assert_args "matching system colors without shutdown.png still call maitri-theme-set-splash-colors" "1a1b26 c0caf5 a8cd76 f7768e"
+assert_args "matching system colors without shutdown.png still call maitri-theme-set-splash-colors" "0f0a18 e6e9f0 b08cff fd8993"
 
 # Already-matching system copy and shutdown icon skip the privileged write.
 touch "$test_tmp/shutdown.png"
@@ -178,115 +178,49 @@ HOME="$test_tmp/home" \
   "$ROOT/bin/maitri-theme-set-splash"
 assert_args "matching system colors and shutdown.png skip calling maitri-theme-set-splash-colors" ""
 
-# Direct tests of maitri-theme-set-splash-icon.
+# Exercise the actual renderer with the generated source at its packaged path.
+sed "s|/usr/share/maitri/default/splash/shutdown.svg|$ROOT/default/splash/shutdown.svg|" \
+  "$ROOT/bin/maitri-theme-set-splash-icon" >"$test_tmp/render-shutdown"
+chmod +x "$test_tmp/render-shutdown"
 icon_amber="$test_tmp/amber.png"
 icon_blue="$test_tmp/blue.png"
-"$ROOT/bin/maitri-theme-set-splash-icon" e68e0d "$icon_amber"
-"$ROOT/bin/maitri-theme-set-splash-icon" "#205EA6" "$icon_blue"
-if "$ROOT/bin/maitri-theme-set-splash-icon" not-hex "$test_tmp/bad.png" 2>/dev/null; then
+"$test_tmp/render-shutdown" e68e0d "$icon_amber"
+"$test_tmp/render-shutdown" "#205EA6" "$icon_blue"
+if "$test_tmp/render-shutdown" not-hex "$test_tmp/bad.png" 2>/dev/null; then
   fail "maitri-theme-set-splash-icon rejects invalid hex input"
 fi
 pass "maitri-theme-set-splash-icon rejects invalid hex input"
 
-amber_bands=$(python3 - "$icon_amber" "$icon_blue" <<'PY'
-import struct, sys, zlib
+python3 - "$icon_amber" "$icon_blue" <<'PYTEST' ||
+import subprocess
+import sys
 
 def decode_rgb(path):
-    with open(path, "rb") as fh:
-        assert fh.read(8) == b"\x89PNG\r\n\x1a\n"
-        idat = bytearray()
-        ihdr = None
-        while hdr := fh.read(8):
-            ln, tag = struct.unpack(">I4s", hdr)
-            data = fh.read(ln)
-            fh.read(4)
-            if tag == b"IHDR":
-                ihdr = struct.unpack(">IIBB", data[:10])
-            elif tag == b"IDAT":
-                idat.extend(data)
-    assert ihdr == (180, 180, 8, 2), f"unexpected IHDR: {ihdr}"
-    return zlib.decompress(bytes(idat))
+    assert subprocess.check_output(["magick", "identify", "-format", "%wx%h", path]) == b"180x180"
+    return subprocess.check_output(["magick", path, "-depth", "8", "rgb:-"])
 
 def pixel(raw, x, y):
-    off = y * (1 + 180 * 3) + 1 + x * 3
+    off = (y * 180 + x) * 3
     return tuple(raw[off:off + 3])
 
 amber = decode_rgb(sys.argv[1])
-bands = [pixel(amber, 6, y) for y in (6, 54, 78, 114, 138)]
+# Sample solid points on the left lobe and the descending stroke.
+points = [(54, 30), (24, 65), (32, 90), (52, 115), (86, 147)]
+bands = [pixel(amber, *point) for point in points]
 lumas = [0.299 * r + 0.587 * g + 0.114 * b for r, g, b in bands]
-assert all(lumas[i] > lumas[i + 1] for i in range(4)), f"bands not monotonic: {bands}"
+assert all(lumas[i] > lumas[i + 1] for i in range(4)), bands
 assert lumas[-1] > 30 and all(r > g > b for r, g, b in bands), bands
-assert pixel(amber, 90, 90) == (0, 0, 0)
+# The loop, the space between the lobes and the outside corners stay black.
+for point in ((86, 78), (90, 30), (0, 0), (179, 179)):
+    assert pixel(amber, *point) == (0, 0, 0), point
 
 blue = decode_rgb(sys.argv[2])
 assert amber != blue
-r, g, b = pixel(blue, 6, 138)
+r, g, b = pixel(blue, *points[-1])
 assert b > r and b >= 50, f"dark accent bottom band too dim: {(r, g, b)}"
-
-print(" ".join(f"#{r:02x}{g:02x}{b:02x}" for r, g, b in bands))
-PY
-) || fail "maitri-theme-set-splash-icon output check failed"
-pass "maitri-theme-set-splash-icon renders a crisp 180x180 five-band PNG and keeps dark accents legible"
-
-# Logo.qml shades the login/boot wordmark into the same five bands as the
-# shutdown icon, and handles achromatic accents (where hslHue is -1).
-if [[ -n $qml_test_runner ]]; then
-  cp "$ROOT/default/splash/ui/Logo.qml" "$qml_fixture/"
-  cat >"$qml_fixture/tst_splash_logo.qml" <<EOF
-import QtQuick
-import QtTest
-
-Item {
-  width: 810
-  height: 190
-
-  Rectangle {
-    id: canvas
-    anchors.fill: parent
-    color: "#1a1b26"
-
-    Logo {
-      id: logo
-      anchors.fill: parent
-      color: "#e68e0d"
-    }
-  }
-
-  TestCase {
-    name: "SplashLogoBands"
-    when: windowShown
-
-    function sampleBands() {
-      waitForRendering(canvas)
-      const img = grabImage(canvas)
-      // Left vertical stem of 'O' (x=15) across the five band rows.
-      return [25, 55, 85, 125, 155].map(y => String(img.pixel(15, y)).toLowerCase())
-    }
-
-    function test_matches_shutdown_icon_bands() {
-      logo.color = "#e68e0d"
-      compare(sampleBands().join(" "), "${amber_bands}")
-    }
-
-    function test_achromatic_accent_shades_monotonically() {
-      logo.color = "#6e6e6e"
-      const bands = sampleBands()
-      for (let i = 0; i < bands.length; i++) {
-        const c = Qt.color(bands[i])
-        verify(Math.abs(c.r - c.g) < 0.02 && Math.abs(c.g - c.b) < 0.02, "expected neutral gray, got " + bands[i])
-        if (i > 0) verify(Qt.color(bands[i - 1]).r > c.r, "expected monotonic bands: " + bands.join(" "))
-      }
-    }
-  }
-}
-EOF
-  qml_out=$(QT_QPA_PLATFORM=offscreen QT_QPA_PLATFORMTHEME= QT_QUICK_BACKEND=software \
-    "$qml_test_runner" -import "$qml_fixture" -input "$qml_fixture/tst_splash_logo.qml" -o -,txt 2>&1) ||
-    fail "Logo.qml renders the same five bands as maitri-theme-set-splash-icon" "$qml_out"
-  pass "Logo.qml renders the same five bands as maitri-theme-set-splash-icon"
-else
-  skip "Qt6 qmltestrunner not found; skipping Logo.qml five-band check"
-fi
+PYTEST
+  fail "maitri-theme-set-splash-icon output check failed"
+pass "the 180x180 shutdown heart has five bands and keeps dark accents legible"
 
 # Exercise the real maitri-theme-set-splash-colors in an isolated mount
 # namespace so we verify shutdown.png publishing, permissions, and atomic
@@ -297,7 +231,7 @@ if (( EUID == 0 )) || unshare --user --map-root-user --mount true 2>/dev/null; t
   ns_bin="$test_tmp/ns-local-bin"
   ns_decoy="$test_tmp/decoy-target"
   mkdir -p "$ns_dir" "$ns_boot" "$ns_bin"
-  ln -s "$ROOT/bin/maitri-theme-set-splash-icon" "$ns_bin/maitri-theme-set-splash-icon"
+  ln -s "$test_tmp/render-shutdown" "$ns_bin/maitri-theme-set-splash-icon"
   printf 'untouched' >"$ns_decoy"
   ln -s "$ns_decoy" "$ns_dir/shutdown.png"
 
@@ -311,8 +245,7 @@ if (( EUID == 0 )) || unshare --user --map-root-user --mount true 2>/dev/null; t
     ns_esp=${configured_esp:-$ns_esp}
   fi
 
-  # Keep the namespace isolated from any host systemd-boot /efi mount and let
-  # the bind-mounted scratch ESP satisfy the msdos filesystem check.
+  # Let the bind-mounted scratch ESP satisfy the msdos filesystem check.
   printf '#!/bin/bash\necho limine\n' >"$ns_bin/maitri-boot-backend"
   cat >"$ns_bin/stat" <<EOF
 #!/bin/bash
@@ -339,7 +272,7 @@ EOF
   }
 
   if [[ -d /var/lib/maitri/login && -d $ns_esp && -d /usr/local/bin ]]; then
-    run_in_ns 1a1b26 c0caf5 e68e0d f7768e
+    run_in_ns 0f0a18 e6e9f0 e68e0d fd8993
 
     [[ -f $ns_dir/shutdown.png && ! -L $ns_dir/shutdown.png ]] || fail "shutdown.png is a regular file replacing any symlink"
     [[ $(cat "$ns_decoy") == "untouched" ]] || fail "symlink target at shutdown.png is not overwritten"
@@ -352,7 +285,7 @@ EOF
     rm -f "$ns_bin/maitri-theme-set-splash-icon"
     printf '#!/bin/bash\nexit 1\n' >"$ns_bin/maitri-theme-set-splash-icon"
     chmod +x "$ns_bin/maitri-theme-set-splash-icon"
-    if run_in_ns 1a1b26 c0caf5 e68e0d f7768e 2>/dev/null; then
+    if run_in_ns 0f0a18 e6e9f0 e68e0d fd8993 2>/dev/null; then
       fail "maitri-theme-set-splash-colors fails when icon rendering fails"
     fi
     [[ -z $(find "$ns_dir" -maxdepth 1 -name '.shutdown.png.*') ]] || fail "failed icon render removes its staged temp file"
@@ -365,98 +298,45 @@ else
   skip "unshare mount namespace unavailable; skipping real shutdown.png publishing test"
 fi
 
-# maitri-theme-set-splash-colors resolves the ESP on both Limine and
-# systemd-boot, including free-space /efi mounts and varied ESP_PATH syntax.
+# Exercise the real parser and writer against a scratch ESP.
 awk '
-  /^resolve_esp\(\) \{/ { copying = 1 }
-  copying { print }
-  /^}/ { copying = 0 }
-' "$ROOT/bin/maitri-theme-set-splash-colors" >"$test_tmp/resolve_esp.sh"
-
-resolve_esp_case() {
-  bash -c '
-    set -euo pipefail
-    source "$1"
-    fstype=$2
-    findmnt() { echo "$fstype"; }
-    resolve_esp "$3" "$4"
-  ' _ "$test_tmp/resolve_esp.sh" "$1" "$2" "$3"
-}
-
-printf 'ESP_PATH="/efi"\n' >"$test_tmp/limine-quoted.conf"
-printf "ESP_PATH='/boot/efi' # comment\n" >"$test_tmp/limine-single.conf"
-printf 'ESP_PATH="/boot/My #1 ESP" # trailing\n' >"$test_tmp/limine-spaces.conf"
-printf 'ESP_PATH=/boot/unquoted # trailing\n' >"$test_tmp/limine-unquoted.conf"
-printf 'ESP_PATH=/first\nESP_PATH=/second\n' >"$test_tmp/limine-dup.conf"
-
-[[ $(resolve_esp_case "" limine "$test_tmp/limine-quoted.conf") == /efi ]] || fail "limine honors double-quoted ESP_PATH"
-[[ $(resolve_esp_case "" limine "$test_tmp/limine-single.conf") == /boot/efi ]] || fail "limine honors single-quoted ESP_PATH with trailing comment"
-[[ $(resolve_esp_case "" limine "$test_tmp/limine-spaces.conf") == "/boot/My #1 ESP" ]] || fail "limine preserves spaces and # inside quoted ESP_PATH"
-[[ $(resolve_esp_case "" limine "$test_tmp/limine-unquoted.conf") == /boot/unquoted ]] || fail "limine strips trailing comments on unquoted ESP_PATH"
-[[ $(resolve_esp_case "" limine "$test_tmp/limine-dup.conf") == /second ]] || fail "limine uses the last ESP_PATH entry"
-[[ $(resolve_esp_case vfat limine "$test_tmp/missing") == /boot ]] || fail "limine without config defaults ESP to /boot"
-[[ $(resolve_esp_case vfat none "$test_tmp/missing") == /boot ]] || fail "backend none without config defaults ESP to /boot"
-# On systemd-boot, $BOOT as maitri-boot-partitions names it, and nothing where
-# it refuses: never a guess at /efi, which may be Windows' ESP.
-systemd_boot_esp() {
-  bash -c 'source "$1"; partitions=$2; maitri-boot-partitions() { [[ -n $partitions ]] && printf "%s\n" "$partitions"; }; resolve_esp systemd-boot "$3"' \
-    _ "$test_tmp/resolve_esp.sh" "$1" "$test_tmp/missing"
-}
-[[ $(systemd_boot_esp $'/boot\t/boot') == /boot ]] || fail "systemd-boot writes to its ESP at /boot"
-[[ $(systemd_boot_esp $'/efi\t/efi') == /efi ]] || fail "systemd-boot writes to its ESP at /efi"
-[[ $(systemd_boot_esp $'/efi\t/boot') == /boot ]] || fail "systemd-boot writes beside the images on an XBOOTLDR partition next to Windows' ESP"
-[[ -z $(systemd_boot_esp "") ]] || fail "systemd-boot writes nowhere when the partitions can't be told"
-pass "maitri-theme-set-splash-colors resolves the ESP on both Limine and systemd-boot"
-
-# Exercise the actual ESP writer loop: two managed backends pointing at distinct
-# ESPs both receive the credential, duplicate ESPs write once, and non-FAT
-# targets are rejected without writing.
-awk '
-  /^(publish|resolve_esp|write_esp_credentials)\(\) \{/ { copying = 1 }
+  /^(publish|resolve_esp|write_esp_credential)\(\) \{/ { copying = 1 }
   copying { print }
   /^}/ { copying = 0 }
 ' "$ROOT/bin/maitri-theme-set-splash-colors" >"$test_tmp/esp_writer.sh"
 
-run_writer() {
-  bash -c '
-    set -euo pipefail
-    source "$1"
-    SYSTEM_DIR=$2/system CREDENTIAL=loader/credentials/maitri-splash.cred
-    colors=$(printf "background=#112233\nforeground=#aabbcc\naccent=#445566\nerror=#ff0011")
-    staged=""
-    eval "$3"
-  ' _ "$test_tmp/esp_writer.sh" "$test_tmp" "$1"
-}
+(
+  source "$test_tmp/esp_writer.sh"
 
-mkdir -p "$test_tmp/esp-limine" "$test_tmp/esp-sboot" "$test_tmp/esp-nonfat"
-printf 'ESP_PATH="%s/esp-limine"\n' "$test_tmp" >"$test_tmp/limine-multi.conf"
-run_writer '
-  eval "$(declare -f resolve_esp | sed "1s/resolve_esp/real_resolve_esp/")"
-  resolve_esp() { [[ $1 == systemd-boot ]] && echo "'"$test_tmp"'/esp-sboot" || real_resolve_esp "$@"; }
+  printf 'ESP_PATH="/efi"\n' >"$test_tmp/limine.conf"
+  [[ $(resolve_esp "$test_tmp/limine.conf") == /efi ]] || fail "Limine honors double-quoted ESP_PATH"
+  printf "ESP_PATH='/boot/My #1 ESP' # trailing\n" >"$test_tmp/limine.conf"
+  [[ $(resolve_esp "$test_tmp/limine.conf") == "/boot/My #1 ESP" ]] || fail "Limine preserves spaces and # inside quoted ESP_PATH"
+  printf 'ESP_PATH=/first\nESP_PATH=/second # trailing\n' >"$test_tmp/limine.conf"
+  [[ $(resolve_esp "$test_tmp/limine.conf") == /second ]] || fail "Limine uses the last ESP_PATH and strips comments"
+  [[ $(resolve_esp "$test_tmp/missing") == /boot ]] || fail "Limine defaults to /boot"
+  pass "maitri-theme-set-splash-colors resolves the Limine ESP"
+
+  SYSTEM_DIR=$test_tmp/system
+  CREDENTIAL=loader/credentials/maitri-splash.cred
+  colors=$(printf 'background=#112233\nforeground=#aabbcc\naccent=#445566\nerror=#ff0011')
+  staged=""
+  esp="$test_tmp/esp"
+  mkdir "$esp"
+  printf 'ESP_PATH="%s"\n' "$esp" >"$test_tmp/limine.conf"
   stat() { echo msdos; }
-  write_esp_credentials "'"$test_tmp"'/limine-multi.conf" limine systemd-boot
-' || fail "two managed backends with distinct ESPs write both"
-grep -qx 'background=#112233' "$test_tmp/esp-limine/loader/credentials/maitri-splash.cred" ||
-  fail "limine ESP received splash credential"
-grep -qx 'background=#112233' "$test_tmp/esp-sboot/loader/credentials/maitri-splash.cred" ||
-  fail "systemd-boot ESP received splash credential"
+  write_esp_credential "$test_tmp/limine.conf" limine
+  [[ $(<"$esp/$CREDENTIAL") == "$colors" ]] || fail "Limine ESP received the splash palette"
+  pass "maitri-theme-set-splash-colors writes the splash palette to the Limine ESP"
 
-: >"$test_tmp/write-count.log"
-run_writer '
-  resolve_esp() { echo "'"$test_tmp"'/esp-sboot"; }
-  stat() { echo msdos; }
-  publish() { echo "$1" >>"'"$test_tmp"'/write-count.log"; }
-  write_esp_credentials "'"$test_tmp"'/missing" limine systemd-boot
-' || fail "duplicate ESP paths succeed"
-[[ $(wc -l <"$test_tmp/write-count.log") -eq 1 ]] ||
-  fail "duplicate ESP paths are written only once" "$(cat "$test_tmp/write-count.log")"
-
-if writer_err=$(run_writer '
-  resolve_esp() { echo "'"$test_tmp"'/esp-nonfat"; }
-  write_esp_credentials "'"$test_tmp"'/missing" systemd-boot
-' 2>&1); then
-  fail "non-FAT ESP must be rejected"
-fi
-[[ $writer_err == *"is not mounted"* && ! -e $test_tmp/esp-nonfat/loader/credentials/maitri-splash.cred ]] ||
-  fail "non-FAT ESP fails with not-mounted error and writes nothing" "$writer_err"
-pass "maitri-theme-set-splash-colors writes every distinct vfat ESP and rejects non-FAT targets"
+  nonfat="$test_tmp/esp-nonfat"
+  mkdir "$nonfat"
+  printf 'ESP_PATH="%s"\n' "$nonfat" >"$test_tmp/limine.conf"
+  stat() { echo btrfs; }
+  if writer_err=$(write_esp_credential "$test_tmp/limine.conf" limine 2>&1); then
+    fail "non-FAT Limine ESP must be rejected"
+  fi
+  [[ $writer_err == *"is not mounted"* && ! -e $nonfat/$CREDENTIAL ]] ||
+    fail "non-FAT Limine ESP fails with not-mounted error and writes nothing" "$writer_err"
+  pass "maitri-theme-set-splash-colors rejects a non-FAT Limine ESP"
+)

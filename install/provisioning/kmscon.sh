@@ -173,7 +173,7 @@ maitri_kmscon() {
       --palette-light-green="133, 220, 140" \
       --palette-light-yellow="222, 214, 96" \
       --palette-light-blue="141, 179, 255" \
-      --palette-light-magenta="176, 140, 255" \
+      --palette-light-magenta="194, 166, 254" \
       --palette-light-cyan="52, 228, 205" \
       --palette-white="255, 255, 255" \
       --palette-foreground="230, 233, 240" \

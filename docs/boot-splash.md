@@ -19,7 +19,7 @@ The encrypt hook, and the other hooks that talk to Plymouth, talk to `/usr/bin/p
 
 - `--ping` answers whether the session is up, and `ask-for-password --command=...` writes a request that the splash shows. The splash runs the command with the password on its stdin through `answer`, which reports the exit status back, and a wrong password brings the field back in the error color.
 - The attempt runs apart from Quickshell, so an unlock under way outlives the splash: `ask-for-password` waits for it, and a splash started again on another GPU shows its progress.
-- `display-message --text=...`, as `maitri-restore` sends while it restores a snapshot, shows the text under the field or the bar, the latest one only. Anything else is accepted and does nothing.
+- `display-message --text=...`, from an initramfs caller, shows the text under the field or the bar, the latest one only. Anything else is accepted and does nothing.
 - The field shows dots, or the password itself when toggled with the eye inside its right edge or Tab (automatically hiding again after 15 seconds of inactivity, on submit or when the field hides), or while Alt+F8 is held. Keys follow Plymouth's line editing (`ui/Password.qml`), but control characters never go into the password, since a shown password can't show them. The pointer shows only once it moves with the field up.
 - Where the machine has a layout other than plain US, a keyboard in the bottom-right corner names the layout being typed in, with its variant where two share a layout (Colemak and US), and a click, tap or Shift+Tab switches to the next, through sway's IPC (`xkb_switch_layout`). XKB layout shortcuts stay stripped so the corner always names the one typed in.
 - Escape, at any point, or the session ending, moves the prompt to the console, where cryptsetup asks as it does without Plymouth. The power button powers the machine off while the splash is up in the initramfs (`power-button`); from the real root on, logind answers it.
@@ -82,6 +82,6 @@ The boot splash, the login screen, and the shutdown icon take only their colors 
 
 ## Shutdown and systemd initramfs
 
-The desktop shell shows the shutdown cover while its session is active. The cover uses the themed shutdown image, with `default/splash/shutdown.png` as the fallback. After the session exits, shutdown proceeds through systemd.
+The desktop shell shows the shutdown cover while its session is active. After the graphical sessions and display manager release the seat, `maitri-shutdown-splash.service` switches to VT 63 and uses sway, seatd and Quickshell to draw the same themed heart. Both can fall back to the Amethyst heart in `default/splash/shutdown.png`. The shutdown service lets systemd proceed when the image loads, with a three-second startup deadline if the display cannot come up. `tools/brand.py` generates the fallback PNG and the shaded SVG template that `maitri-theme-set-splash-icon` renders into the themed PNG.
 
 The splash hook is a busybox runtime hook and works in a Limine UKI with the busybox baseline. A systemd initramfs, including the Apple Silicon baseline, uses the console for drive unlock. Applying boot theme colors from the ESP requires a UKI stub that exposes the credential to the initramfs. The splash uses its Amethyst defaults if the credential is absent.

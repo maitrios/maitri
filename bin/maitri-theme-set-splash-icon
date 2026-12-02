@@ -6,29 +6,11 @@
 
 import colorsys
 import re
-import struct
+import subprocess
 import sys
-import zlib
+from pathlib import Path
 
-MASK = (
-    "###############",
-    "#......#......#",
-    "#.######...##.#",
-    "#.#.........#.#",
-    "#.#.........#.#",
-    "#.#.........#.#",
-    "#.#.........#.#",
-    "###.........#.#",
-    "#.#.........#.#",
-    "#.#.........#.#",
-    "#.#.........#.#",
-    "#.#.........#.#",
-    "#.###########.#",
-    "#......#......#",
-    "########.######",
-)
-BAND_FOR_ROW = (0, 0, 0, 0, 1, 1, 2, 2, 2, 3, 3, 4, 4, 4, 4)
-BLOCK_SIZE = 12
+SHUTDOWN_ART = Path("/usr/share/maitri/default/splash/shutdown.svg")
 
 
 def shade_bands(accent_hex: str) -> list[bytes]:
@@ -56,34 +38,10 @@ def shade_bands(accent_hex: str) -> list[bytes]:
   return bands
 
 
-def png_chunk(tag: bytes, data: bytes) -> bytes:
-  return (
-      struct.pack(">I", len(data))
-      + tag
-      + data
-      + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
-  )
-
-
-def render_png(accent_hex: str) -> bytes:
-  bands = shade_bands(accent_hex)
-  size = len(MASK) * BLOCK_SIZE
-  black = b"\x00\x00\x00"
-  rows = []
-  for row_index, pattern in enumerate(MASK):
-    color = bands[BAND_FOR_ROW[row_index]]
-    scanline = b"\x00" + b"".join(
-        (color if ch == "#" else black) * BLOCK_SIZE for ch in pattern
-    )
-    rows.extend([scanline] * BLOCK_SIZE)
-
-  ihdr = struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)
-  return (
-      b"\x89PNG\r\n\x1a\n"
-      + png_chunk(b"IHDR", ihdr)
-      + png_chunk(b"IDAT", zlib.compress(b"".join(rows), 9))
-      + png_chunk(b"IEND", b"")
-  )
+def tint(svg: str, accent_hex: str) -> str:
+  for index, color in enumerate(shade_bands(accent_hex)):
+    svg = svg.replace(f"@band{index}@", f"#{color.hex()}")
+  return svg
 
 
 def main() -> int:
@@ -101,9 +59,12 @@ def main() -> int:
     )
     return 1
 
-  with open(output_path, "wb") as fh:
-    fh.write(render_png(accent_hex))
-  return 0
+  svg = tint(SHUTDOWN_ART.read_text(encoding="utf-8"), accent_hex)
+  return subprocess.run(
+      ["/usr/bin/rsvg-convert", "-w", "180", "-h", "180", "-o", output_path],
+      input=svg,
+      text=True,
+  ).returncode
 
 
 if __name__ == "__main__":

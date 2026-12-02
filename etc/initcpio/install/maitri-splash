@@ -96,7 +96,7 @@ build() {
   add_file "$source/sway.conf" /usr/lib/maitri-splash/sway.conf
   # The login screen shares these files and runs from the real root.
   for file in "$source"/ui/*.qml; do
-    [[ $file == */greeter.qml ]] && continue
+    [[ $file == */greeter.qml || $file == */shutdown.qml ]] && continue
     add_file "$file" "/usr/lib/maitri-splash/ui/${file##*/}"
   done
 

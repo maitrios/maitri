@@ -3,7 +3,8 @@ import Quickshell
 import Quickshell.Io
 
 // The theme's colors for the splash and the login screen, as
-// maitri-theme-set-splash-colors writes them, with Amethyst defaults for any it leaves out. The boot splash's copy comes off the unencrypted ESP,
+// maitri-theme-set-splash-colors writes them, with Amethyst defaults for any
+// it leaves out. The boot splash's copy comes off the unencrypted ESP,
 // so anything but a known key with a #rrggbb value is ignored.
 Scope {
   id: root
