@@ -18,6 +18,7 @@ set -euo pipefail
 config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
 
 browser_dirs=(
+  "$config_home/net.imput.helium"
   "$config_home/chromium"
   "$config_home/google-chrome"
   "$config_home/google-chrome-beta"

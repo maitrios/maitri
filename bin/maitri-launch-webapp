@@ -6,14 +6,8 @@
 browser=$(maitri-cmd-default-browser)
 
 case $browser in
-<<<<<<< HEAD
-google-chrome* | brave* | microsoft-edge* | opera* | vivaldi* | helium*) ;;
-*) browser="helium.desktop" ;;
-=======
 chromium* | google-chrome* | brave* | microsoft-edge* | opera* | vivaldi* | helium*) browsers=("$browser") ;;
-# New installs have Chrome; older ones may only have the Chromium they shipped with.
-*) browsers=(google-chrome.desktop chromium.desktop) ;;
->>>>>>> upstream
+*) browsers=(helium.desktop google-chrome.desktop chromium.desktop) ;;
 esac
 
 # Read Exec= from the same data dirs maitri-cmd-default-browser searched, as
@@ -32,7 +26,11 @@ for browser in "${browsers[@]}"; do
         break
       fi
     done <"$entry"
-    break 2
+    if [[ -n $browser_exec ]] && maitri-cmd-present "$browser_exec"; then
+      break 2
+    fi
+    browser_exec=""
+    break
   done
 done
 
@@ -40,7 +38,7 @@ done
 # which fails a keybinding silently. A web app runs in a Chromium-based
 # browser, so say that rather than claiming no browser is set.
 if [[ -z $browser_exec ]]; then
-  echo "maitri-launch-webapp: web apps need a Chromium-based browser; install Chromium with 'maitri install browser chromium'" >&2
+  echo "maitri-launch-webapp: web apps need a Chromium-based browser; install Helium with 'maitri install browser helium'" >&2
   maitri-notification-send -u critical -g 󰖟 "$(maitri-i18n browser.webappNeedsChromium)" "$(maitri-i18n browser.webappNeedsChromiumHint)"
   exit 1
 fi

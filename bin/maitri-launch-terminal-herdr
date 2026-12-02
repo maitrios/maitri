@@ -2,14 +2,9 @@
 
 # maitri:summary=Focus the herdr terminal, or launch one attached to the persistent session
 
-<<<<<<< HEAD
+# Reuse the existing window and keep Herdr's dedicated Ghostty identity.
 if maitri-cmd-present ghostty; then
-  exec setsid uwsm-app -- ghostty --class=org.maitri.herdr --working-directory="$(maitri-cmd-terminal-cwd)" -e herdr
+  exec maitri-launch-or-focus 'org\.maitri\.herdr' -- uwsm-app -- ghostty --class=org.maitri.herdr --working-directory="$(maitri-cmd-terminal-cwd)" -e herdr
+else
+  exec maitri-launch-or-focus 'org\.maitri\.herdr' -- maitri-launch-terminal --app-id=org.maitri.herdr herdr
 fi
-
-exec maitri-launch-terminal --app-id=org.maitri.herdr -e herdr
-=======
-# Its own app id, so the dock matches the window to the Herdr launcher, and a
-# second launch focuses that window instead of attaching another terminal.
-exec maitri-launch-or-focus org.maitri.herdr "maitri-launch-terminal --app-id=org.maitri.herdr herdr"
->>>>>>> upstream

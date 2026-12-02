@@ -18,12 +18,9 @@ terminal_editors="nvim vim vi nano micro hx helix fresh"
 
 if [[ -f $default_editor ]]; then
   read -r editor <"$default_editor"
+  editor=${editor:-code}
 else
-<<<<<<< HEAD
   editor="code"
-=======
-  editor="plain"
->>>>>>> upstream
 fi
 
 # sublime-text-4 ships `subl` on PATH, not `sublime_text`.
@@ -39,6 +36,13 @@ if [[ $terminal == "true" || -z ${WAYLAND_DISPLAY:-} ]] && [[ " $terminal_editor
 fi
 
 case "${editor##*/}" in
+code)
+  if [[ $inline == "true" ]]; then
+    exec "$editor" --wait -- "$@"
+  else
+    exec setsid uwsm-app -- "$editor" -- "$@"
+  fi
+  ;;
 plain)
   # Plain runs until its window closes, so $EDITOR (git commit, sudoedit)
   # waits for it inline.

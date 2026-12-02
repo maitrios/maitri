@@ -1,11 +1,7 @@
 #!/bin/bash
 
 # maitri:summary=Set the default browser for maitri and XDG handlers
-<<<<<<< HEAD
-# maitri:args=[helium|chromium|chrome|brave|brave-origin|edge|firefox|zen]
-=======
-# maitri:args=[chromium|chrome|brave|brave-origin|edge|firefox|zen|ladybird]
->>>>>>> upstream
+# maitri:args=[helium|chromium|chrome|brave|brave-origin|edge|firefox|zen|ladybird]
 # maitri:examples=maitri default browser firefox | maitri default browser brave
 
 installing=false
@@ -32,7 +28,7 @@ if (($# == 0)); then
 fi
 
 case "$1" in
-helium) browser="helium"; command="helium-browser"; desktop_id="helium.desktop"; name="Helium"; glyph= ;;
+helium) browser="helium"; command="helium-browser"; desktop_id="helium.desktop"; name="Helium"; glyph=󰖟 ;;
 chromium) browser="chromium"; command="chromium"; desktop_id="chromium.desktop"; name="Chromium"; glyph= ;;
 chrome) browser="chrome"; command="google-chrome-stable"; desktop_id="google-chrome.desktop"; name="Chrome"; glyph=󰊯 ;;
 brave) browser="brave"; command="brave"; desktop_id="brave-browser.desktop"; name="Brave"; glyph=󰖟 ;;
@@ -42,11 +38,7 @@ firefox) browser="firefox"; command="firefox"; desktop_id="firefox.desktop"; nam
 zen) browser="zen"; command="zen-browser"; desktop_id="zen.desktop"; name="Zen"; glyph=󰖟 ;;
 ladybird) browser="ladybird"; command="ladybird"; desktop_id="org.ladybird.Ladybird.desktop"; name="Ladybird"; glyph= ;;
 *)
-<<<<<<< HEAD
-  echo "Usage: maitri-default-browser <helium|chromium|chrome|brave|brave-origin|edge|firefox|zen>"
-=======
-  echo "Usage: maitri-default-browser <chromium|chrome|brave|brave-origin|edge|firefox|zen|ladybird>"
->>>>>>> upstream
+  echo "Usage: maitri-default-browser <helium|chromium|chrome|brave|brave-origin|edge|firefox|zen|ladybird>"
   exit 1
   ;;
 esac
@@ -57,16 +49,10 @@ if maitri-cmd-missing "$command"; then
   else
     maitri-install-browser "$browser" || exit 1
   fi
-elif [[ $browser != "firefox" && $browser != "zen" && $browser != "ladybird" ]] && ! maitri-install-browser-extensions --check "$browser"; then
-  # The bundled extensions reach each browser through copies taken at setup,
-  # which go stale when an extension or its id changes. Chrome's copy is a
-  # root-owned policy, so repair it where a sudo prompt can be answered.
-  if [[ $installing == "false" && $browser == "chrome" ]]; then
-    exec maitri-launch-floating-terminal-with-presentation maitri-default-browser --install "$browser"
-  else
-    [[ $installing == "true" ]] && echo "Updating $name browser extensions..."
-    maitri-install-browser-extensions "$browser" || exit 1
-  fi
+elif [[ $browser != "chrome" && $browser != "firefox" && $browser != "zen" && $browser != "ladybird" ]] &&
+  ! maitri-install-browser-extensions --check "$browser"; then
+  [[ $installing == "true" ]] && echo "Updating $name browser extensions..."
+  maitri-install-browser-extensions "$browser" || exit 1
 fi
 
 # xdg-settings checks what it set by reading the handler back, which the

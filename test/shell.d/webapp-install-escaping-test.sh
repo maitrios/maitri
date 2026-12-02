@@ -19,7 +19,7 @@ SH
 chmod +x "$mock_bin"/*
 
 export HOME="$test_tmp/home"
-export PATH="$mock_bin:$PATH"
+export PATH="$mock_bin:$ROOT/bin:$PATH"
 export MAITRI_TEST_ARGV="$test_tmp/argv"
 
 applications="$HOME/.local/share/applications"

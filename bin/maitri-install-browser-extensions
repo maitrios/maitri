@@ -1,21 +1,14 @@
 #!/bin/bash
 
 # maitri:summary=Install maitri's bundled extensions in a Chromium-based browser, or check they are current
-# maitri:args=[--check] <chromium|chrome|brave|brave-origin|edge>
-# maitri:examples=maitri install browser extensions chromium | maitri install browser extensions --check chrome
-# maitri:requires-sudo=true
+# maitri:args=[--check] <helium|chromium|brave|brave-origin|edge>
+# maitri:examples=maitri install browser extensions chromium
 # maitri:hidden=true
 
-# Every browser reaches the bundled extensions through copies taken when it was
-# set up: Chromium, Brave and Edge load them from the --load-extension line in
-# their flags file, Google Chrome (which ignores that flag) force-installs the
-# signed CRXs through its managed policy, and each profile registers native
-# hosts that must admit the extensions' ids. A new extension or new ids leave
-# those copies behind. Only Chrome's policy needs root.
+# Chromium, Helium, Brave and Edge load the bundled extensions from their
+# flags file, and each browser registers native hosts for the extensions' IDs.
 
 set -euo pipefail
-
-source "$MAITRI_PATH/install/helpers/browser-policy.sh"
 
 check=false
 if [[ ${1:-} == "--check" ]]; then
@@ -25,28 +18,21 @@ fi
 
 flags=""
 case ${1:-} in
-chrome) profile=google-chrome ;;
+helium) profile=net.imput.helium; flags=helium-browser-flags.conf ;;
 chromium) profile=chromium; flags=chromium-flags.conf ;;
 brave) profile=BraveSoftware/Brave-Browser; flags=brave-flags.conf ;;
 brave-origin) profile=BraveSoftware/Brave-Origin; flags=brave-origin-flags.conf ;;
 edge) profile=microsoft-edge; flags=microsoft-edge-stable-flags.conf ;;
 *)
-  echo "Usage: maitri-install-browser-extensions [--check] <chromium|chrome|brave|brave-origin|edge>" >&2
+  echo "Usage: maitri-install-browser-extensions [--check] <helium|chromium|brave|brave-origin|edge>" >&2
   exit 1
   ;;
 esac
 
-browser=$1
-chrome_policy_dir=/etc/opt/chrome/policies/managed
-host_dir=$HOME/.config/$profile/NativeMessagingHosts
-flags_file=$HOME/.config/$flags
+config_home=${XDG_CONFIG_HOME:-$HOME/.config}
+host_dir=$config_home/$profile/NativeMessagingHosts
+flags_file=$config_home/$flags
 shipped_extensions=$(sed -n 's/^--load-extension=//p' "$MAITRI_PATH/config/chromium-flags.conf")
-
-chrome_policy_current() {
-  browser_policy_dir_hardened "$chrome_policy_dir" &&
-    browser_policy_parents_hardened "$chrome_policy_dir" &&
-    cmp -s "$MAITRI_PATH/default/chromium/policies/chrome-extensions.json" "$chrome_policy_dir/maitri-extensions.json"
-}
 
 hosts_current() {
   local template
@@ -126,29 +112,9 @@ repair_flags() {
 }
 
 if [[ $check == "true" ]]; then
-  if [[ $browser == "chrome" ]]; then
-    chrome_policy_current && hosts_current
-  else
-    flags_current && hosts_current
-  fi
+  flags_current && hosts_current
 else
   maitri-install-chromium-copy-url
   maitri-install-chromium-ytdlp
-
-  if [[ $browser == "chrome" ]]; then
-    if ! chrome_policy_current; then
-      browser_policy_setup_dir "$chrome_policy_dir"
-      maitri-theme-set-browser
-
-      # The theme command only refreshes Chrome when the color changed, so ask a
-      # running Chrome to load the new extension policy either way.
-      if pgrep -x chrome >/dev/null; then
-        chrome_command=google-chrome-stable
-        maitri-cmd-present "$chrome_command" || chrome_command=google-chrome
-        "$chrome_command" --refresh-platform-policy --no-startup-window &>/dev/null || true
-      fi
-    fi
-  else
-    repair_flags
-  fi
+  repair_flags
 fi

@@ -22,14 +22,8 @@ image/jxl=omaview.desktop
 
 application/pdf=org.gnome.Papers.desktop
 
-<<<<<<< HEAD
 x-scheme-handler/http=helium.desktop
 x-scheme-handler/https=helium.desktop
-=======
-x-scheme-handler/http=google-chrome.desktop
-x-scheme-handler/https=google-chrome.desktop
-x-scheme-handler/mailto=HEY.desktop
->>>>>>> upstream
 
 video/mp4=omaview.desktop
 video/x-msvideo=omaview.desktop
