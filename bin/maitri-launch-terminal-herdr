@@ -6,5 +6,5 @@
 if maitri-cmd-present ghostty; then
   exec maitri-launch-or-focus 'org\.maitri\.herdr' -- uwsm-app -- ghostty --class=org.maitri.herdr --working-directory="$(maitri-cmd-terminal-cwd)" -e herdr
 else
-  exec maitri-launch-or-focus 'org\.maitri\.herdr' -- maitri-launch-terminal --app-id=org.maitri.herdr herdr
+  exec maitri-launch-or-focus 'org\.maitri\.herdr' -- maitri-launch-terminal --app-id=org.maitri.herdr -e herdr
 fi

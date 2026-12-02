@@ -37,11 +37,11 @@ maitri_path=$tmp/maitri
 mkdir -p "$stub_bin" "$maitri_path/install/helpers" "$maitri_path/config"
 printf 'browser_policy_setup_dir() { :; }\nbrowser_policy_setup_firefox_distribution() { :; }\nas_root() { "$@"; }\n' \
   >"$maitri_path/install/helpers/browser-policy.sh"
-cp "$ROOT/config/chromium-flags.conf" "$maitri_path/config/"
+cp "$ROOT/config/"{chromium,chrome,helium-browser}-flags.conf "$maitri_path/config/"
 for command in maitri-pkg-add maitri-pkg-aur-add maitri-pkg-drop maitri-install-gaming-gpu-lib32; do
   printf '#!/bin/bash\nprintf "%%s %%s\\n" "%s" "$*" >>"%s"\n' "$command" "$tmp/calls" >"$stub_bin/$command"
 done
-for command in maitri-install-chromium-copy-url maitri-install-chromium-ytdlp maitri-theme-set-browser setsid; do
+for command in maitri-install-chromium-copy-url maitri-install-chromium-ytdlp setsid; do
   printf '#!/bin/bash\nexit 0\n' >"$stub_bin/$command"
 done
 printf '#!/bin/bash\n[[ -n ${STEAM_RUNNING:-} ]]\n' >"$stub_bin/pgrep"
@@ -68,10 +68,10 @@ run() {
 # ── browsers ─────────────────────────────────────────────────────────────────
 
 declare -A flags=(
-  [chromium]=chromium-flags.conf [chrome]=chrome-flags.conf [edge]=microsoft-edge-stable-flags.conf
+  [helium]=helium-browser-flags.conf [chromium]=chromium-flags.conf [chrome]=chrome-flags.conf [edge]=microsoft-edge-stable-flags.conf
   [brave]=brave-flags.conf [brave-origin]=brave-origin-flags.conf [firefox]="" [zen]="" [ladybird]=""
 )
-for browser in chromium chrome edge brave brave-origin firefox zen ladybird; do
+for browser in helium chromium chrome edge brave brave-origin firefox zen ladybird; do
   run apple "$ROOT/bin/maitri-install-browser" "$browser" || fail "apple: $browser installs" "$(cat "$tmp/output")"
   [[ $(grep -c '^post-install ' "$tmp/calls") == 1 ]] && grep -qx "post-install $browser" "$tmp/calls" ||
     fail "apple: a $browser install runs post-install $browser once" "$(cat "$tmp/calls")"
@@ -82,18 +82,18 @@ for browser in chromium chrome edge brave brave-origin firefox zen ladybird; do
 done
 pass "apple: every browser install runs post-install <browser> after its package and flags"
 
-# Both write a fresh flags file, which starts without the Snapdragon settings.
-for browser in chromium chrome; do
+# Each browser starts with its own flags, without the Snapdragon settings.
+for browser in helium chromium chrome; do
   run qualcomm "$ROOT/bin/maitri-install-browser" "$browser" ||
     fail "qualcomm: $browser installs" "$(cat "$tmp/output")"
   grep -Eq '^--enable-features=([^[:space:]]*,)?WebRtcPipeWireCamera(,|$)' "$tmp/home/.config/${flags[$browser]}" ||
     fail "qualcomm: $browser's flags enable the PipeWire camera" "$(cat "$tmp/home/.config/${flags[$browser]}")"
   run x86 "$ROOT/bin/maitri-install-browser" "$browser" ||
     fail "x86: $browser installs" "$(cat "$tmp/output")"
-  cmp -s "$ROOT/config/chromium-flags.conf" "$tmp/home/.config/${flags[$browser]}" ||
+  cmp -s "$ROOT/config/${flags[$browser]}" "$tmp/home/.config/${flags[$browser]}" ||
     fail "x86: $browser keeps the shipped flags" "$(cat "$tmp/home/.config/${flags[$browser]}")"
 done
-pass "qualcomm: Chromium and Chrome install with PipeWire camera support, and x86 keeps the shipped flags"
+pass "qualcomm: Helium, Chromium, and Chrome install with PipeWire camera support, and x86 keeps the shipped flags"
 
 touch "$tmp/fail"
 for browser in chromium brave; do
