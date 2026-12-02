@@ -12,7 +12,8 @@ scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 mkdir -p "$scratch/bin" "$scratch/root-bin" "$scratch/drop-ins" "$scratch/modules"
 
-export PATH="$scratch/bin:$PATH"
+export PATH="$scratch/bin:$ROOT/bin:$PATH"
+export LC_ALL=C
 export CALL_LOG="$scratch/calls"
 export MAITRI_PATH="$ROOT"
 export MAITRI_KERNEL_LIMINE_CONF="$scratch/limine"
@@ -39,21 +40,12 @@ printf '$tool %s\n' "\$*" >> "\$CALL_LOG"
 SH
 done
 
-# Both halves ask which boot loader runs; systemd-boot's kernel choice belongs
-# to maitri-boot-sync, which records what it was asked.
+# efibootmgr answers both halves, so root sees Direct Boot too.
 for dir in bin root-bin; do
-  cat > "$scratch/$dir/maitri-boot-backend" <<'SH'
+  cat > "$scratch/$dir/efibootmgr" <<'SH'
 #!/bin/bash
-if [[ ${1:-} == --managed ]]; then
-  printf '%s\n' ${BOOT_MANAGED:-${BOOT_BACKEND:-limine}}
-else
-  echo "${BOOT_BACKEND:-limine}"
-fi
-SH
-  cat > "$scratch/$dir/maitri-boot-sync" <<'SH'
-#!/bin/bash
-printf 'maitri-boot-sync %s\n' "$*" >> "$CALL_LOG"
-[[ $1 != preferred ]] || echo linux-maitri
+printf 'BootCurrent: 0000\nBoot0000* Limine\tHD(1,GPT)/\\EFI\\limine\\limine_x64.efi\n'
+[[ ${DIRECT_BOOT:-0} == "0" ]] || printf 'Boot0001* maitri\tHD(1,GPT)/\\EFI\\Linux\\maitri_linux-ptl.efi\n'
 SH
 done
 
@@ -91,13 +83,13 @@ chmod +x "$scratch/bin/"* "$scratch/root-bin/"*
 reset_fixture() {
   : > "$CALL_LOG"
   rm -f "$scratch/drop-ins/"*
-  install_kernels linux linux-maitri linux-maitri-bore-o3-exp
+  install_kernels linux linux-ptl linux-ptl-edge
   cat > "$MAITRI_KERNEL_LIMINE_CONF" <<'CONF'
 KERNEL_CMDLINE[default]+="root=/dev/mapper/root rw"
-BOOT_ORDER="linux-maitri-bore-o3-exp, linux-maitri, linux-maitri-*, *, *fallback, Snapshots"
+BOOT_ORDER="linux-ptl-edge, linux-ptl, linux-ptl-*, *, *fallback, Snapshots"
 CONF
   cp "$MAITRI_KERNEL_LIMINE_CONF" "$scratch/original-limine"
-  printf '%s\n' linux-maitri-bore-o3-exp linux-maitri linux > "$MENU_FILE"
+  printf '%s\n' linux-ptl-edge linux-ptl linux > "$MENU_FILE"
 }
 
 as_root() {
@@ -109,31 +101,27 @@ as_root() {
 }
 
 reset_fixture
-[[ $("$command" list) == $'linux\nlinux-maitri\nlinux-maitri-bore-o3-exp' ]] || fail "list prints each installed kernel once"
-[[ $("$command" get) == "linux-maitri-bore-o3-exp" ]] || fail "get reads the central boot order"
-[[ $("$command") == "linux-maitri-bore-o3-exp" ]] || fail "get is the default verb"
+[[ $("$command" list) == $'linux\nlinux-ptl\nlinux-ptl-edge' ]] || fail "list prints each installed kernel once"
+[[ $("$command" get) == "linux-ptl-edge" ]] || fail "get reads the central boot order"
+[[ $("$command") == "linux-ptl-edge" ]] || fail "get is the default verb"
 printf '%s\n' 'BOOT_ORDER="linux, *" # stock kernel for now' >> "$MAITRI_KERNEL_LIMINE_CONF"
 [[ $("$command" get) == "linux" ]] || fail "an assignment with a trailing comment still counts"
 pass "list and get read installed kernels and the boot order"
 
 reset_fixture
 sed -i '/^BOOT_ORDER=/d' "$MAITRI_KERNEL_LIMINE_CONF"
-printf '%s\n' 'BOOT_ORDER="linux-t2, linux-maitri, linux-maitri-*, *, *fallback, Snapshots"' > "$scratch/drop-ins/maitri-defaults.conf"
-[[ $("$command" get) == "linux-maitri" ]] || fail "a drop-in order applies when the central config has none"
+printf '%s\n' 'BOOT_ORDER="linux-t2, linux-ptl, linux-ptl-*, *, *fallback, Snapshots"' > "$scratch/drop-ins/maitri-defaults.conf"
+[[ $("$command" get) == "linux-ptl" ]] || fail "a drop-in order applies when the central config has none"
 printf '%s\n' "BOOT_ORDER='linux, *'" > "$scratch/drop-ins/zz-local.conf"
 [[ $("$command" get) == "linux" ]] || fail "the last drop-in read wins"
-printf '%s\n' 'BOOT_ORDER="linux-maitri, *"' >> "$MAITRI_KERNEL_LIMINE_CONF"
-[[ $("$command" get) == "linux-maitri" ]] || fail "the central config wins over drop-ins"
+printf '%s\n' 'BOOT_ORDER="linux-ptl, *"' >> "$MAITRI_KERNEL_LIMINE_CONF"
+[[ $("$command" get) == "linux-ptl" ]] || fail "the central config wins over drop-ins"
 pass "get resolves the effective order the way limine-entry-tool reads it"
 
 reset_fixture
-printf '%s\n' 'BOOT_ORDER="linux-maitri-*, linux, *"' >> "$MAITRI_KERNEL_LIMINE_CONF"
+printf '%s\n' 'BOOT_ORDER="linux-ptl-*, linux, *"' >> "$MAITRI_KERNEL_LIMINE_CONF"
 [[ -z $("$command" get) ]] || fail "a wildcard first match names no kernel, so no menu row is checked"
 pass "get does not guess when a wildcard decides"
-
-reset_fixture
-[[ $(BOOT_BACKEND=systemd-boot "$command" get) == "linux-maitri" ]] || fail "on systemd-boot, get reports the kernel maitri-boot-sync prefers"
-pass "on systemd-boot, get asks maitri-boot-sync"
 
 reset_fixture
 if "$command" set linux-lts 2> "$scratch/output"; then
@@ -144,21 +132,30 @@ grep -Fq "linux-lts is not an installed kernel" "$scratch/output" || fail "the r
 pass "set only accepts installed kernels"
 
 reset_fixture
-"$command" set linux-maitri < /dev/null
+"$command" set linux-ptl < /dev/null
 [[ $(grep -c '^pkexec ' "$CALL_LOG") == "1" ]] || fail "the menu path escalates through pkexec once" "$(<"$CALL_LOG")"
-grep -Fxq "pkexec $root_half set linux-maitri" "$CALL_LOG" || fail "pkexec runs this command's root half" "$(<"$CALL_LOG")"
+grep -Fxq "pkexec $root_half set linux-ptl" "$CALL_LOG" || fail "pkexec runs this command's root half" "$(<"$CALL_LOG")"
 ! grep -q '^sudo ' "$CALL_LOG" || fail "the menu path has no terminal for sudo"
 grep -Fxq 'maitri-state set reboot-required' "$CALL_LOG" || fail "a switch asks for a reboot"
 [[ $(grep -c '^maitri-notification-send ' "$CALL_LOG") == "1" ]] || fail "only the finished switch is announced" "$(<"$CALL_LOG")"
-grep -Fxq 'maitri-notification-send -g  -t 30000 Now using linux-maitri Reboot to use new default kernel --exec maitri-system reboot' "$CALL_LOG" || fail "the notification names the kernel and reboots when clicked" "$(<"$CALL_LOG")"
+grep -Fxq 'maitri-notification-send -g  -t 30000 Now using linux-ptl Reboot to use new default kernel --exec maitri-system reboot' "$CALL_LOG" || fail "the notification names the kernel and reboots when clicked" "$(<"$CALL_LOG")"
 pass "picked from the menu, set authenticates once with pkexec and asks for a reboot"
 
 reset_fixture
-if ESCALATION_FAIL=1 "$command" set linux-maitri < /dev/null; then
+if DIRECT_BOOT=1 "$command" set linux-ptl < /dev/null 2> "$scratch/output"; then
+  fail "a switch is refused while Direct Boot bypasses the boot menu"
+fi
+! grep -Eq '^(pkexec|sudo|maitri-state) ' "$CALL_LOG" || fail "Direct Boot refuses before any prompt or reboot request" "$(<"$CALL_LOG")"
+grep -Fq "Setup > Direct Boot" "$scratch/output" || fail "the refusal says how to turn Direct Boot off"
+grep -q '^maitri-notification-send .*-u critical' "$CALL_LOG" || fail "picked from the menu, the refusal is a notification"
+pass "Direct Boot systems are told to turn it off instead of getting a switch that does nothing"
+
+reset_fixture
+if ESCALATION_FAIL=1 "$command" set linux-ptl < /dev/null; then
   fail "a cancelled prompt fails the switch"
 fi
 ! grep -q '^maitri-state ' "$CALL_LOG" || fail "a cancelled switch does not ask for a reboot"
-grep -Fxq "maitri-notification-send -g  -u critical -t 30000 Couldn't switch to linux-maitri Retry in a terminal --exec maitri-launch-floating-terminal-with-presentation maitri-kernel set linux-maitri" "$CALL_LOG" ||
+grep -Fxq "maitri-notification-send -g  -u critical -t 30000 Couldn't switch to linux-ptl Retry in a terminal --exec maitri-launch-floating-terminal-with-presentation maitri-kernel set linux-ptl" "$CALL_LOG" ||
   fail "a failed switch says so like a success does, and retries in a terminal when clicked" "$(<"$CALL_LOG")"
 pass "a cancelled or failed pkexec leaves no reboot request"
 
@@ -170,7 +167,7 @@ fi
 reset_fixture
 as_root "$command" set linux
 [[ $(grep -c '^BOOT_ORDER=' "$MAITRI_KERNEL_LIMINE_CONF") == "1" ]] || fail "one boot order remains"
-grep -Fxq 'BOOT_ORDER="linux, linux-maitri-bore-o3-exp, linux-maitri, linux-maitri-*, *, *fallback, Snapshots"' "$MAITRI_KERNEL_LIMINE_CONF" ||
+grep -Fxq 'BOOT_ORDER="linux, linux-ptl-edge, linux-ptl, linux-ptl-*, *, *fallback, Snapshots"' "$MAITRI_KERNEL_LIMINE_CONF" ||
   fail "the kernel goes first and the rest of the order follows" "$(<"$MAITRI_KERNEL_LIMINE_CONF")"
 grep -Fxq 'KERNEL_CMDLINE[default]+="root=/dev/mapper/root rw"' "$MAITRI_KERNEL_LIMINE_CONF" || fail "the kernel cmdline is preserved"
 [[ $(<"$CALL_LOG") == "limine-mkinitcpio linux" ]] || fail "only the chosen kernel is rebuilt" "$(<"$CALL_LOG")"
@@ -178,9 +175,9 @@ grep -Fxq 'KERNEL_CMDLINE[default]+="root=/dev/mapper/root rw"' "$MAITRI_KERNEL_
 pass "the root half puts the kernel first, keeps other settings, and rebuilds one kernel"
 
 reset_fixture
-as_root "$command" set linux-maitri
-as_root "$command" set linux-maitri
-grep -Fxq 'BOOT_ORDER="linux-maitri, linux-maitri-bore-o3-exp, linux-maitri-*, *, *fallback, Snapshots"' "$MAITRI_KERNEL_LIMINE_CONF" ||
+as_root "$command" set linux-ptl
+as_root "$command" set linux-ptl
+grep -Fxq 'BOOT_ORDER="linux-ptl, linux-ptl-edge, linux-ptl-*, *, *fallback, Snapshots"' "$MAITRI_KERNEL_LIMINE_CONF" ||
   fail "setting the same kernel twice does not repeat it" "$(<"$MAITRI_KERNEL_LIMINE_CONF")"
 ! grep -q '^$' "$MAITRI_KERNEL_LIMINE_CONF" || fail "repeated switches do not pile up blank lines"
 pass "switching is idempotent"
@@ -198,31 +195,31 @@ if FAIL_REBUILD=linux as_root "$command" set linux 2> /dev/null; then
   fail "a rebuild that reorders the menu and then fails still fails the switch"
 fi
 cmp -s "$MAITRI_KERNEL_LIMINE_CONF" "$scratch/original-limine" || fail "the previous boot order is restored"
-grep -Fxq 'limine-mkinitcpio linux-maitri-bore-o3-exp' "$CALL_LOG" || fail "the previous menu leader is rebuilt" "$(<"$CALL_LOG")"
-[[ $(head -n1 "$MENU_FILE") == "linux-maitri-bore-o3-exp" ]] || fail "the previous kernel leads the boot menu again" "$(<"$MENU_FILE")"
-[[ $("$command" get) == "linux-maitri-bore-o3-exp" ]] || fail "get still reports the previous default after a failed switch"
+grep -Fxq 'limine-mkinitcpio linux-ptl-edge' "$CALL_LOG" || fail "the previous menu leader is rebuilt" "$(<"$CALL_LOG")"
+[[ $(head -n1 "$MENU_FILE") == "linux-ptl-edge" ]] || fail "the previous kernel leads the boot menu again" "$(<"$MENU_FILE")"
+[[ $("$command" get) == "linux-ptl-edge" ]] || fail "get still reports the previous default after a failed switch"
 pass "a rebuild that fails after reordering the menu puts the previous kernel back in front"
 
 reset_fixture
-install_kernels linux linux-maitri-bore linux-maitri-bore-o3-exp
-printf '%s\n' 'BOOT_ORDER="linux-maitri-*, *"' >> "$MAITRI_KERNEL_LIMINE_CONF"
+install_kernels linux linux-ptl linux-ptl-edge
+printf '%s\n' 'BOOT_ORDER="linux-ptl-*, *"' >> "$MAITRI_KERNEL_LIMINE_CONF"
 cp "$MAITRI_KERNEL_LIMINE_CONF" "$scratch/original-limine"
-printf '%s\n' linux-maitri-bore linux-maitri-bore-o3-exp linux > "$MENU_FILE"
+printf '%s\n' linux-ptl linux-ptl-edge linux > "$MENU_FILE"
 if FAIL_REBUILD=linux as_root "$command" set linux 2> /dev/null; then
   fail "a failed switch fails even when the old default came from a wildcard tie"
 fi
-[[ $(head -n1 "$MENU_FILE") == "linux-maitri-bore" ]] || fail "the kernel that led the menu is restored, though get could not name it" "$(<"$MENU_FILE")"
+[[ $(head -n1 "$MENU_FILE") == "linux-ptl" ]] || fail "the kernel that led the menu is restored, though get could not name it" "$(<"$MENU_FILE")"
 pass "rollback restores the previous menu leader even when a wildcard tie hid the default"
 
 reset_fixture
 SLOW_REBUILD=linux FAIL_REBUILD=linux as_root "$command" set linux 2> /dev/null &
 first=$!
 sleep 0.3
-as_root "$command" set linux-maitri
+as_root "$command" set linux-ptl
 wait "$first" && fail "the slow switch fails"
-grep -Fxq 'BOOT_ORDER="linux-maitri, linux-maitri-bore-o3-exp, linux-maitri-*, *, *fallback, Snapshots"' "$MAITRI_KERNEL_LIMINE_CONF" ||
+grep -Fxq 'BOOT_ORDER="linux-ptl, linux-ptl-edge, linux-ptl-*, *, *fallback, Snapshots"' "$MAITRI_KERNEL_LIMINE_CONF" ||
   fail "a failed switch cannot restore its backup over a later success" "$(<"$MAITRI_KERNEL_LIMINE_CONF")"
-[[ $(head -n1 "$MENU_FILE") == "linux-maitri" ]] || fail "the later success leads the boot menu" "$(<"$MENU_FILE")"
+[[ $(head -n1 "$MENU_FILE") == "linux-ptl" ]] || fail "the later success leads the boot menu" "$(<"$MENU_FILE")"
 pass "overlapping switches run one at a time, so the last success wins"
 
 reset_fixture
@@ -234,15 +231,9 @@ cmp -s "$MAITRI_KERNEL_LIMINE_CONF" "$scratch/original-limine" || fail "a failed
 pass "a failed write keeps the previous boot order instead of deleting it"
 
 reset_fixture
-BOOT_BACKEND=systemd-boot as_root "$command" set linux
-[[ $(<"$CALL_LOG") == "maitri-boot-sync prefer linux" ]] || fail "on systemd-boot, the root half has maitri-boot-sync prefer the kernel" "$(<"$CALL_LOG")"
-cmp -s "$MAITRI_KERNEL_LIMINE_CONF" "$scratch/original-limine" || fail "on systemd-boot, Limine's boot order is left alone"
-pass "on systemd-boot, the root half sets the preferred kernel through maitri-boot-sync"
-
-# During a switch's trial Limine starts the machine and systemd-boot is staged
-# next to it: the kernel choice reaches both.
-reset_fixture
-BOOT_MANAGED="limine systemd-boot" as_root "$command" set linux
-grep -q '^limine-mkinitcpio linux$' "$CALL_LOG" || fail "during a switch, Limine's boot order is updated" "$(<"$CALL_LOG")"
-grep -qx 'maitri-boot-sync prefer linux' "$CALL_LOG" || fail "during a switch, systemd-boot prefers the kernel too" "$(<"$CALL_LOG")"
-pass "during a switch to systemd-boot, the kernel choice reaches both loaders"
+if DIRECT_BOOT=1 as_root "$command" set linux 2> /dev/null; then
+  fail "root is refused under Direct Boot too"
+fi
+cmp -s "$MAITRI_KERNEL_LIMINE_CONF" "$scratch/original-limine" || fail "a refused root switch leaves the boot order alone"
+! grep -q '^limine-mkinitcpio' "$CALL_LOG" || fail "a refused root switch rebuilds nothing"
+pass "sudo maitri-kernel set is refused under Direct Boot as well"

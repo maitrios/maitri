@@ -72,12 +72,20 @@ grep -Fqx "DeviceTree=$dtb_dir/x1p42100-asus-zenbook-14-ux3480qa.dtb" "$uki_conf
   fail "HOOK_CALLER=limine-mkinitcpio-install refreshes uki.conf" "$(<"$uki_conf")"
 pass "skips non-build Limine hook callers and runs for limine-mkinitcpio-install"
 
-# systemd-boot rebuilds invoke pre-hooks with HOOK_CALLER=maitri-boot-rebuild.
+# A later Limine build refreshes the list when the installed DTBs change.
 rm -f "$dtb_dir/x1e80100-lenovo-yoga-slim7x.dtb"
 write_dtb "$dtb_dir/x1e80100-hp-omnibook-x.dtb" "hp,omnibook-x" "qcom,x1e80100"
-HOOK_CALLER=maitri-boot-rebuild run_update >/dev/null
+HOOK_CALLER=limine-mkinitcpio-install run_update >/dev/null
 ! grep -Fq "x1e80100-lenovo-yoga-slim7x.dtb" "$uki_conf" ||
-  fail "HOOK_CALLER=maitri-boot-rebuild drops removed DTBs from uki.conf" "$(<"$uki_conf")"
+  fail "HOOK_CALLER=limine-mkinitcpio-install drops removed DTBs from uki.conf" "$(<"$uki_conf")"
 grep -Fq "$dtb_dir/x1e80100-hp-omnibook-x.dtb" "$uki_conf" ||
-  fail "HOOK_CALLER=maitri-boot-rebuild adds new DTBs to uki.conf" "$(<"$uki_conf")"
-pass "refreshes uki.conf for HOOK_CALLER=maitri-boot-rebuild"
+  fail "HOOK_CALLER=limine-mkinitcpio-install adds new DTBs to uki.conf" "$(<"$uki_conf")"
+pass "refreshes uki.conf for HOOK_CALLER=limine-mkinitcpio-install"
+
+
+# A model-specific tree has no generic managed block for the pre-hook to refresh.
+printf '[UKI]\nDeviceTree=%s\n' "$dtb_dir/x1p42100-asus-zenbook-14-ux3480qa.dtb" >"$tmp/pinned.conf"
+cp "$tmp/pinned.conf" "$uki_conf"
+HOOK_CALLER=limine-mkinitcpio-install run_update >/dev/null
+cmp -s "$tmp/pinned.conf" "$uki_conf" || fail "a Limine rebuild preserves a model-specific DeviceTree"
+pass "the Limine pre-hook leaves a model-specific device tree intact"

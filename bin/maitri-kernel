@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# maitri:summary=Show, list, or set the kernel that boots by default
+# maitri:summary=Show, list, or set the kernel Limine boots by default
 # maitri:args=[get|list|set <kernel>]
 # maitri:examples=maitri kernel | maitri kernel list | maitri kernel set linux
 # maitri:requires-sudo=true
@@ -21,15 +21,8 @@ LOCK_FILE="${MAITRI_KERNEL_LOCK:-/run/lock/maitri-kernel.lock}"
 
 usage() { echo "Usage: maitri-kernel [get|list|set <kernel>]"; }
 
-# systemd-boot starts the kernel maitri-boot-sync prefers; Limine the first one
-# BOOT_ORDER names.
-systemd_boot() {
-  [[ $(maitri-boot-backend) == systemd-boot ]]
-}
-
 # Every kernel package records its pkgbase in its module tree, and that is the
-# name Limine's boot entries and BOOT_ORDER patterns refer to, and the name
-# maitri-boot-sync keeps each kernel's boot image under.
+# name Limine's boot entries and BOOT_ORDER patterns refer to.
 installed_kernels() {
   cat "$MODULES_DIR"/*/pkgbase 2>/dev/null | sort -u
 }
@@ -88,7 +81,7 @@ write_boot_order() {
 }
 
 # The first installed kernel in the boot menu, read from the tree lines that
-# sit directly under an OS entry ("├─ linux-maitri").
+# sit directly under an OS entry ("├─ linux-ptl").
 first_menu_kernel() {
   local entry kernel
   local -a kernels entries
@@ -105,6 +98,13 @@ first_menu_kernel() {
       fi
     done
   done
+}
+
+# Direct Boot has the firmware load one UKI and skip Limine, so reordering the
+# boot menu would change nothing that boots. Read as maitri-boot-direct does,
+# from efibootmgr directly, since root runs on a PATH without maitri-*.
+direct_boot_active() {
+  efibootmgr 2>/dev/null | cut -f1 | grep -Eq '^Boot[0-9A-Fa-f]+\*[[:space:]]+maitri[[:space:]]*$'
 }
 
 # Rebuilding one kernel rewrites limine.conf in BOOT_ORDER order, which
@@ -146,19 +146,16 @@ set_kernel() {
   elif ! installed_kernels | grep -Fxq -- "$kernel"; then
     echo "Error: $kernel is not an installed kernel. Installed: $(installed_kernels | paste -sd ' ')" >&2
     exit 1
+  elif direct_boot_active; then
+    echo "Error: Direct Boot skips the boot menu. Turn it off in Setup > Direct Boot to switch kernels." >&2
+    if (( EUID != 0 )) && [[ ! -t 0 ]]; then
+      maitri-notification-send -g  -u critical "$(maitri-i18n kernel.directBoot)"
+    fi
+    exit 1
   fi
 
-  # While a switch to systemd-boot is under way both loaders can start the
-  # machine, so the choice goes to each.
   if (( EUID == 0 )); then
-    local backend
-    for backend in $(maitri-boot-backend --managed); do
-      if [[ $backend == systemd-boot ]]; then
-        maitri-boot-sync prefer "$kernel"
-      else
-        apply_kernel "$kernel"
-      fi
-    done
+    apply_kernel "$kernel"
     return
   fi
 
@@ -185,13 +182,7 @@ set_kernel() {
 }
 
 case "${1:-get}" in
-  get)
-    if systemd_boot; then
-      maitri-boot-sync preferred
-    else
-      default_kernel
-    fi
-    ;;
+  get) default_kernel ;;
   list) installed_kernels ;;
   set) set_kernel "${2:-}" ;;
   -h | --help | help) usage ;;
