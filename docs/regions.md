@@ -1,6 +1,10 @@
 # Regional defaults
 
-Regions customize install defaults independently of update channels and of the installer's language: where packages come from, which shipped web apps a fresh install gets, and its starting theme. Country identifiers are lowercase, officially assigned ISO 3166-1 alpha-2 codes. `global` is a reserved value for no country-specific additions. Only implemented profiles are accepted; maitri ships `global`, which starts new users on Amethyst.
+Regions customize install defaults independently of update channels and of the installer's language: where packages come from, which shipped web apps a fresh install gets, and its starting theme. Country identifiers are lowercase, officially assigned ISO 3166-1 alpha-2 codes. `global` is a reserved value for no country-specific additions. Global (`global`) is the only shipped edition. It starts new users on Amethyst.
+
+## Regional formats
+
+Use **Setup > Region > Formats** or `maitri region formats <code>` to set the conventions for dates, times, numbers, money, units and paper sizes. The choice is independent of both the Global edition and the interface language. Run `maitri region formats list` for the available codes or `maitri region formats default` to follow the interface language again. See [the locale reference](i18n.md#where-things-live) for the session settings.
 
 ## Runtime configuration
 
@@ -28,7 +32,7 @@ A profile adds mirrors of repositories every install already uses, never a repos
 
 ## ISO installer contract
 
-Each market gets its own media: the global ISO, and one per region profile. The companion `maitri-iso` repository reads the profiles from the runtime it bundles, so a region and its defaults can never disagree. A profile adds no package, so a market's media is the global ISO with its region preset.
+The companion `maitri-iso` repository reads the profiles from the runtime it bundles. The shipped ISO uses Global.
 
 - **Build:** the builder bundles the profiles with the runtime; it adds no repository, key or package for them.
 - **Install:** the region follows the timezone the user picked: one a profile's `timezones` lists picks that profile. Any other timezone keeps the media's region. The installer shows the result on the summary screen. Unattended installs can set the region explicitly instead. For a regional install it writes `/etc/maitri/region` before finalization, so the pacman fragments, launchers and theme all follow it.
