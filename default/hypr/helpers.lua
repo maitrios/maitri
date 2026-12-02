@@ -154,28 +154,6 @@ function o.preinstalled_bindings_enabled()
   return not file_exists((os.getenv("HOME") or "") .. "/.local/state/maitri/preinstalls-removed")
 end
 
--- The region this machine was installed for (docs/regions.md).
-function o.region()
-  local path = os.getenv("MAITRI_REGION_FILE")
-  if not path or path == "" then
-    path = "/etc/maitri/region"
-  end
-
-  local file = io.open(path, "r")
-  if not file then
-    return "global"
-  end
-
-  local region = file:read("*l")
-  file:close()
-
-  if not region or region == "" then
-    return "global"
-  end
-
-  return region
-end
-
 function o.bind(keys, description, dispatcher, options)
   local opts = options or {}
 

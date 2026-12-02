@@ -10,12 +10,9 @@ hl.on("hyprland.start", function()
   -- out of the way of the first frame.
   hl.exec_cmd("dbus-update-activation-environment --systemd --all; maitri-provision-next-boot; sleep 2; systemctl --user start maitri-browser-prewarm.service")
   hl.exec_cmd("maitri-powerprofiles-init")
-<<<<<<< HEAD
-  hl.exec_cmd(o.launch("udiskie --automount --no-notify --no-tray"))
-=======
   hl.exec_cmd("maitri-hyprland-software-rendering")
-  hl.exec_cmd(o.launch("maitri-hyprland-monitor-watch"))
->>>>>>> upstream
+  -- Keep agent panes attached to the graphical session even if started over SSH later.
+  hl.exec_cmd(o.launch("herdr server"))
 
   -- Defer background daemons that aren't needed for the first frame so
   -- maitri-shell brings up the desktop without competing for CPU and I/O.

@@ -155,14 +155,11 @@ if grep -Fq $'SUPER + SHIFT + ALT + G	GitHub' <<<"$variable_output"; then
 fi
 pass "preinstalled binding variable skips optional application bindings"
 
-echo cn >"$tmpdir/region-cn"
+printf 'cn\n' >"$tmpdir/region-cn"
 region_output=$(MAITRI_REGION_FILE="$tmpdir/region-cn" run_application_bindings "$fresh_home")
-grep -Fq $'SUPER + SHIFT + Q	Calculator' <<<"$region_output" || fail "a region keeps the hotkeys that aren't web apps"
-grep -Fq $'SUPER + SHIFT + Y	Bilibili' <<<"$region_output" || fail "China binds its own web apps"
-for binding in $'SUPER + SHIFT + A	ChatGPT' $'SUPER + SHIFT + E	Email' $'SUPER + SHIFT + Y	YouTube' $'SUPER + SHIFT + M	Music' $'SUPER + SHIFT + G	Signal'; do
-  if grep -Fq "$binding" <<<"$region_output"; then fail "China binds none of the global web app hotkeys" "$binding"; fi
-done
-pass "the region picks its web app hotkeys file"
+grep -Fq $'SUPER + SHIFT + Y\tYouTube' <<<"$region_output" ||
+  fail "legacy region settings still load the default app bindings"
+pass "legacy region settings still load the default app bindings"
 
 no_bindings_home="$tmpdir/no-bindings-home"
 mkdir -p "$no_bindings_home"
@@ -257,14 +254,13 @@ number_claims=$(cut -f1 <<<"$panels_output" | grep -cE '^SUPER \+ CTRL \+ code:1
   fail "only the bar panel hotkeys bind SUPER + CTRL + a number" "$number_claims"
 pass "bar panel hotkeys bind SUPER + CTRL + a number without a collision"
 
-<<<<<<< HEAD
 grep -Fqx "SUPER + CTRL + D"$'\t'"Display" <<<"$panels_output" ||
   fail "SUPER + CTRL + D opens the Display panel"
 ! grep -qE "Monitor scaling|Toggle laptop display" <<<"$panels_output" ||
   fail "no default binding changes monitor config behind hyprmoncfgd's back"
 pass "the only display binding opens the Display panel"
 
-=======
+
 # Native Linux Steam games keep their own window class instead of
 # steam_app_<appid>, so steam.lua detects them from SteamGameId in
 # /proc/<pid>/environ on window.open and starts them fullscreen.
@@ -346,4 +342,3 @@ focus(other)
 assert(typing == false, "a user's own disable_while_typing = false should survive leaving a game")
 LUA
 pass "touchpad stays live while typing only while a game has focus"
->>>>>>> upstream

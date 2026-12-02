@@ -1,5 +1,3 @@
-local keyboard = require("default.hypr.keyboard")
-
 o.bind("SUPER + W", "Close window", hl.dsp.window.close())
 o.bind("SUPER + Q", "Close window", hl.dsp.window.close())
 o.bind("CTRL + ALT + DELETE", "Close all windows", "maitri-hyprland-window-close-all")
@@ -104,10 +102,3 @@ o.bind("SUPER + ALT + mouse_up", "Previous window in group", hl.dsp.group.prev()
 for index = 1, 5 do
   o.bind("SUPER + ALT + code:" .. tostring(index + 9), "Switch to group window " .. index, hl.dsp.group.active({ index = index }))
 end
-<<<<<<< HEAD
-=======
-
-local slash = keyboard.key("SLASH")
-o.bind("SUPER + " .. slash, "Monitor scaling up", "maitri-hyprland-monitor-scaling up")
-o.bind("SUPER + ALT + " .. slash, "Monitor scaling down", "maitri-hyprland-monitor-scaling down")
->>>>>>> upstream
