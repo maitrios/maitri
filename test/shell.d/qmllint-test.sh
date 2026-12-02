@@ -88,6 +88,15 @@ for path, value_type, prop in (
              "This is likely due to a missing dependency entry or a type not being exposed declaratively.")
   KNOWN_METADATA_BUGS.add((path, "unresolved-type", message))
 
+# The vendored display panel follows its own upstream. Match only these
+# known imports so other unused imports in those files still fail lint.
+VENDORED_UNUSED_IMPORTS = {
+  "shell/plugins/panels/display/Panel.qml": "import QtQuick.Controls as Controls",
+  "shell/plugins/panels/display/ProfileActionsMenu.qml": "import QtQuick.Controls",
+  "shell/plugins/panels/display/ScaleField.qml": 'import "Model.js" as Model',
+  "shell/plugins/panels/display/tests/qml/tst_ProfileActionsMenu.qml": "import QtQuick.Controls",
+}
+
 issues = []
 reported = set()
 for entry in data.get("files", []):
@@ -98,6 +107,11 @@ for entry in data.get("files", []):
     msg = w.get("message", "")
     if (rel, wid, msg) in KNOWN_METADATA_BUGS:
       continue
+    line = w.get("line", 0)
+    if wid == "unused-imports" and msg == "Unused import" and rel in VENDORED_UNUSED_IMPORTS and line > 0:
+      with open(os.path.join(root, rel), encoding="utf-8") as source:
+        if source.read().splitlines()[line - 1].strip() == VENDORED_UNUSED_IMPORTS[rel]:
+          continue
     issues.append(f"{rel}:{w.get('line', 0)}:{w.get('column', 0)}: [{wid}] {msg}")
 
 missing = sorted(expected - reported)

@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.Commons
 import qs.Commons as Commons
+import qs.Ui
 import "Model.js" as Model
 import "IdentifyModel.js" as IdentifyModel
 
@@ -423,7 +424,7 @@ Item {
       }
 
       screen: modelData
-      visible: root.opened
+      visible: root.opened && !remapGuard.remapping
       color: "transparent"
       exclusionMode: ExclusionMode.Ignore
       WlrLayershell.namespace: "hyprmoncfg-preview-guard"
@@ -442,6 +443,11 @@ Item {
       }
       onOwnsDialogChanged: guardWindow.restoreInputFocus()
       Component.onCompleted: guardWindow.restoreInputFocus()
+
+      ScreenMoveRemap {
+        id: remapGuard
+        window: guardWindow
+      }
 
       Rectangle {
         anchors.fill: parent
