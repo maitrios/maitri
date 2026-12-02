@@ -6,8 +6,9 @@
 linux-maitri
 linux-maitri-headers
 # Release firmware (1.0 and later) drives the panel from the GPU.
-nvidia-open-dkms
+linux-maitri-nvidia-open
 nvidia-utils
 libva-nvidia-driver
+nvidia-container-toolkit
 # maitri-n1x-probe uses lspci.
 pciutils

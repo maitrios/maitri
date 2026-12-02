@@ -6,5 +6,5 @@
 # only pulled in on machines that have one.
 
 if maitri-audio-tuning match >/dev/null; then
-  maitri-pkg-add lsp-plugins-lv2
+  MAITRI_PKG_DEFER=1 maitri-pkg-add lsp-plugins-lv2
 fi

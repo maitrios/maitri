@@ -1,7 +1,10 @@
 #!/bin/bash
 
 # maitri:summary=Set and show lightweight desktop notification reminders
-# maitri:args=[-i|--interactive] | <minutes> [message] | show [-j|--json] | clear
+# maitri:subcommand=<minutes> [message] — Remind after the given number of minutes
+# maitri:subcommand=-i|--interactive — Ask for the minutes and message
+# maitri:subcommand=show [-j|--json] — Show the pending reminders
+# maitri:subcommand=clear — Cancel all pending reminders
 # maitri:examples=maitri reminder -i | maitri reminder 5 | maitri reminder 30 "Check the oven" | maitri reminder show | maitri reminder show --json | maitri reminder clear
 
 set -euo pipefail

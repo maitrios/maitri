@@ -6,6 +6,7 @@
 # Arch Linux ARM's before its repositories replace the offline ones, and trust
 # every installed keyring before the first signed sync.
 source "$MAITRI_PATH/install/helpers/pacman.sh"
+source "$MAITRI_PATH/install/helpers/pacman-keyring.sh"
 source "$MAITRI_PATH/install/helpers/image-target.sh"
 platform=$(maitri-hw-platform)
 templates=$(maitri_pacman_templates "$platform")
@@ -25,13 +26,14 @@ channel=${MAITRI_MIRROR:-}
 "$MAITRI_PATH/bin/maitri-apply-pacman" "$channel"
 
 # An image build leaves the keyring to each machine's first boot, so no two
-# share a master key (install/helpers/image-target.sh).
+# share a master key (install/helpers/image-target.sh). An install's keyring
+# was started at the beginning of system setup (config/pacman-keyring.sh) and
+# lands here, or is made here when it wasn't.
 if (( alarm_keyring )); then
   if maitri_image_init && maitri_image_manifest_present; then
     install -m 0644 /dev/null "$maitri_image_keyring_request"
   else
-    pacman-key --init
-    pacman-key --populate
+    maitri_pacman_keyring_finish
   fi
 fi
 
@@ -41,5 +43,3 @@ if [[ -f $MAITRI_PATH/etc-overrides/cups-cups-files.conf && -f /etc/cups/cups-fi
   install -m 0640 -o root -g cups "$MAITRI_PATH/etc-overrides/cups-cups-files.conf" /etc/cups/cups-files.conf
   rm -f /etc/cups/cups-files.conf.pacnew
 fi
-
-source "$MAITRI_INSTALL/hardware/pacman.sh"

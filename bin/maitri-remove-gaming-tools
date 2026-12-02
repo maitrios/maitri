@@ -1,0 +1,12 @@
+#!/bin/bash
+
+# maitri:summary=Remove gaming performance tools (MangoHud, Gamescope, GameMode).
+# maitri:requires-sudo=true
+
+set -e
+
+echo "Removing gaming performance tools..."
+maitri-pkg-drop mangohud gamescope gamemode lib32-mangohud lib32-gamemode
+
+echo ""
+echo "Gaming performance tools have been removed."

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Agent
+Comment=Start a coding agent in a terminal
+Exec=maitri-agent --pick
+Icon=maitri-agent
+X-maitri-Titlebar-Icon=maitri-agent-logo
+StartupWMClass=org.maitri.agent
+Terminal=false
+Type=Application
+Categories=Development;
+X-maitri-Dock-Click=new

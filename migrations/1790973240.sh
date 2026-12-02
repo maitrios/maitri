@@ -7,7 +7,7 @@ if ! maitri-hw-match "H7407BA"; then
   exit 0
 fi
 
-maitri-pkg-add asus-proart-p14-speaker-firmware
+maitri-pkg-add asus-proart-p14-audio
 
 if maitri-audio-tuning match >/dev/null 2>&1; then
   maitri-pkg-add lsp-plugins-lv2

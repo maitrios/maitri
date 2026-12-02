@@ -1,0 +1,20 @@
+#!/bin/bash
+
+# maitri:summary=Rebuild the boot images with the boot splash's current files
+# maitri:hidden=true
+# maitri:requires-sudo=true
+
+# The boot splash copies programs and libraries from other packages into the
+# image (etc/initcpio/install/maitri-splash), which no other rebuild watches.
+# Nothing to rebuild where the HOOKS baseline doesn't name maitri-splash.
+
+set -euo pipefail
+
+hooks=$(bash -c 'source <(cat -- /etc/mkinitcpio.conf /etc/mkinitcpio.conf.d/*.conf 2>/dev/null) && echo " ${HOOKS[*]} "')
+[[ $hooks == *" maitri-splash "* ]] || exit 0
+
+if [[ $(maitri-boot-backend) == none ]]; then
+  mkinitcpio -P
+else
+  maitri-boot-rebuild
+fi

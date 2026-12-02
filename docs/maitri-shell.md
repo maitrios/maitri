@@ -9,6 +9,11 @@ A single long-running [Quickshell](https://quickshell.org/) instance
 that hosts the maitri desktop. The bar, panels, overlays, menus, and
 services all run inside as plugins. Hyprland autostart launches the
 shell via `maitri-launch-shell`; restart it with `maitri-restart-shell`.
+On a new login the launcher also starts the startup cover, a short-lived
+instance of its own (`shell/startup-cover.qml`).
+
+A restart has a cover too (`shell/restart-cover.qml`): a still of each screen that `maitri-restart-shell` holds over the desktop while the shell is swapped underneath, and fades out once the fresh shell reports `desktopReady`, so the bar and wallpaper never visibly leave and windows do not resize around a missing bar. The cover takes no input and lets go after four seconds whatever the restart is doing.
+
 IPC is the canonical way for CLIs to talk to a running shell —
 `maitri-shell` forwards a call and fails when the shell is not running
 (`-q` makes it quiet best-effort; `MAITRI_SHELL_IPC_TIMEOUT` bounds the
@@ -118,6 +123,14 @@ bar from the CLI — `use | reset | defaults | position | background | put |
 move | set | get`, with placement flags such as `--section` and `--index`.
 The lower-level IPC methods remain available through `maitri-shell shell ...`.
 
+## Keeping the clock current
+
+The clock's `WallClock` moves only on its next whole-minute tick (whole-second with a seconds format), and its Qt timer counts on `CLOCK_MONOTONIC`. So after a resume, a stepped clock or a new timezone the label keeps the old time until that tick, up to a minute later. `maitri-clock-resync.timer` closes that gap without a process or a poll. `maitri-settings` ships it and `maitri-clock-resync.service` in `/usr/lib/systemd/user`; first-run enables the timer on new installs and a migration enables it on existing ones.
+
+`OnClockChange=yes` makes the user manager wait on a `timerfd` created with `TFD_TIMER_CANCEL_ON_SET`. The kernel cancels that timerfd when `CLOCK_REALTIME` jumps against `CLOCK_MONOTONIC`, which a resume from suspend, an NTP step, `settimeofday` and `timedatectl set-time` all do. `OnTimezoneChange=yes` fires when `/etc/localtime` is replaced or relinked, which `timedatectl set-timezone` and `ln -sf` both do. The timer starts the service, which runs `maitri-shell -q maitri.clock resync`.
+
+`resync` makes the label's `WallClock` and the calendar's re-read the time and arm their next tick from now. Unlike `refresh`, it leaves a month the user is browsing in the calendar where it is. A plugin with a clock of its own can register an IPC method that does the same and have a user unit call it.
+
 ## Elsewhen
 
 Elsewhen (`maitri.elsewhen`), the world clock, is a first-party plugin in `shell/plugins/panels/elsewhen/`; [`elsewhen.md`](elsewhen.md) covers how it works. It shipped as the separate `elsewhen` package under the id `omacom.elsewhen` until it moved in. New installs place it immediately after the clock, before Weather; the placement migration uses `maitri bar put maitri.elsewhen --after maitri.clock`, which preserves an existing placement and uses Elsewhen's normal right-side placement if the clock is absent. With no shell to ask, as in an update from a TTY, it skips the placement rather than failing the update. A later migration renames existing `omacom.elsewhen` entries in `shell.json`, keeping their settings, and removes the retired package and any dev-checkout link to its `/usr/share/maitri` path, leaving links and checkouts the user made alone.
@@ -133,6 +146,7 @@ or `maitri.power`. There is no `bar` target.
 | Method                                | Effect                          |
 |---------------------------------------|---------------------------------|
 | `ping`                                | health check                    |
+| `desktopReady`                       | whether the bar and wallpaper are up |
 | `summon <id> <payloadJson>`           | load + open a plugin            |
 | `hide <id>`                           | close a previously-summoned     |
 | `toggle <id> <payloadJson>`           | summon if closed, hide if open  |
@@ -151,6 +165,7 @@ or `maitri.power`. There is no `bar` target.
 | `listPlugins`                         | JSON of every discovered plugin |
 | `listShellConfig`                     | effective shell.json as JSON    |
 | `debugBarGeometry`                    | bar geometry dump for debugging |
+| `debugBarWidgetSpans`                 | stretches of the bar that hold widgets |
 
 `setPluginEnabled` takes a string; only literal `"true"` enables. Methods
 answer on stdout with exit 0 — `ok` on success, `unknown` or an error
@@ -168,7 +183,7 @@ string on a miss.
   "bar": {
     "id": "maitri.bar",
     "position": "top",
-    "background": "opaque",
+    "background": "none",
     "layout": {
       "left":        [ { "id": "maitri.menu" } ],
       "centerBegin": [ { "id": "maitri.indicators" } ],

@@ -6,7 +6,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/base-test.sh"
 test_tmp=$(mktemp -d)
 trap 'rm -rf "$test_tmp"' EXIT
 export HOME="$test_tmp/home" XDG_CONFIG_HOME="$test_tmp/config" MAITRI_PATH="$ROOT"
-export DICTATION_LOG="$test_tmp/calls" DICTATION_INSTALLED="voxtype superwhisper"
+export DICTATION_LOG="$test_tmp/calls" DICTATION_INSTALLED="voxtype superwhisper hex"
 mkdir -p "$test_tmp/bin" "$XDG_CONFIG_HOME/maitri/defaults"
 export PATH="$test_tmp/bin:$ROOT/bin:$PATH"
 config="$XDG_CONFIG_HOME/maitri/defaults/dictation"
@@ -47,7 +47,41 @@ fi
 exit "${DICTATION_EXIT:-0}"
 SH
 done
-for command in maitri-pkg-add maitri-notification-send hyprctl maitri-restart-hyprctl maitri-restart-shell; do
+# Like Hex: control commands exit 3 until `hex start` brings it up,
+# `stop --print` hands back the transcript instead of pasting it and exits 1
+# when nothing is recording, and `status --json` reports a recording a moment
+# after it starts (HEX_STATUS_LAG keeps it reporting idle; HEX_STATUS_EXIT
+# makes it fail to answer).
+export HEX_STATE="$test_tmp/hex-state"
+echo idle > "$HEX_STATE"
+cat > "$test_tmp/bin/hex" <<'SH'
+#!/bin/bash
+[[ $1 == "status" ]] || printf 'hex %s\n' "$*" >> "$DICTATION_LOG"
+if [[ $1 == "model" ]]; then
+  exit "${HEX_MODEL_EXIT:-0}"
+elif [[ $1 == "start" ]]; then
+  echo idle > "$HEX_STATE"
+elif [[ ! -e $HEX_STATE ]]; then
+  exit 3
+elif [[ $* == "status --json" ]]; then
+  [[ -z ${HEX_STATUS_EXIT:-} ]] || exit "$HEX_STATUS_EXIT"
+  if [[ $(< "$HEX_STATE") == "dictating" && -z ${HEX_STATUS_LAG:-} ]]; then
+    echo '{"capture":{"state":"recording","recording":"dictation"}}'
+  else
+    echo '{"capture":{"state":"idle","recording":null}}'
+  fi
+elif [[ $* == "dictation start" ]]; then
+  echo dictating > "$HEX_STATE"
+elif [[ $* == "dictation stop --print" ]]; then
+  if [[ $(< "$HEX_STATE") != "dictating" ]]; then
+    echo "hex: dictation isn't recording; nothing to print" >&2
+    exit 1
+  fi
+  echo idle > "$HEX_STATE"
+  echo hello
+fi
+SH
+for command in maitri-pkg-add maitri-clipboard-paste-text maitri-notification-send hyprctl maitri-restart-hyprctl maitri-restart-shell; do
   cat > "$test_tmp/bin/$command" <<'SH'
 #!/bin/bash
 printf '%s %s\n' "${0##*/}" "$*" >> "$DICTATION_LOG"
@@ -95,19 +129,43 @@ if maitri-default-dictation '../invalid' > "$test_tmp/output" 2>&1; then fail "i
 pass "Defaults delegates setup without prematurely selecting a backend"
 
 
-for backend in voxtype superwhisper; do
+for backend in voxtype superwhisper hex; do
   printf '%s\n' "$backend" > "$config"
   [[ $(maitri-default-dictation) == "$backend" ]] || fail "configured backend is readable"
   : > "$DICTATION_LOG"
   for action in start stop toggle; do maitri dictation "$action"; done
   if [[ $backend == "voxtype" ]]; then
     expected=$'voxtype record start\nvoxtype status\nvoxtype record stop\nvoxtype record toggle'
-  else
+  elif [[ $backend == "superwhisper" ]]; then
     expected=$'superwhisper start\nsuperwhisper stop\nsuperwhisper record'
+  else
+    expected=$'hex dictation start\nhex dictation stop --print\nmaitri-clipboard-paste-text --universal hello\nhex dictation start'
   fi
   [[ $(cat "$DICTATION_LOG") == "$expected" ]] || fail "adapter dispatches recording for $backend"
 done
 pass "built-in adapters implement start stop and toggle"
+
+: > "$DICTATION_LOG"
+maitri-dictation-hex toggle
+[[ $(cat "$DICTATION_LOG") == $'hex dictation stop --print\nmaitri-clipboard-paste-text --universal hello' ]] || fail "toggling a recording Hex pastes its transcript"
+: > "$DICTATION_LOG"
+maitri-dictation-hex start
+HEX_STATUS_LAG=1 maitri-dictation-hex stop
+[[ $(cat "$DICTATION_LOG") == $'hex dictation start\nhex dictation stop --print\nmaitri-clipboard-paste-text --universal hello' ]] || fail "a quick push-to-talk tap stops Hex before its status reports the recording"
+output=$(maitri-dictation-hex stop 2>&1) && [[ -z $output ]] || fail "stopping an idle Hex succeeds quietly"
+if HEX_STATUS_EXIT=5 maitri-dictation-hex stop 2>/dev/null; then
+  fail "a failed stop is reported when Hex can't confirm nothing is recording"
+fi
+: > "$DICTATION_LOG"
+maitri-dictation-hex start
+TMPDIR="$test_tmp/missing" maitri-dictation-hex stop 2>/dev/null
+[[ $(cat "$DICTATION_LOG") == $'hex dictation start\nhex dictation stop --print\nmaitri-clipboard-paste-text --universal hello' ]] || fail "Hex still stops when no temporary file can be made"
+rm "$HEX_STATE"
+maitri-dictation-hex stop || fail "stopping Hex succeeds when it is not running, so switching away works"
+: > "$DICTATION_LOG"
+maitri-dictation-hex start
+[[ $(cat "$DICTATION_LOG") == $'hex dictation start\nhex start\nhex dictation start' ]] || fail "starting launches a stopped Hex, then records"
+pass "Hex pastes its transcript itself, stops quietly when idle, and starts Hex to record"
 
 cat > "$test_tmp/bin/maitri-dictation-future-backend" <<'SH'
 #!/bin/bash
@@ -216,12 +274,23 @@ wait "$reader" || fail "concurrent readers always see a complete selection"
 printf '%s\n' voxtype > "$config"
 pass "selection updates are atomic for concurrent readers"
 
+mkdir -p "$XDG_CONFIG_HOME/maitri/defaults"
+printf 'XKBLAYOUT=us\n' > "$XDG_CONFIG_HOME/maitri/keyboard-layouts"
+rm -f "$config"
 lua - <<'LUA' || fail "dictation shortcuts require a selection without limiting backend names"
 local root = os.getenv("ROOT")
+local cfg = os.getenv("XDG_CONFIG_HOME") .. "/maitri/defaults/dictation"
+package.path = root .. "/?.lua;" .. package.path
 local selected, installed, bindings = nil, true, {}
-io.popen = function(command)
-  assert(command == "maitri-default-dictation 2>/dev/null")
-  return { read = function() return selected end, close = function() end }
+local function set_selected(value)
+  selected = value
+  if value then
+    local f = assert(io.open(cfg, "w"))
+    f:write(value .. "\n")
+    f:close()
+  else
+    os.remove(cfg)
+  end
 end
 o = {
   cmd_missing = function(command)
@@ -236,7 +305,7 @@ o = {
 }
 dofile(root .. "/default/hypr/bindings/dictation.lua")
 assert(#bindings == 0, "unconfigured dictation leaves application keys available")
-selected = "some-backend"
+set_selected("some-backend")
 dofile(root .. "/default/hypr/bindings/dictation.lua")
 local function binds(keys, command)
   for _, binding in ipairs(bindings) do
@@ -255,6 +324,37 @@ assert(not o.dictation_installed(), "personal dictation keys release their keys 
 LUA
 pass "Alt + Space toggles dictation and Right Alt records while held, once a backend is installed"
 
+# Hyprland resolves binds against the first layout, so Right Alt is Alt_R when
+# US leads and ISO_Level3_Shift when an AltGr layout does. Where any layout
+# types with AltGr, Right Alt records only once held alone, so AltGr + 2 still
+# types @. Prints each push-to-talk key, and "hold" when it waits like that.
+printf 'some-backend\n' > "$config"
+push_to_talk() {
+  printf 'XKBLAYOUT=%s\nXKBVARIANT=%s\n' "$1" "${2:-}" > "$XDG_CONFIG_HOME/maitri/keyboard-layouts"
+  lua - <<'LUA'
+local root = os.getenv("ROOT")
+package.path = root .. "/?.lua;" .. package.path
+o = {
+  cmd_missing = function() return false end,
+  bind = function() end,
+  bind_hold = function(keys, _, _, _, _, options)
+    local alone = options.long_press and options.non_consuming
+    print(keys .. (alone and " hold" or ""))
+  end,
+}
+dofile(root .. "/default/hypr/bindings/dictation.lua")
+LUA
+}
+[[ $(push_to_talk us) == "ALT + Alt_R" ]] || fail "US keeps the instant Right Alt hold" "$(push_to_talk us)"
+[[ $(push_to_talk dk) == $'ALT + Alt_R hold\nISO_Level3_Shift hold' ]] || fail "a leading AltGr layout holds AltGr alone to dictate" "$(push_to_talk dk)"
+[[ $(push_to_talk us,se) == $'ALT + Alt_R hold\nISO_Level3_Shift hold' ]] || fail "AltGr behind US keeps typing @" "$(push_to_talk us,se)"
+[[ $(push_to_talk us intl) == $'ALT + Alt_R hold\nISO_Level3_Shift hold' ]] || fail "US International keeps AltGr for typing" "$(push_to_talk us intl)"
+mkdir -p "$XDG_CONFIG_HOME/fcitx5"
+printf '[Groups/0/Items/0]\nName=keyboard-us\n[Groups/0/Items/1]\nName=keyboard-se\n' > "$XDG_CONFIG_HOME/fcitx5/profile"
+[[ $(push_to_talk us) == $'ALT + Alt_R hold\nISO_Level3_Shift hold' ]] || fail "Fcitx Swedish keeps AltGr for typing" "$(push_to_talk us)"
+rm -r "$XDG_CONFIG_HOME/fcitx5" "$XDG_CONFIG_HOME/maitri/keyboard-layouts"
+pass "Right Alt records at once on US and once held alone where it is AltGr"
+
 # Fresh users receive the backend choice through the settings package's skel.
 cp "$ROOT/config/maitri/defaults/dictation" "$config"
 [[ $(maitri-default-dictation) == "voxtype" ]] || fail "fresh users default to Voxtype"
@@ -268,12 +368,12 @@ package.loaded["default.hypr.paths"] = { config_home = "/config" }
 local selected, available, loaded = "superwhisper", true, {}
 local missing = false
 o = { cmd_missing = function() return missing end }
-local real_open, real_popen, real_dofile = io.open, io.popen, dofile
-io.popen = function(command)
-  assert(command == "maitri-default-dictation 2>/dev/null")
-  return { read = function() return selected end, close = function() end }
-end
+local real_open, real_dofile = io.open, dofile
 io.open = function(path)
+  if path == "/config/maitri/defaults/dictation" then
+    if selected then return { read = function() return selected end, close = function() end } end
+    return nil
+  end
   assert(path == "/config/" .. selected .. "/shortcuts.lua")
   if available then return { close = function() end } end
 end
@@ -304,7 +404,7 @@ assert(#loaded == 2, "a backend must not escape the config directory")
 selected = nil
 load_backend()
 assert(#loaded == 2, "no installed backend must leave configuration usable")
-io.open, io.popen, dofile = real_open, real_popen, real_dofile
+io.open, dofile = real_open, real_dofile
 LUA
 pass "desktop integration follows the selected backend without personal Hyprland config"
 
@@ -352,3 +452,15 @@ printf '%s\n' voxtype > "$config"
 maitri-remove-dictation-superwhisper
 [[ $(cat "$config") == "voxtype" ]] || fail "removing Superwhisper preserves another selected backend"
 pass "Superwhisper removal clears its selection and owned links while preserving user data and other backends"
+
+printf '%s\n' voxtype > "$config"
+if HEX_MODEL_EXIT=1 maitri-install-dictation-hex > "$test_tmp/output" 2>&1; then fail "failed Hex model download must fail"; fi
+[[ $(cat "$config") == "voxtype" ]] || fail "failed Hex setup preserves selection"
+maitri-install-dictation-hex > "$test_tmp/output" 2>&1
+[[ $(cat "$config") == "hex" ]] || fail "installer selects Hex"
+maitri-remove-dictation-hex
+[[ ! -e $config ]] || fail "Hex removal clears its selection"
+printf '%s\n' voxtype > "$config"
+maitri-remove-dictation-hex
+[[ $(cat "$config") == "voxtype" ]] || fail "removing Hex preserves another selected backend"
+pass "Hex installer selects Hex only after setup succeeds, and removal clears only its own selection"

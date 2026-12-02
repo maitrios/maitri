@@ -11,6 +11,11 @@
 #   xdg-terminal-exec yaru-icon-theme yay
 # Adding a non-Arch package here means adding its PKGBUILD to maitri-pkgs first.
 
+<<<<<<< HEAD
+=======
+adwaita-cursors
+aether
+>>>>>>> upstream
 alsa-utils
 asdcontrol
 avahi
@@ -23,7 +28,13 @@ bluez-utils
 bolt
 brightnessctl
 btop
+<<<<<<< HEAD
 chezmoi
+=======
+cliamp
+cmake
+crun
+>>>>>>> upstream
 cups
 cups-filters
 cups-pk-helper
@@ -33,11 +44,11 @@ docker-buildx
 docker-compose
 dosfstools
 dotnet-runtime
-evince
 exfatprogs
 expac
 eza
 fakeroot
+fantasi
 fastfetch
 fcitx5
 fcitx5-chewing
@@ -50,17 +61,32 @@ fcitx5-table-extra
 fd
 ffmpeg
 ffmpegthumbnailer
+<<<<<<< HEAD
 fish
 fish-pure-prompt
 fontconfig
 foot
 fzf
 ghostty
+=======
+flowtunes
+folio
+fontconfig
+foot
+fzf
+ghostscript
+>>>>>>> upstream
 git
 gnome-calculator
 gnome-disk-utility
 gnome-keyring
 gnome-themes-extra
+<<<<<<< HEAD
+=======
+google-chrome
+greetd
+grim
+>>>>>>> upstream
 gpu-screen-recorder
 grim
 gum
@@ -76,13 +102,16 @@ hyprmoncfg
 hyprpicker
 hyprsunset
 imagemagick
-imv
 inetutils
 inotify-tools
 inxi
 jq
 kernel-modules-hook
+<<<<<<< HEAD
 lazydocker
+=======
+kmscon
+>>>>>>> upstream
 lazygit
 less
 libreoffice-fresh
@@ -97,8 +126,10 @@ maitri-mail
 maitri-nvim
 maitri-vicinae-extension
 man-db
+maplemono-nf-cn-basic
 mariadb-libs
 mise-bin
+<<<<<<< HEAD
 moonlight-qt
 mpv
 mpv-mpris
@@ -106,17 +137,49 @@ nano
 nautilus
 nautilus-python
 networkmanager
+=======
+monologue
+gnome-disk-utility
+nodejs
+>>>>>>> upstream
 noto-fonts
-noto-fonts-cjk
+noto-fonts-cjk-vf
 noto-fonts-emoji
 nss-mdns
 nvim
 obsidian
+<<<<<<< HEAD
+=======
+omacalc
+omacut
+omaview
+omawrite
+maitri-nvim
+maitri-hyprland-titlebars
+# Local model recipes and their engine.
+maitri-local-ai
+# Stock power-profiles-daemon has no cppc_cpufreq driver, so profiles do nothing
+# on ARM laptops. Back to stock once upstream merges MR !236 and !239.
+maitri-power-profiles-daemon
+maitri-screensaver
+maitri-themes-intros
+maitri-themes-loops
+omasnap
+# OWE owns desktop video backgrounds and feeds the lock screen its frames.
+owe
+>>>>>>> upstream
 pacman-contrib
 pamixer
+papers
+pi-coding-agent
 pinta
+plain
+playwright-cli
 plocate
+# Draws the shutdown splash, and the unlock prompt in a systemd initramfs (Apple
+# Silicon's); maitri-splash draws it in the busybox one.
 plymouth
+podman
 postgresql-libs
 power-profiles-daemon
 python-gobject
@@ -130,9 +193,19 @@ qt6-imageformats
 qt6-multimedia
 qt6-svg
 qt6-wayland
+<<<<<<< HEAD
+=======
+qtengine
+ttfx
+qemu-user-static-binfmt
+qrencode
+qt6-imageformats
+>>>>>>> upstream
 quickshell
 ripgrep
+rtkit
 ruby
+<<<<<<< HEAD
 sddm
 slurp
 socat
@@ -140,20 +213,36 @@ sublime-text-4
 sushi
 system-config-printer
 tensaku
+=======
+seatd
+signed
+slurp
+socat
+starship
+superwhisper-bin
+sway
+system-config-printer
+terminus-font
+>>>>>>> upstream
 tesseract
 tesseract-data-eng
 tldr
 tmux
+<<<<<<< HEAD
 tree-sitter-cli
 ttf-ia-writer
+=======
+tobi-try
+>>>>>>> upstream
 ttf-jetbrains-mono-nerd-basic
 ttfx
 tzupdate
-udiskie
+udisks2
 ufw
 ufw-docker
 unzip
 usage
+uv
 uwsm
 vi
 vicinae-bin
@@ -164,13 +253,18 @@ whois
 wireless-regdb
 wireplumber
 wl-clipboard
+<<<<<<< HEAD
+=======
+wlroots0.20
+wtype
+>>>>>>> upstream
 woff2-font-awesome
 wtype
 xdg-desktop-portal-gtk
 xdg-desktop-portal-hyprland
 xdg-terminal-exec
-xorg-xsetroot
-yaru-icon-theme
+xdg-user-dirs
+xorg-xrandr
 yay
 yt-dlp
 zbar

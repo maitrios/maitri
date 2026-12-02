@@ -5,6 +5,13 @@ local require_optional = require("default.hypr.require_optional")
 
 -- Use maitri defaults, but don't edit these directly.
 require("default.hypr.autostart")
+<<<<<<< HEAD
+=======
+-- Before any monitor rule, so every one of them passes through it.
+require("default.hypr.wide-gamut")
+require("default.hypr.monitors")
+require("default.hypr.monitor-workspaces")
+>>>>>>> upstream
 if _G.maitri_default_bindings ~= false then
   require("default.hypr.bindings.media")
   require("default.hypr.bindings.clipboard")
@@ -14,6 +21,9 @@ if _G.maitri_default_bindings ~= false then
   require("default.hypr.bindings.utilities")
   require("default.hypr.bindings.dictation")
   require_optional.module("default.hypr.bindings.applications")
+end
+if _G.maitri_default_gestures ~= false then
+  require("default.hypr.gestures")
 end
 require("default.hypr.envs")
 require("default.hypr.looknfeel")
@@ -25,3 +35,6 @@ require("default.hypr.dictation-backend")
 
 -- Current theme overrides.
 require_optional.module("maitri.current.theme.hyprland")
+
+-- Lighter defaults for a session that renders on the CPU, over the theme's.
+require("default.hypr.software-rendering")

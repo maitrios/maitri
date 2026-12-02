@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Kimi
+Comment=Start Kimi in a terminal
+Exec=maitri-agent --agent kimi --app-id=org.maitri.kimi
+Icon=maitri-agent-kimi
+X-maitri-Titlebar-Icon=maitri-agent-kimi-logo
+StartupWMClass=org.maitri.kimi
+Terminal=false
+Type=Application
+Categories=Development;
+X-maitri-Dock-Click=new

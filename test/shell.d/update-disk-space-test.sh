@@ -17,14 +17,10 @@ runtime_dir="$test_tmp/runtime"
 snapshot_marker="$test_tmp/snapshot"
 gum_marker="$test_tmp/gum"
 mkdir -p "$runtime_dir"
-for command in maitri-update maitri-update-requires-free-space maitri-update-confirm maitri-i18n; do
+for command in maitri-update maitri-update-requires-free-space maitri-update-confirm; do
   rm -f "$stub_bin/$command"
   copy_boundary_file "bin/$command"
 done
-# The confirmation prompt reads its text from the English catalog.
-mkdir -p "$SUDO_TEST_ROOT/default/i18n/en"
-/usr/bin/cp "$ROOT/default/i18n/en/cli.json" "$SUDO_TEST_ROOT/default/i18n/en/cli.json"
-/usr/bin/cp "$ROOT/default/i18n/plural.jq" "$ROOT/default/i18n/locales.json" "$SUDO_TEST_ROOT/default/i18n/"
 
 run_update() {
   SUDO_TEST_HOME="$test_home" \
@@ -81,6 +77,7 @@ for command in \
   maitri-update-system-pkgs \
   maitri-migrate \
   maitri-update-aur-pkgs \
+  maitri-restart-browser \
   maitri-update-mise \
   maitri-update-orphan-pkgs \
   maitri-update-wallpapers \
@@ -93,6 +90,7 @@ for command in \
   write_stub "$command" 'exit 0'
 done
 write_stub maitri-update-available 'exit 1'
+write_stub maitri-done 'exit 0'
 write_stub pkexec 'exec "$@"'
 
 set +e

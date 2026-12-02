@@ -4,6 +4,7 @@ run_logged "$MAITRI_INSTALL/user/chromium.sh"
 run_logged "$MAITRI_INSTALL/user/obsidian.sh"
 run_logged "$MAITRI_INSTALL/user/xcompose.sh"
 run_logged "$MAITRI_INSTALL/user/language.sh"
+run_logged "$MAITRI_INSTALL/user/region.sh"
 run_logged "$MAITRI_INSTALL/user/input-method.sh"
 run_logged "$MAITRI_INSTALL/user/mise-work.sh"
 
@@ -17,6 +18,5 @@ run_logged "$MAITRI_INSTALL/user/hardware/fix-nouveau-cursor.sh"
 run_logged "$MAITRI_INSTALL/user/hardware/vm-no-animations.sh"
 
 run_logged "$MAITRI_INSTALL/user/default-keyring.sh"
-run_logged "$MAITRI_INSTALL/user/mise.sh"
 
 run_logged "$MAITRI_INSTALL/user/platform-setup.sh"

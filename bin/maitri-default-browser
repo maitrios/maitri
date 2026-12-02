@@ -1,7 +1,11 @@
 #!/bin/bash
 
 # maitri:summary=Set the default browser for maitri and XDG handlers
+<<<<<<< HEAD
 # maitri:args=[helium|chromium|chrome|brave|brave-origin|edge|firefox|zen]
+=======
+# maitri:args=[chromium|chrome|brave|brave-origin|edge|firefox|zen|ladybird]
+>>>>>>> upstream
 # maitri:examples=maitri default browser firefox | maitri default browser brave
 
 installing=false
@@ -21,6 +25,7 @@ if (($# == 0)); then
   microsoft-edge.desktop) echo "edge" ;;
   firefox.desktop) echo "firefox" ;;
   zen.desktop) echo "zen" ;;
+  org.ladybird.Ladybird.desktop) echo "ladybird" ;;
   *) echo "$current_browser" ;;
   esac
   exit 0
@@ -35,8 +40,13 @@ brave-origin) browser="brave-origin"; command="brave-origin"; desktop_id="brave-
 edge) browser="edge"; command="microsoft-edge-stable"; desktop_id="microsoft-edge.desktop"; name="Edge"; glyph=󰇩 ;;
 firefox) browser="firefox"; command="firefox"; desktop_id="firefox.desktop"; name="Firefox"; glyph=󰈹 ;;
 zen) browser="zen"; command="zen-browser"; desktop_id="zen.desktop"; name="Zen"; glyph=󰖟 ;;
+ladybird) browser="ladybird"; command="ladybird"; desktop_id="org.ladybird.Ladybird.desktop"; name="Ladybird"; glyph= ;;
 *)
+<<<<<<< HEAD
   echo "Usage: maitri-default-browser <helium|chromium|chrome|brave|brave-origin|edge|firefox|zen>"
+=======
+  echo "Usage: maitri-default-browser <chromium|chrome|brave|brave-origin|edge|firefox|zen|ladybird>"
+>>>>>>> upstream
   exit 1
   ;;
 esac
@@ -46,6 +56,16 @@ if maitri-cmd-missing "$command"; then
     exec maitri-launch-floating-terminal-with-presentation maitri-default-browser --install "$browser"
   else
     maitri-install-browser "$browser" || exit 1
+  fi
+elif [[ $browser != "firefox" && $browser != "zen" && $browser != "ladybird" ]] && ! maitri-install-browser-extensions --check "$browser"; then
+  # The bundled extensions reach each browser through copies taken at setup,
+  # which go stale when an extension or its id changes. Chrome's copy is a
+  # root-owned policy, so repair it where a sudo prompt can be answered.
+  if [[ $installing == "false" && $browser == "chrome" ]]; then
+    exec maitri-launch-floating-terminal-with-presentation maitri-default-browser --install "$browser"
+  else
+    [[ $installing == "true" ]] && echo "Updating $name browser extensions..."
+    maitri-install-browser-extensions "$browser" || exit 1
   fi
 fi
 

@@ -1,6 +1,7 @@
 # Themes, Backgrounds, and Fonts
 
-Read this before changing themes, backgrounds, fonts, or theme colors.
+Read this before changing themes, backgrounds, fonts, theme colors, app icons, or the boot screen.
+Making a new theme follows the maitri-make-theme skill.
 
 ## Theme Commands
 
@@ -9,9 +10,12 @@ maitri theme list              # Show available themes
 maitri theme current           # Show current theme
 maitri theme set <name>        # Apply theme ("Spark" and "spark" both work)
 maitri theme bg next           # Cycle background
+maitri theme bg set <path>     # Use any image or video as the background
+maitri theme bg intro <enable|disable>  # Background intros
 maitri theme install <url>     # Install from git repo
 ```
 
+<<<<<<< HEAD
 ## Making a New Theme
 
 1. Create a directory under `~/.config/maitri/themes`.
@@ -40,6 +44,14 @@ Everything else a cloned theme ships is kept, including `btop.theme`,
 JetBrains themes (`zed.json`, `jetbrains.icls`), which are only colour.
 maitri tells a cloned theme from the user's own by the `.git` directory a clone
 leaves behind.
+=======
+Additional user backgrounds for any theme (stock or custom) go in
+`~/.config/maitri/backgrounds/<theme-slug>/`.
+
+A theme installed from a git repo keeps everything but what runs code: its
+`*.lua`, terminal configs, and `vscode.json` are regenerated from its
+`colors.toml` instead, and named on stderr.
+>>>>>>> upstream
 
 To change how maitri themes an app for every theme, write the template rather
 than the theme: `~/.config/maitri/themed/<config-name>.tpl` overrides the
@@ -49,9 +61,6 @@ built-in one. See `docs/theming.md` in the maitri repo.
 
 Never edit stock themes under `/usr/share/maitri/themes/` — changes are lost
 on update. Two safe options:
-
-Both write into `~/.config/maitri/themes`, where a theme the user wrote is
-unrestricted — the list above applies only to a theme cloned from a repo.
 
 **Overlay (preferred for small tweaks):** create a user theme directory with
 the SAME slug containing only the files you want to change. When the theme is
@@ -78,7 +87,29 @@ maitri theme set ember-custom
 ```bash
 maitri font list               # Available fonts
 maitri font current            # Current font
-maitri font set <name>         # Change font
+maitri font set <name>         # Change the monospace font used everywhere
+maitri font cjk [jp|kr|sc|tc|hk|default]  # Glyph forms for Chinese, Japanese, and Korean text
+```
+
+`maitri font list` shows installed Nerd Fonts; a new one comes from the menu's Install > Style > Font, or `maitri install font <display-name> <package> <family>`.
+
+## App Icons
+
+Icon sets are chosen apart from themes:
+
+```bash
+maitri icons list
+maitri icons set <name>
+maitri icons install <git-repo-url>
+```
+
+## Branding
+
+The boot splash, its disk-unlock prompt and the login screen follow the theme's colors on their own. On Apple Silicon the disk-unlock prompt keeps maitri's default look, and nothing themes it.
+
+```bash
+maitri branding about <image|text|reset> # The logo shown by About (maitri launch about)
+maitri branding screensaver <image|text|reset>
 ```
 
 Install > Style > Font installs another Nerd Font (Cascadia Code, Fira Code, Inconsolata, Victor Mono and more) and switches to it.

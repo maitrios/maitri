@@ -39,7 +39,8 @@ function normalizeItem(id, raw) {
     searchTerms: normalizeAliases(value.searchTerms),
     when: value.when || "",
     checked: value.checked || "",
-    disabled: value.disabled || ""
+    disabled: value.disabled || "",
+    alt: value.alt || ""
   }
 }
 
@@ -110,7 +111,7 @@ function mergeMenuSources(defaultItems, userItems, rootLabel) {
   }
 
   if (!nextItems.root) {
-    nextItems.root = { id: "root", parent: "", kind: "menu", icon: "", iconFont: "", label: (typeof rootLabel === "string" && rootLabel) ? rootLabel : "Go", title: "", target: "", description: "", aliases: [], searchTerms: [], when: "", checked: "", disabled: "", action: "", provider: "" }
+    nextItems.root = { id: "root", parent: "", kind: "menu", icon: "", iconFont: "", label: (typeof rootLabel === "string" && rootLabel) ? rootLabel : "Go", title: "", target: "", description: "", aliases: [], searchTerms: [], when: "", checked: "", disabled: "", action: "", provider: "", alt: "" }
     nextOrder.unshift("root")
   }
   for (var k3 = 0; k3 < nextOrder.length; k3++) nextItems[nextOrder[k3]].order = k3
@@ -282,6 +283,34 @@ function childCount(items, itemOrder, id) {
   return count
 }
 
+// `alt:` names another action entry that stands in for this row while
+// Alt is held: Reboot becomes Reboot to BIOS. The stand-in is an ordinary
+// entry, so it translates, searches, and routes like any other; it is only
+// kept out of its submenu's list, where it would duplicate the row it
+// replaces. A stand-in whose `when:` fails, or whose `disabled:` succeeds,
+// leaves the row as it is.
+function altVariant(items, whenResults, disabledResults, entry) {
+  if (!entry || !entry.alt) return null
+  var variant = item(items, entry.alt)
+  if (!variant || variant.kind !== "action") return null
+  if (variant.when && whenResults && whenResults[variant.id] === false) return null
+  if (isDisabled(disabledResults, variant)) return null
+  return variant
+}
+
+// Only an action can stand in, so a reference to anything else (a submenu,
+// a missing id) hides nothing.
+function altVariantIds(items, itemOrder) {
+  var ids = {}
+  var order = Array.isArray(itemOrder) ? itemOrder : []
+  for (var i = 0; i < order.length; i++) {
+    var entry = item(items, order[i])
+    var variant = entry && entry.alt ? item(items, entry.alt) : null
+    if (variant && variant.kind === "action") ids[variant.id] = true
+  }
+  return ids
+}
+
 function isVisible(items, itemOrder, whenResults, entry, depth) {
   if (!entry) return false
   if (entry.when && whenResults && whenResults[entry.id] === false) return false
@@ -326,12 +355,20 @@ function leafIdFor(id) {
   return parts.length > 0 ? parts[parts.length - 1] : id
 }
 
+function snapshotTitleParts(title) {
+  var match = /^(Snapshot [0-9]+) \((.+)\)$/.exec(title)
+  if (!match) return [title, ""]
+  var separator = match[2].lastIndexOf(" · ")
+  if (separator < 0) return [match[1], match[2]]
+  return [match[1], match[2].slice(separator + 3) + " · " + match[2].slice(0, separator)]
+}
+
 function nameSearchText(entry) {
   if (!entry) return ""
   var aliases = []
   var values = (Array.isArray(entry.aliases) ? entry.aliases : []).concat(Array.isArray(entry.searchTerms) ? entry.searchTerms : [])
   for (var i = 0; i < values.length; i++) aliases.push(searchableToken(values[i]))
-  return [entry.label, searchableToken(leafIdFor(entry.id)), aliases.join(" ")].join(" ").toLowerCase()
+  return [entry.label, entry.snapshotTitle || "", searchableToken(leafIdFor(entry.id)), aliases.join(" ")].join(" ").toLowerCase()
 }
 
 // The words a search can use to narrow down to a menu: each ancestor's label
@@ -426,12 +463,14 @@ function searchScore(items, entry, query) {
   else if (parentQualifiedMatch(entry, needle)) score = 50
   else if (descriptionTextMatches(needle, descriptionText)) score = 60
 
-  if (entry.kind === "menu" || entry.kind === "link") score -= 2
   // App rows sort after all menu items, so they lose the tiebreak below to an
   // equal match. Outrank those, but stay inside the tier so better ones win.
   if (entry.kind === "app") score -= 5
 
-  return score * 1000 + depthFor(items, entry.id) * 25 + entry.order
+  // Within a tier, a shallower entry wins ("abou" finds System > About before
+  // Appearance > Branding > About); at equal depth a submenu beats an action.
+  var opensMenu = entry.kind === "menu" || entry.kind === "link"
+  return score * 10000000 + depthFor(items, entry.id) * 100000 + (opensMenu ? 0 : 50000) + entry.order
 }
 
 function displayRow(items, itemOrder, checkedResults, disabledResults, entry, detail, score, section) {
@@ -470,6 +509,7 @@ var GUARD_READERS = [
   "maitri-bar get maitri.clock format",
   "maitri-bar get maitri.clock verticalFormat",
   "maitri-bar position",
+  "maitri-boot-backend",
   "maitri-channel-current",
   "maitri-default-agent",
   "maitri-default-browser",
@@ -477,11 +517,13 @@ var GUARD_READERS = [
   "maitri-default-terminal",
   "maitri-default-dictation",
   "maitri-dns",
-  "maitri-dock autohide",
+  "maitri-dock background",
   "maitri-dock position",
+  "maitri-dock visibility",
   "maitri-hyprland-corners",
   "maitri-hyprland-window-transparency",
   "maitri-hyprland-workspace-layout-default",
+  "maitri-region",
   "maitri-shell notifications isDnd",
   "maitri-toggle-nightlight --status"
 ]
@@ -693,6 +735,32 @@ function toggleDmenuSelection(selected, value) {
     : selected.filter(function(item) { return item !== value })
 }
 
+// Parses tab-separated records from `maitri-menu-keybindings --records`:
+// "<display>\t<dispatcher>\t<arg>". Keeps any literal tabs inside <arg>.
+function parseKeybindingsRecords(raw) {
+  var lines = String(raw || "").split("\n")
+  var entries = []
+  var options = []
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i]
+    if (!line) continue
+    var firstTab = line.indexOf("\t")
+    if (firstTab < 0) {
+      entries.push({ label: line, dispatcher: "", arg: "" })
+      options.push(line)
+      continue
+    }
+    var label = line.slice(0, firstTab)
+    var rest = line.slice(firstTab + 1)
+    var secondTab = rest.indexOf("\t")
+    var dispatcher = secondTab < 0 ? rest : rest.slice(0, secondTab)
+    var arg = secondTab < 0 ? "" : rest.slice(secondTab + 1)
+    entries.push({ label: label, dispatcher: dispatcher, arg: arg })
+    options.push(label)
+  }
+  return { entries: entries, options: options }
+}
+
 // Returns a copy of items with label/title/description replaced from a
 // translation catalog ({id: {label, title, description}}), as shipped in
 // default/i18n/<code>/menu.json. The English label stays searchable by
@@ -752,10 +820,13 @@ if (typeof module !== "undefined") {
     isDescendantOf: isDescendantOf,
     childCount: childCount,
     isVisible: isVisible,
+    altVariant: altVariant,
+    altVariantIds: altVariantIds,
     isDisabled: isDisabled,
     labelFor: labelFor,
     searchableToken: searchableToken,
     leafIdFor: leafIdFor,
+    snapshotTitleParts: snapshotTitleParts,
     nameSearchText: nameSearchText,
     termInSearchWords: termInSearchWords,
     descriptionTextMatches: descriptionTextMatches,
@@ -764,6 +835,7 @@ if (typeof module !== "undefined") {
     dmenuValue: dmenuValue,
     dmenuSelections: dmenuSelections,
     toggleDmenuSelection: toggleDmenuSelection,
+    parseKeybindingsRecords: parseKeybindingsRecords,
     displayRow: displayRow,
     applyTranslations: applyTranslations
   }

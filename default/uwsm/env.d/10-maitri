@@ -15,5 +15,46 @@ fi
 # Optional user overrides kept for compatibility with older installs.
 [ -f "$HOME/.config/uwsm/default" ] && . "$HOME/.config/uwsm/default"
 
-# Activate mise if present on the system
-maitri-cmd-present mise && eval "$(mise activate bash --shims)"
+# Raise Mesa and NVIDIA shader cache caps from their 1 GiB defaults to avoid
+# shader eviction and recompile stutters across browsers, games, and desktop apps.
+export MESA_SHADER_CACHE_MAX_SIZE="${MESA_SHADER_CACHE_MAX_SIZE:-4G}"
+export __GL_SHADER_DISK_CACHE_SIZE="${__GL_SHADER_DISK_CACHE_SIZE:-4294967296}"
+
+# aquamarine keeps whatever a display shows rather than set its mode, which is
+# the boot splash's picture only for the first compositor after it
+# (default/splash/hold); after the login screen it is the console. The first
+# login after first-boot setup, in the boot that ran it, keeps the picture setup
+# painted the same way, until its first shell takes it (maitri-provision-owner,
+# maitri-launch-shell).
+if [ -e /run/maitri-splash-hold/adopt ] ||
+  { [ -d /run/maitri-provision-owner ] && [ -e "$HOME/.local/state/maitri/setup-cover.png" ]; }; then
+  export AQ_SPLASH_ADOPT=1
+else
+  unset AQ_SPLASH_ADOPT
+fi
+
+# Put mise shims ahead of system binaries, behind the account dispatchers the
+# env bootstrap put first, without spawning mise on every graphical login.
+if command -v mise >/dev/null 2>&1; then
+  maitri_mise_data_dir="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}"
+  maitri_mise_wrappers_dir="$HOME/.local/state/maitri/agent-accounts/bin"
+  maitri_mise_shims_dir="${MISE_SHIMS_DIR:-$maitri_mise_data_dir/shims}"
+  maitri_mise_path="$maitri_mise_wrappers_dir:$maitri_mise_shims_dir"
+  if [ -n "${PATH:-}" ]; then
+    maitri_remaining_path=$PATH
+    while :; do
+      maitri_path_entry=${maitri_remaining_path%%:*}
+      if [ "$maitri_path_entry" != "$maitri_mise_wrappers_dir" ] &&
+         [ "$maitri_path_entry" != "$maitri_mise_shims_dir" ]; then
+        maitri_mise_path="$maitri_mise_path:$maitri_path_entry"
+      fi
+      case "$maitri_remaining_path" in
+        *:*) maitri_remaining_path=${maitri_remaining_path#*:} ;;
+        *) break ;;
+      esac
+    done
+  fi
+  PATH=$maitri_mise_path
+  export PATH
+  unset maitri_mise_data_dir maitri_mise_wrappers_dir maitri_mise_shims_dir maitri_mise_path maitri_remaining_path maitri_path_entry
+fi

@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Managed by maitri through the maitri-settings package. Override individual tools in ~/.config/mise/config.toml.
 
 [settings]
@@ -38,3 +39,8 @@ pi = { version = "latest", lazy = true, auto_update = "4h", minimum_release_age 
 playwright = { version = "latest", lazy = true, minimum_release_age = "0s" }
 qwen = { version = "latest", lazy = true, auto_update = "4h", minimum_release_age = "0s" }
 uv = { version = "latest", lazy = true, minimum_release_age = "0s" }
+=======
+# Managed by maitri through the maitri-settings package.
+# maitri declares no mise tools: runtimes are set up from Install > Development, and every other tool is a package.
+# The file stays because migrations from when it declared tools wait for it to exist.
+>>>>>>> upstream

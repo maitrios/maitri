@@ -3,22 +3,39 @@
 # system firmware and on the DKMS build, and there are no 32-bit libraries.
 if maitri-hw-aarch64-n1x; then
   echo "NVIDIA N1x platform detected; GPU driver policy is owned by hardware/n1x.sh"
+<<<<<<< HEAD
 elif lspci | grep -qi 'nvidia'; then
   # Check which kernel is installed and set appropriate headers package
   KERNEL_PACKAGE=$(pacman -Qqs '^linux(-zen|-lts|-hardened|-t2|-ptl)?$' | head -1 || true)
   [[ -n $KERNEL_PACKAGE ]] && maitri-pkg-add "$KERNEL_PACKAGE-headers"
 
   # The 32-bit libraries come from multilib, which only x86_64 has.
+=======
+elif maitri-hw-nvidia; then
+  # No 32-bit libraries here. Only Steam and the other game launchers run
+  # 32-bit code, and their installers add the driver's
+  # (maitri-install-gaming-gpu-lib32). Installed with the driver, they and
+  # the multilib packages they pull in were 305 MB of the ISO's offline
+  # mirror, for every machine.
+  has_gsp=0
+>>>>>>> upstream
   if maitri-hw-nvidia-gsp; then
-    PACKAGES=(nvidia-open-dkms nvidia-utils)
-    if maitri-hw-x86; then
-      PACKAGES+=(lib32-nvidia-utils)
-    fi
-    PACKAGES+=(libva-nvidia-driver)
-  elif maitri-hw-nvidia-without-gsp; then
-    PACKAGES=(nvidia-580xx-dkms nvidia-580xx-utils)
-    if maitri-hw-x86; then
-      PACKAGES+=(lib32-nvidia-580xx-utils)
+    has_gsp=1
+    PACKAGES=(linux-maitri-nvidia-open nvidia-utils libva-nvidia-driver)
+  elif maitri-hw-nvidia-without-gsp && maitri-hw-x86; then
+    installed_r580=()
+    for pkg in nvidia-580xx-dkms linux-maitri-nvidia-580xx linux-maitri-eevdf-nvidia-580xx linux-maitri-muqss-nvidia-580xx; do
+      if maitri-pkg-present "$pkg"; then
+        installed_r580+=("$pkg")
+      fi
+    done
+    if (( ${#installed_r580[@]} )); then
+      PACKAGES=("${installed_r580[@]}" nvidia-580xx-utils)
+    elif maitri-pkg-present linux-maitri &&
+      [[ $(cat /usr/lib/modules/*/pkgbase 2>/dev/null | sort -u) == "linux-maitri" ]]; then
+      PACKAGES=(linux-maitri-nvidia-580xx nvidia-580xx-utils)
+    else
+      PACKAGES=(nvidia-580xx-dkms nvidia-580xx-utils)
     fi
   fi
 
@@ -28,7 +45,23 @@ elif lspci | grep -qi 'nvidia'; then
     exit 0
   fi
 
-  maitri-pkg-add "${PACKAGES[@]}"
+  # Local models run in Podman, which reaches the GPU through the CDI spec the
+  # container toolkit writes.
+  PACKAGES+=(nvidia-container-toolkit)
+
+  MAITRI_PKG_DEFER=1 maitri-pkg-add "${PACKAGES[@]}"
+
+  # Dynamic Boost raises mobile RTX power ceilings above the firmware fallback
+  # (e.g. 95 W -> 175 W); NVDA0820 is the ACPI NVPCF device it talks to, so
+  # gating on it keeps nvidia-powerd off desktops and unsupported laptops.
+  if (( has_gsp )) && maitri-battery-present &&
+    compgen -G "/sys/bus/acpi/devices/NVDA0820:*" >/dev/null; then
+    if [[ -n ${MAITRI_PKG_QUEUE_FILE:-} && -n ${MAITRI_SERVICE_QUEUE_FILE:-} ]]; then
+      printf '%s\n' nvidia-powerd.service >>"$MAITRI_SERVICE_QUEUE_FILE"
+    else
+      systemctl enable nvidia-powerd.service
+    fi
+  fi
 
   # Per-session Hyprland NVIDIA env vars are handled by default/hypr/nvidia.lua.
 

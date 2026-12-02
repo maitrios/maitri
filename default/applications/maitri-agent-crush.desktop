@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Crush
+Comment=Start Crush in a terminal
+Exec=maitri-agent --agent crush --app-id=org.maitri.crush
+Icon=maitri-agent-crush
+X-maitri-Titlebar-Icon=maitri-agent-crush-logo
+StartupWMClass=org.maitri.crush
+Terminal=false
+Type=Application
+Categories=Development;
+X-maitri-Dock-Click=new

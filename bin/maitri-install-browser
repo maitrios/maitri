@@ -1,7 +1,11 @@
 #!/bin/bash
 
 # maitri:summary=Install a supported browser
+<<<<<<< HEAD
 # maitri:args=<helium|chromium|chrome|brave|brave-origin|edge|firefox|zen>
+=======
+# maitri:args=<chromium|chrome|brave|brave-origin|edge|firefox|zen|ladybird>
+>>>>>>> upstream
 # maitri:examples=maitri install browser chromium | maitri install browser firefox
 
 set -e
@@ -32,6 +36,20 @@ copy_chromium_flags() {
   maitri-install-chromium-copy-url
   maitri-install-chromium-ytdlp
   maitri-install-video-decode
+  maitri-install-camera
+}
+
+# A Chromium browser starts on the system title bar, which gives it maitri's
+# titlebar when it floats, in place of a frame of its own with only the empty
+# end of the tab strip to drag it by. Only a profile that does not exist yet is
+# seeded: the browser owns its Preferences once it has run.
+seed_system_title_bar() {
+  local preferences="${XDG_CONFIG_HOME:-$HOME/.config}/$1/Default/Preferences"
+
+  if [[ ! -e $preferences ]]; then
+    mkdir -p "$(dirname "$preferences")"
+    printf '{"browser":{"custom_chrome_frame":false}}\n' >"$preferences"
+  fi
 }
 
 setup_firefox_wayland() {
@@ -57,9 +75,14 @@ chromium)
   ;;
 chrome)
   echo "Installing Chrome..."
-  maitri-pkg-aur-add google-chrome || exit 1
+  maitri-pkg-add google-chrome
 
   copy_chromium_flags ~/.config/chrome-flags.conf
+<<<<<<< HEAD
+=======
+  seed_system_title_bar google-chrome
+  maitri-theme-set-browser
+>>>>>>> upstream
   maitri-lifecycle-dispatch post-install chrome
   announce_browser_installed "Chrome"
   ;;
@@ -68,6 +91,11 @@ edge)
   maitri-pkg-aur-add microsoft-edge-stable-bin || exit 1
 
   copy_chromium_flags ~/.config/microsoft-edge-stable-flags.conf
+<<<<<<< HEAD
+=======
+  seed_system_title_bar microsoft-edge
+  maitri-theme-set-browser
+>>>>>>> upstream
   maitri-lifecycle-dispatch post-install edge
   announce_browser_installed "Edge"
   ;;
@@ -76,6 +104,7 @@ brave)
   maitri-pkg-aur-add brave-bin || exit 1
 
   copy_chromium_flags ~/.config/brave-flags.conf
+  seed_system_title_bar BraveSoftware/Brave-Browser
   link_widevine_cdm brave-bin
   maitri-lifecycle-dispatch post-install brave
   announce_browser_installed "Brave"
@@ -85,6 +114,7 @@ brave-origin)
   maitri-pkg-aur-add brave-origin-bin || exit 1
 
   copy_chromium_flags ~/.config/brave-origin-flags.conf
+  seed_system_title_bar BraveSoftware/Brave-Origin
   link_widevine_cdm brave-origin-bin
   maitri-lifecycle-dispatch post-install brave-origin
   announce_browser_installed "Brave Origin"
@@ -107,8 +137,19 @@ zen)
   maitri-lifecycle-dispatch post-install zen
   announce_browser_installed "Zen"
   ;;
+ladybird)
+  echo "Installing Ladybird..."
+  maitri-pkg-add ladybird-bin || exit 1
+
+  maitri-lifecycle-dispatch post-install ladybird
+  announce_browser_installed "Ladybird"
+  ;;
 *)
+<<<<<<< HEAD
   echo "Usage: maitri-install-browser <helium|chromium|chrome|brave|brave-origin|edge|firefox|zen>"
+=======
+  echo "Usage: maitri-install-browser <chromium|chrome|brave|brave-origin|edge|firefox|zen|ladybird>"
+>>>>>>> upstream
   exit 1
   ;;
 esac

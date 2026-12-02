@@ -33,13 +33,19 @@ applies nor validates them:
 
 ## Keybindings
 
-Edit `~/.config/hypr/bindings.lua`. Format:
+Edit `~/.config/hypr/bindings.lua`. The defaults it loads live in `$MAITRI_PATH/default/hypr/bindings/*.lua` and are the best examples. Format:
 ```lua
-o.bind("SUPER + SHIFT + R", "SSH", "alacritty -e ssh your-server")
-o.bind("SUPER + B", "Browser", { launch = "chromium" })  -- launch wraps with uwsm-app
-o.bind("SUPER + M", "Theme menu", { menu = "theme" })     -- toggle an maitri menu route
-o.bind("SUPER + N", "Network", { panel = "maitri.network" })  -- toggle a shell panel
+o.bind("SUPER + SHIFT + R", "SSH", "xdg-terminal-exec -e ssh your-server")  -- a plain command; xdg-terminal-exec opens the default terminal
+o.bind("SUPER + SHIFT + B", "Browser", { maitri = "browser" })     -- runs maitri-launch-browser (the default browser)
+o.bind("SUPER + SHIFT + O", "Obsidian", { launch = "obsidian" })    -- launch wraps with uwsm-app
+o.bind("SUPER + SHIFT + O", "Obsidian", { launch = "obsidian", focus = "^obsidian$" })  -- focus the window if it's already open
+o.bind("SUPER + SHIFT + E", "Email", { webapp = "https://app.hey.com" })  -- open a URL as a web app (add focus = true to reuse its window)
+o.bind("SUPER + SHIFT + D", "Docker", { tui = "lazydocker" })       -- run a TUI in the default terminal (add focus = true to reuse its window)
+o.bind("SUPER + M", "Theme menu", { menu = "theme" })              -- toggle an maitri menu route
+o.bind("SUPER + N", "Network", { panel = "maitri.network" })      -- toggle a shell panel
 ```
+
+Launch the user's chosen defaults through `{ maitri = "browser" }`, `{ maitri = "editor" }` and `o.launch_terminal()` rather than naming an app, so the binding follows `maitri default ...` (see [`apps.md`](apps.md)). `{ maitri = "files" }` always opens Folio, whatever `inode/directory` is set to; to bind another file manager, name it with `{ launch = ... }`.
 
 Prefer `{ menu = ... }` and `{ panel = ... }` over running `maitri-menu toggle ...` or `maitri-shell shell toggle ...` as a command. Routes and panels listed in `$MAITRI_PATH/default/maitri/shortcuts` go straight to the running shell as Hyprland global shortcuts, with no process started on each press; any other route or panel still works, through the command.
 
@@ -54,17 +60,69 @@ View current bindings: `maitri menu keybindings --print`
 Example - rebinding SUPER+F (which is bound to fullscreen by default):
 ```lua
 -- Replace SUPER+F (was: fullscreen) with the file manager.
-o.rebind("SUPER + F", "File manager", { launch = "nautilus" })
+o.rebind("SUPER + F", "File manager", { maitri = "files" })
 ```
 
-Tell the user which action was replaced. Use `hl.unbind(...)` to remove a binding without replacing it.
+Tell the user which action was replaced. Use `hl.unbind(...)` to remove a binding without replacing it. The bindings for preinstalled apps (Obsidian, Signal, Spotify, the HEY and ChatGPT web apps, and so on) go away with `maitri remove preinstalls`. To drop only those bindings, uncomment `maitri_preinstalled_bindings = false` in `~/.config/hypr/hyprland.lua` (above the `require("default.hypr.maitri")` line, or it's read too late); `maitri_default_bindings = false` there drops every maitri binding.
+
+## Look and Feel
+
+Common appearance changes have commands, which save the choice so `looknfeel.lua` needn't be edited:
+
+```bash
+maitri hyprland corners [theme|sharp|rounded]                 # Window corners
+maitri hyprland window transparency [opaque|transparent|glassy]
+maitri hyprland window gaps toggle                            # No gaps <-> default gaps
+maitri hyprland workspace layout default [dwindle|floating|scrolling]
+maitri toggle fullscreen-desktop                              # Hide the bar and remove gaps together
+maitri toggle animations                                      # Animations, blur and shadows off (slow GPUs)
+```
+
+For anything else (gap sizes, border width and colors, blur strength, animation curves), edit `~/.config/hypr/looknfeel.lua`.
+
+## Keyboard, Mouse, and Touchpad
+
+Keyboard layouts, repeat rate, mouse sensitivity, and touchpad behavior go in `~/.config/hypr/input.lua`; it ships with commented examples:
+
+```lua
+hl.config({
+  input = {
+    kb_layout = "us,dk",
+    kb_options = "maitri:shift_caps_compose,grp:alts_toggle",  -- Left Alt + Right Alt switches layouts
+    touchpad = { natural_scroll = true },
+  },
+})
+```
+
+- `maitri setup keyboard` picks the layouts interactively, and `maitri setup input [mozc|hangul|pinyin|chewing|cangjie5]` adds a Japanese, Korean or Chinese input method (fcitx5, configured in `~/.config/fcitx5/`).
+- Compose sequences go in `~/.XCompose`; apply with `maitri restart xcompose`.
+- `maitri device keyboard toprow [mediakeys|fnkeys]` picks what the top row sends; `maitri device touchpad|touchscreen [on|off|toggle]` turns those off.
+- To drop maitri's touchpad gestures, uncomment `maitri_default_gestures = false` in `~/.config/hypr/hyprland.lua`, above the line that loads maitri's defaults.
 
 ## Display/Monitors
 
+<<<<<<< HEAD
 hyprmoncfg owns display configuration. Its daemon, `hyprmoncfgd`, applies the
 best matching saved profile on hotplug, lid open/close and resume. Never add
 another monitor writer (`hyprctl keyword monitor`, `hyprctl eval "hl.monitor(...)"`,
 or a watcher script); it fights the daemon and the screen flickers between layouts.
+=======
+Set a monitor's scale, resolution and position with the commands the monitor panel uses. They apply at once and save the choice for that physical monitor in `~/.local/state/maitri/monitors/settings`, which wins over `monitors.lua`:
+```bash
+maitri hyprland monitor scaling --monitor DP-1 1.6
+maitri hyprland monitor resolution --monitor DP-1 3840x2160@60
+maitri hyprland monitor rotate --monitor DP-1 90
+maitri-hyprland-monitor-layout eDP-1=0x0 DP-1=1280x0   # logical pixels, after scale
+maitri hyprland monitor internal [on|off|toggle]      # The laptop's own display
+maitri hyprland monitor internal mirror [on|off|toggle]  # Mirror it to every external monitor
+maitri display text size [9-20|reset]                 # Scale text in the shell, GTK apps and terminals together
+```
+
+Edit `~/.config/hypr/monitors.lua` only for what those don't cover: a mode the monitor panel doesn't offer (it already sets resolution, refresh rate and rotation), keeping a monitor off (`disabled = true`), 10-bit color, variable refresh rate, the default scale for monitors without a choice, or `GDK_SCALE`. The file ships with commented examples. If the user wants that file alone to set their monitors, overriding the monitor panel, add `maitri_monitor_panel_settings = false` to it. Format:
+```lua
+hl.monitor({ output = "DP-2", mode = "2560x1440@144", position = "auto", scale = 1.5 })
+```
+>>>>>>> upstream
 
 - Arrange displays and save profiles in the TUI: `hyprmoncfg` (also Setup > Monitors,
   or the Display panel in the bar, which has brightness, text size and scale too).
