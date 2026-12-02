@@ -4,7 +4,6 @@
 autoconf-archive
 asusctl
 base
-base-devel
 broadcom-wl-dkms
 btrfs-progs
 dkms
