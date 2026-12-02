@@ -35,8 +35,8 @@ launch_and_verify() {
 # test separately verifies the complete core package manifest.
 # name|command|window class regex|launch timeout
 apps='terminal|foot|^foot$
-browser|chromium --new-window|(?i)chromium
-neovim|xdg-terminal-exec --app-id=org.maitri.nvim nvim|org.maitri.nvim
+browser|maitri-launch-browser --new-window|(?i)helium
+editor|maitri-launch-editor|(?i)^code$
 paint|pinta|(?i)pinta'
 
 status=0
