@@ -129,10 +129,6 @@ if command -v mise &> /dev/null; then
   unset _maitri_mise_init
 fi
 
-<<<<<<< HEAD
-if command -v zoxide &> /dev/null; then
-  eval "$(zoxide init bash)"
-=======
 _maitri_init_paths=()
 _maitri_starship=""
 _maitri_starship_cfg=""
@@ -170,7 +166,6 @@ if (( ${#_maitri_init_paths[@]} > 0 )); then
   if [[ -n $_maitri_zoxide ]]; then
     _maitri_source_cached_init zoxide "$_maitri_zoxide" "${_maitri_init_stamps[$_maitri_stamp_idx]:-}" "" init bash
   fi
->>>>>>> upstream
 fi
 unset _maitri_init_paths _maitri_init_stamps _maitri_stamp_idx _maitri_starship _maitri_starship_cfg _maitri_starship_stamp _maitri_zoxide
 unset -f _maitri_source_cached_init _maitri_transform_mise_init _maitri_transform_starship_init _maitri_starship_ps2_is_static

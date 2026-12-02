@@ -2,9 +2,7 @@
 
 set -euo pipefail
 
-# Some suites mount tmpfs over /home, /run and /var to isolate root-only code
-# paths. Unprivileged runs get a user namespace for that; a root run (a CI
-# container) would mount on the real host, so give it a private namespace too.
+# Root tests also need private mounts when the environment permits them.
 if (( EUID == 0 )) && [[ ${MAITRI_TEST_MOUNT_NAMESPACE:-0} != 1 ]] &&
   unshare --mount --propagation private true 2>/dev/null; then
   exec env MAITRI_TEST_MOUNT_NAMESPACE=1 unshare --mount --propagation private bash "$0" "$@"
@@ -12,14 +10,10 @@ fi
 
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 TEST_DIR="$ROOT/test/shell.d"
-
-<<<<<<< HEAD
-# The suites read $MAITRI_PATH and call maitri-* commands the way the
-# installed runtime does. Point both at this checkout so the tests exercise the
-# tree under test, not the copy a maitri machine has installed.
+# Run suites against this checkout, including on machines without maitri installed.
 export MAITRI_PATH="$ROOT"
 export PATH="$ROOT/bin:$PATH"
-=======
+
 GROUP="all"
 SHARD=""
 while (( $# > 0 )); do
@@ -60,7 +54,6 @@ if [[ -n $SHARD ]]; then
   SHARD_INDEX=${BASH_REMATCH[1]}
   SHARD_TOTAL=${BASH_REMATCH[2]}
 fi
->>>>>>> upstream
 
 shopt -s nullglob
 all_tests=()

@@ -113,20 +113,9 @@ done
 
 source "$MAITRI_INSTALL/user/all.sh"
 
-# /etc/skel seeds every shipped launcher before the region is known, so a new
-# home starts over from the region's list.
-if (( first_install )); then
-  for launcher in "$MAITRI_PATH"/applications/*.desktop; do
-    rm -f ~/.local/share/applications/"${launcher##*/}"
-  done
-fi
 maitri-refresh-applications
-<<<<<<< HEAD
-env -u BROWSER XDG_CURRENT_DESKTOP= xdg-settings set default-web-browser helium.desktop
-=======
-XDG_CURRENT_DESKTOP= xdg-mime default google-chrome.desktop \
+XDG_CURRENT_DESKTOP= xdg-mime default helium.desktop \
   text/html x-scheme-handler/http x-scheme-handler/https x-scheme-handler/about x-scheme-handler/unknown
->>>>>>> upstream
 
 if (( first_install )); then
   mkdir -p "$state_dir/migrations"

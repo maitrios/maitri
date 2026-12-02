@@ -932,6 +932,11 @@ assert run(source, work / "art.txt", work / "text.txt").returncode == 0
 width, height, glyphs, table = font.read_font((work / "out.psf").read_bytes())
 owner = {codepoint: index for index, codepoints in enumerate(table) for codepoint in codepoints}
 assert all(ord(char) in owner for char in "⣿⠁⠈⡀"), "the art's patterns are drawn"
+# The full block comes from Terminus. The two half blocks fill opposite
+# halves of the same cell and must survive the OEM braille patch.
+assert 0x2588 in owner
+assert glyphs[owner[0x2580]] == bytes([0xFF]) * 8 + bytes(8)
+assert glyphs[owner[0x2584]] == bytes(8) + bytes([0xFF]) * 8
 assert not any(codepoint in owner for codepoint in spare), "they take the glyphs nothing needs"
 assert all(glyphs[owner[codepoint]] == bytes([codepoint & 0xFF]) * 16 for codepoint in [*text, *range(0x20, 0x7F)]), "text beside the art keeps its glyphs"
 full, one = glyphs[owner[0x28FF]], glyphs[owner[0x2801]]
