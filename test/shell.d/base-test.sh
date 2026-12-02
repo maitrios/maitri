@@ -454,9 +454,9 @@ find_maitri_pkgs() {
       "$ROOT/../maitri-pkgs/pkgbuilds"
       "$ROOT/../maitri/maitri-pkgs/pkgbuilds"
       "$ROOT/../../maitri-pkgs/pkgbuilds"
-      "$ROOT/../omacom/omarchy-pkgs/pkgbuilds"
-      "$ROOT/../../omacom/omarchy-pkgs/pkgbuilds"
-      "$HOME/Work/omacom/omarchy-pkgs/pkgbuilds"
+      "$ROOT/../maitrios/maitri-pkgs/pkgbuilds"
+      "$ROOT/../../maitrios/maitri-pkgs/pkgbuilds"
+      "$HOME/Work/maitrios/maitri-pkgs/pkgbuilds"
     )
   fi
 

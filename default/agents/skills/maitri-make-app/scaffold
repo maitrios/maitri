@@ -31,7 +31,7 @@ heading_paths, blocks, in_block, block = [], [], False, []
 
 
 def flush():
-    # The packaging recipe lives in omacom/omarchy-pkgs, not in the app.
+    # The packaging recipe lives in maitrios/maitri-pkgs, not in the app.
     if heading_paths and not any(p.startswith("pkgbuilds/") for p in heading_paths):
         for path, content in zip(heading_paths, blocks):
             files[path] = content

@@ -116,7 +116,7 @@ Override a budget through the environment variable named at the top of each file
 
 ## Companion checkouts
 
-Some checks hold maitri's scripts against the packages in the separate maitri-pkgs repository. `find_maitri_pkgs` sets `MAITRI_PKGS_ROOT` to that checkout's `pkgbuilds/` directory. When `MAITRI_PKGS_PATH` is set, only it (the checkout or its `pkgbuilds/`) is tried, and an override that doesn't resolve fails the test, so a typo never turns package checks into skips. Without the override, the usual places beside this checkout and `~/Work/omacom` are tried; finding none returns 1, and the test skips only the checks that need it, the same way a missing compositor is handled, so the suite stays green on a machine with just this repository. Point `MAITRI_PKGS_PATH` at the checkout when running from a worktree or an unusual location.
+Some checks hold maitri's scripts against the packages in the separate `maitrios/maitri-pkgs` repository. `find_maitri_pkgs` sets `MAITRI_PKGS_ROOT` to that checkout's `pkgbuilds/` directory. When `MAITRI_PKGS_PATH` is set, only it (the checkout or its `pkgbuilds/`) is tried, and an override that doesn't resolve fails the test, so a typo never turns package checks into skips. Without the override, nearby maitri-pkgs checkouts and `~/Work/maitrios/maitri-pkgs` are tried; finding none returns 1, and the test skips only the checks that need it, the same way a missing compositor is handled, so the suite stays green on a machine with just this repository. Point `MAITRI_PKGS_PATH` at the checkout when running from a worktree or an unusual location.
 
 ## Unit-testing shell JavaScript from bash
 

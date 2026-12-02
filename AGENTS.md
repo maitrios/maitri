@@ -8,7 +8,6 @@ Deeper instructions for specific kinds of work live in `agents/skills/`. Read th
 - [`agents/skills/shell-dev.md`](agents/skills/shell-dev.md) - editing the Quickshell desktop under `shell/`
 - [`agents/skills/icon-font.md`](agents/skills/icon-font.md) - adding branded glyphs to `default/fonts/maitri/maitri.ttf`
 - [`agents/skills/acceptance-tests.md`](agents/skills/acceptance-tests.md) - writing or running graphical acceptance tests under `test/acceptance.d/`
-- [`agents/skills/oligarchy-tests.md`](agents/skills/oligarchy-tests.md) - full maitri tests that run in qemu to validate behavior
 - [`agents/skills/motion.md`](agents/skills/motion.md) - adding or changing any animation or transition in `shell/`
 - [`agents/skills/visual-verification.md`](agents/skills/visual-verification.md) - verifying any change with a visual effect in the running UI
 - [`agents/skills/migrations.md`](agents/skills/migrations.md) - creating or changing migrations under `migrations/`
@@ -90,7 +89,7 @@ Where platform code lives:
 - Packages: `install/maitri-base.packages` for everyone, `install/maitri-aarch64.packages` for every ARM machine, `install/maitri-<platform>.packages` for one family, and base packages with no aarch64 build in `install/maitri-x86_64-only.packages`. `maitri-pkg-defaults` composes them. Optional and hardware-specific packages for the ISO offline mirror go in `install/maitri-other.packages` (or `install/maitri-other-aarch64.packages` for packages built for aarch64 only, so x86_64 ISO builds never try to resolve them).
 - Pacman templates: `default/pacman/` for x86, `default/pacman/<platform>/` for each ARM platform.
 - Hardware setup: `install/hardware/<vendor-or-family>/`, gated by a predicate. `install/hardware/apple/` holds Intel Mac quirks; Apple Silicon's own setup ships in the maitri-mac packages.
-- Boot chains maitri can't drive generically: a platform package behind `maitri-lifecycle-dispatch` ([`docs/lifecycle-dispatch.md`](docs/lifecycle-dispatch.md)). Platforms that boot Limine with UKIs like x86 keep the generic path. x86 machines can move to systemd-boot ([`docs/boot.md`](docs/boot.md)): change the kernel command line with `maitri-boot-cmdline` and rebuild with `maitri-boot-rebuild`, never with Limine tools directly, so both loaders stay current.
+- Boot chains maitri can't drive generically: a platform package behind `maitri-lifecycle-dispatch` ([`docs/lifecycle-dispatch.md`](docs/lifecycle-dispatch.md)). The generic path on x86 boots Limine with unified kernel images (UKIs). Use `maitri-boot-cmdline` to change kernel arguments and `maitri-boot-rebuild` to refresh the UKIs and Limine entries.
 
 The experience should be the same on every platform. When a package or feature is missing or broken on one, the default is to get it fixed upstream (an aarch64 build, a bug report, a patch to the maintainer) and leave the gap visible meanwhile, not to paper over it. When asked for a platform workaround, say so and propose the upstream fix first. Hiding a menu entry or skipping a package is fine only for things that can't exist there (an x86 guest VM, an x86-only proprietary binary). Alternative packages and platform-only replacements are a last resort, used only when upstream can't or won't fix it, with the reason written next to the code.
 
@@ -199,7 +198,7 @@ maitri is a rebranded fork that tracks Omarchy releases; see [`maitri.md`](maitr
 - `./test/shell` points `MAITRI_PATH` and `PATH` at the checkout so the suites run on any machine.
 - maitri stays on the stock Arch `linux` kernel (`linux-ptl` on Dell XPS Panther Lake). Omarchy 4.0.4's <!-- rebrand:keep -->
   `linux-omarchy` switch is not taken: its migrations and tests sit in `DELETE_LIST`, and <!-- rebrand:keep -->
-  `install/maitri-other.packages`, `install/hardware/all.sh`, `install/hardware/nvidia.sh`, `install/hardware/intel/ptl-kernel.sh` and the acceptance kernel check retain stock-kernel behavior. Use DKMS for supported out-of-tree modules. Boot-chain wiring is pending the boot-chain decision.
+  `install/maitri-other.packages`, `install/hardware/all.sh`, `install/hardware/nvidia.sh`, `install/hardware/intel/ptl-kernel.sh`, the Limine `BOOT_ORDER` and the acceptance kernel check keep their pre-4.0.4 behavior. Use DKMS for supported out-of-tree modules.
 - Displays belong to `hyprmoncfgd`, with the vendored `maitri.display` panel
   (`shell/plugins/panels/display/README.md`) as its front end. Omarchy's monitor watcher, clamshell, <!-- rebrand:keep -->
   internal/mirror toggles, scaling shortcuts, recovery unit and Display panel are in `DELETE_LIST`. Never reintroduce a monitor writer or watcher (`test/shell.d/display-ownership-test.sh` guards this). Resolve sync conflicts in the lid-close, sleep-lock and wake commands, the bindings, `config/hypr/hyprland.lua` and `enable-user-units.sh` toward maitri's side, and drop upstream migrations that drive the deleted helpers.
