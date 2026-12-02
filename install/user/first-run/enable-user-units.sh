@@ -21,7 +21,6 @@ units=(
   maitri-recover-internal-monitor.service
   maitri-sleep-lock.service
   maitri-migrate-notify.service
-  maitri-boot-notify.service
   maitri-fcitx5.service
   maitri-crash-watch.service
   maitri-clock-resync.timer
