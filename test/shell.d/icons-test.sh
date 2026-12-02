@@ -264,7 +264,7 @@ run_icons set
 mkdir -p "$tmpdir/stubs"
 cat >"$tmpdir/stubs/pacman" <<'SCRIPT'
 #!/bin/bash
-[[ $1 == "-Qqo" && $2 == */system/applications/code.desktop ]] && printf 'code\n'
+[[ $1 == "-Qqo" && $2 == "--" && $3 == */system/applications/code.desktop ]] && printf 'code\n'
 SCRIPT
 cat >"$tmpdir/stubs/maitri-launch-floating-terminal-with-presentation" <<'SCRIPT'
 #!/bin/bash
@@ -276,7 +276,12 @@ HOME="$home" XDG_DATA_HOME="" XDG_DATA_DIRS="$tmpdir/system:$tmpdir/second" TEST
   MAITRI_PATH="$ROOT" PATH="$tmpdir/stubs:$ROOT/bin:$PATH" \
   "$ROOT/bin/maitri-remove-launcher-entry" code.desktop Code >"$tmpdir/out" 2>"$tmpdir/err" ||
   fail "launcher remove handles a swapped app" "$(cat "$tmpdir/err")"
-grep -Fxq 'echo Uninstalling Code...; sudo pacman -Rns code' "$tmpdir/remove.log" ||
+# The uninstall terminal writes its log after the launcher returns.
+for _ in {1..100}; do
+  [[ -s $tmpdir/remove.log ]] && break
+  sleep 0.01
+done
+grep -Fxq 'echo Uninstalling Code...; maitri-pkg-drop code' "$tmpdir/remove.log" ||
   fail "launcher remove uninstalls the app behind a swapped icon" "$(cat "$tmpdir/remove.log" 2>/dev/null)"
 [[ ! -e $user_apps/code.desktop ]] || fail "launcher remove drops the icon override"
 grep -q '^code.desktop' "$state/manifest" && fail "launcher remove forgets the icon override"
@@ -587,7 +592,8 @@ SCRIPT
 chmod +x "$tmpdir/slow-stubs/maitri-theme-set-icons-legacy"
 : >"$tmpdir/hooks.log"
 for _ in 1 2; do
-  HOME="$home" XDG_RUNTIME_DIR="$tmpdir" TEST_LOG="$tmpdir/hooks.log" PATH="$tmpdir/slow-stubs:$PATH" \
+  HOME="$home" XDG_RUNTIME_DIR="$tmpdir" TEST_LOG="$tmpdir/hooks.log" \
+    MAITRI_PATH="$ROOT" PATH="$tmpdir/slow-stubs:$ROOT/bin:$PATH" \
     "$ROOT/bin/maitri-theme-set-icons" &
 done
 wait

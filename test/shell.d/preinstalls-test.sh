@@ -146,7 +146,7 @@ pass "declining Remove Preinstalls changes nothing"
 [[ -f $marker ]] || fail "Remove Preinstalls records the opt-out"
 pass "Remove Preinstalls records the opt-out"
 
-# The real launcher refresh, with only the desktop database stubbed.
+# The real launcher refresh, with the desktop database and optional Alacritty stubbed.
 refresh_bin="$test_tmp/refresh-bin"
 mkdir -p "$refresh_bin"
 printf '#!/bin/bash\nexit 0\n' >"$refresh_bin/update-desktop-database"
@@ -160,8 +160,10 @@ launchers="$region_home/.local/share/applications"
 mkdir -p "$launchers"
 printf 'my launcher\n' >"$launchers/My Tool.desktop"
 HOME="$region_home" PATH="$refresh_bin:$PATH" MAITRI_PATH="$ROOT" MAITRI_REGION_FILE="$test_tmp/region" \
-  "$ROOT/bin/maitri-refresh-applications" ||
+  "$ROOT/bin/maitri-refresh-applications" 2>"$test_tmp/refresh-errors" ||
   fail "a legacy edition marker does not prevent restoring applications"
+[[ ! -s $test_tmp/refresh-errors ]] ||
+  fail "refresh uses the global list without looking up a retired edition" "$(<"$test_tmp/refresh-errors")"
 
 for app in "Game Vibes" DeepSeek Qwen Zoom; do
   [[ -f "$launchers/$app.desktop" ]] || fail "restoring preinstalls includes $app"
@@ -170,4 +172,4 @@ for app in Amap Basecamp Bilibili "Google Maps" HEY WhatsApp Weibo X; do
   [[ ! -e "$launchers/$app.desktop" ]] || fail "restoring preinstalls does not revive $app"
 done
 [[ $(<"$launchers/My Tool.desktop") == "my launcher" ]] || fail "refresh keeps a user's launcher"
-pass "a retired profile uses the global list and preserves user launchers"
+pass "refresh uses the global list and preserves user launchers"

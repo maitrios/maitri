@@ -2,12 +2,9 @@
 
 # maitri:summary=Ensure default application launchers are installed.
 
-# Older installs may name a retired region. Use the global launcher list
-# whenever the selected profile has no list of its own.
 desktop_dir="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 mkdir -p "$desktop_dir" || exit 1
-list="$MAITRI_PATH/default/regions/$(maitri-region)/applications"
-[[ -f $list ]] || list="$MAITRI_PATH/default/regions/global/applications"
+list="$MAITRI_PATH/default/regions/global/applications"
 [[ -r $list ]] || exit 1
 
 launchers=()
