@@ -106,8 +106,7 @@ best matching saved profile on hotplug, lid open/close and resume. Never add
 another monitor writer (`hyprctl keyword monitor`, `hyprctl eval "hl.monitor(...)"`,
 or a watcher script); it fights the daemon and the screen flickers between layouts.
 
-- Arrange displays and save profiles in the TUI: `hyprmoncfg` (also Setup > Monitors,
-  or the Display panel in the bar, which has brightness, text size and scale too).
+- Open **Setup > Monitors** to arrange displays and save profiles in `hyprmoncfg`. The bar’s Display panel (`maitri.display`) also offers brightness, text size and scale.
 - Profiles live in `~/.config/hyprmoncfg/profiles/<name>.json` and match displays by
   make, model and serial. Edit the JSON for exact values, then
   `hyprmoncfg apply <name> --confirm-timeout 0`.
@@ -116,11 +115,7 @@ or a watcher script); it fights the daemon and the screen flickers between layou
 - `~/.config/hypr/hyprland.lua` must end with hyprmoncfg's include line so its
   generated `hyprmoncfg-monitors.lua` overrides everything before it. Put personal
   config above that line.
-- `~/.config/hypr/monitors.lua` only matters for displays no profile describes. Its
-  format:
-  ```lua
-  hl.monitor({ output = "eDP-1", mode = "1920x1080@60", position = "0x0", scale = 1 })
-  ```
+- `~/.config/hypr/monitors.lua` supplies fallback rules for displays that lack a matching profile.
 
 List monitors and supported modes: `hyprctl monitors all` or `hyprmoncfg monitors`
 
