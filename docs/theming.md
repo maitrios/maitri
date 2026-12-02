@@ -10,7 +10,7 @@ Beyond `colors.toml` and hand-written config overrides, a first-party theme can 
 
 Daybreak ships a legacy `light.mode` marker alongside `mode = "light"` in its `colors.toml`. The palette setting takes precedence. The first-party themes use their first wallpaper as the switcher preview.
 
-The boot splash, with its drive-unlock prompt, the login screen, and the shutdown icon take the theme's `background`, `foreground`, `accent` and `red` (or optional `splash_background`, `splash_foreground`, `splash_accent` and `splash_error` overrides in `colors.toml`), not images it ships ([boot-splash.md](boot-splash.md#colors)).
+The boot splash and drive-unlock prompt, the greetd greeter, and the shutdown icon use the theme's four [splash palette roles](boot-splash.md#colors). The defaults are `background`, `foreground`, `accent` and `red`. A theme can override them in `colors.toml` with `splash_background`, `splash_foreground`, `splash_accent` and `splash_error`.
 
 The six built-in maitri themes ship wallpapers in their `backgrounds/` directories. Additional packaged stills can come from `maitri-themes-backgrounds`. `maitri-theme-set` copies that packaged `backgrounds/` (stills, intros and loops) into the theme it stages without overwriting what the theme ships, so a dev-linked checkout gets them too. A theme left with no backgrounds at all, its own or the user's, gets one drawn from its colors: `maitri-theme-bg-generate` writes `backgrounds/maitri.png`, the maitri mark in the theme's `accent` centered on its `background`.
 

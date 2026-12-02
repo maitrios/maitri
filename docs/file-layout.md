@@ -120,7 +120,7 @@ applications/icons/*           ──►  maitri-settings    /usr/share/icons/hi
 
 etc/**                         ──►  maitri-settings    /etc/**           (drop-ins we own outright)
   ├─ mkinitcpio.conf.d/{00-maitri-hooks,maitri_compression,maitri_hooks,maitri_mount_events,zz-maitri-nvidia-kms,thunderbolt_module}.conf
-  ├─ initcpio/{install,hooks}/maitri-splash             (the boot splash; mkinitcpio reads /etc/initcpio)
+  ├─ initcpio/{hooks,install}/maitri-splash             /etc/initcpio/{hooks,install}/maitri-splash
   ├─ limine-entry-tool.d/{maitri-defaults,maitri-uki}.conf
   ├─ mise/conf.d/{maitri,maitri-tools}.toml
   ├─ NetworkManager/, sudoers.d/, sysctl.d/, tmpfiles.d/,
