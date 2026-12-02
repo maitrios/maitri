@@ -231,6 +231,7 @@
   "setup.config.hyprland": {"icon":"","label":"Hyprland","action":"maitri-launch-editor \"$HOME/.config/hypr/hyprland.lua\""},
   "setup.config.hyprsunset": {"icon":"","label":"Hyprsunset","action":"maitri-launch-editor ~/.config/hypr/hyprsunset.conf && maitri-restart-hyprsunset"},
   "setup.config.xcompose": {"icon":"󰞅","label":"XCompose","action":"maitri-launch-editor ~/.XCompose && maitri-restart-xcompose"},
+  "setup.direct-boot": {"icon":"","label":"Direct Boot","when":"! maitri-hw-aarch64-apple && [[ ! -f /etc/limine-entry-tool.d/zz-maitri-dgx-spark.conf ]]","action":"maitri-launch-floating-terminal-with-presentation maitri-setup-direct-boot"},
   "setup.keyboard": {"icon":"","label":"Keyboard"},
   "setup.keyboard.keybindings": {"icon":"","label":"Keybindings","when":"[[ -f ~/.config/hypr/bindings.lua ]]","action":"maitri-launch-editor \"$HOME/.config/hypr/bindings.lua\""},
   "setup.keyboard.inputs": {"icon":"","label":"Keyboard Inputs","action":"maitri-setup-keyboard"},
