@@ -7,10 +7,6 @@ maitri-hw-aarch64-n1x || return 0
 
 echo "Detected NVIDIA N1x platform, applying platform configuration..."
 
-# The installer puts linux-maitri and its headers on the machine, and the N1x
-# package list names them. Leave no other kernel for Limine to show.
-maitri-pkg-drop linux linux-headers linux-aarch64 linux-aarch64-headers
-
 # The internal keyboard and touchpad are I2C-HID devices behind the MediaTek
 # MT8901 I2C controllers (ACPI NVDA0200). The keyboard hook only pulls in
 # drivers/hid, so add the I2C controller and I2C-HID transport to type the disk
@@ -49,7 +45,7 @@ ACTION=="add", SUBSYSTEM=="module", KERNEL=="cppc_cpufreq", RUN+="/usr/bin/sh -c
 ACTION=="online", SUBSYSTEM=="cpu", TEST=="cpufreq/auto_select", ATTR{cpufreq/auto_select}="0", ATTR{cpufreq/scaling_max_freq}="$attr{cpufreq/cpuinfo_max_freq}", ATTR{cpufreq/scaling_min_freq}="$attr{cpufreq/cpuinfo_min_freq}", ATTR{cpufreq/auto_select}="1"
 RULES
 
-# USB4: linux-maitri drives the USB4 host routers, keeps them powered and
+# USB4: the kernel drives the USB4 host routers, keeps them powered and
 # keeps a tunnel root port awake while a dock's PCIe tunnel runs through it.
 # The firmware leaves those root ports unconfigured, so reserve bus numbers and
 # windows for docks behind them. A dock or adapter is approved through
@@ -81,9 +77,24 @@ fi
 # eDP-1 at 1920x1200@120 with nothing else configured.
 bios_version=$(cat /sys/class/dmi/id/bios_version 2>/dev/null || true)
 rm -f /etc/modprobe.d/nvidia.conf /etc/mkinitcpio.conf.d/nvidia.conf /etc/modprobe.d/maitri-n1x-nvidia-disable.conf
-if [[ ! $bios_version =~ ^0\. ]]; then
+n1x_gpu_driver=unloaded
+if [[ -n $bios_version && ! $bios_version =~ ^0\. ]]; then
+  maitri-pkg-add nvidia-open-dkms nvidia-utils libva-nvidia-driver nvidia-container-toolkit
+  # A failed DKMS build must leave the firmware framebuffer usable.
+  for pkgbase in /usr/lib/modules/*/pkgbase; do
+    [[ -r $pkgbase ]] || continue
+    kernel_version=${pkgbase%/pkgbase}
+    if modinfo -k "${kernel_version##*/}" nvidia nvidia_modeset nvidia_uvm nvidia_drm &>/dev/null; then
+      n1x_gpu_driver=nvidia
+    else
+      n1x_gpu_driver=unloaded
+      break
+    fi
+  done
+fi
+
+if [[ $n1x_gpu_driver == "nvidia" ]]; then
   echo "N1x firmware $bios_version: GPU drives the panel"
-  MAITRI_PKG_DEFER=1 maitri-pkg-add linux-maitri-nvidia-open nvidia-utils libva-nvidia-driver nvidia-container-toolkit
   cat > /etc/modprobe.d/nvidia.conf <<'CONF'
 options nvidia_drm modeset=1 fbdev=1
 CONF
@@ -123,8 +134,7 @@ CONF
   # is first written: its DPCD brightness registers read zero and nvidia_0
   # reports 100 regardless. systemd-backlight only writes it once the root
   # filesystem is unlocked, so the LUKS prompt is nearly black. An initramfs
-  # hook right after the boot splash's (maitri-splash, or plymouth) writes it
-  # first.
+  # hook before encrypt writes it first.
   mkdir -p /etc/initcpio/install /etc/initcpio/hooks
   cat > /etc/initcpio/install/maitri-n1x-boot-brightness <<'HOOK'
 #!/bin/bash
@@ -157,15 +167,16 @@ HOOK
 # Sorts after maitri_hooks.conf so HOOKS is already set.
 _maitri_n1x_hooks=()
 for _maitri_n1x_hook in "${HOOKS[@]}"; do
-  _maitri_n1x_hooks+=("$_maitri_n1x_hook")
-  [[ $_maitri_n1x_hook == maitri-splash || $_maitri_n1x_hook == plymouth ]] &&
+  if [[ $_maitri_n1x_hook == "encrypt" ]]; then
     _maitri_n1x_hooks+=(maitri-n1x-boot-brightness)
+  fi
+  _maitri_n1x_hooks+=("$_maitri_n1x_hook")
 done
 HOOKS=("${_maitri_n1x_hooks[@]}")
 unset _maitri_n1x_hooks _maitri_n1x_hook
 CONF
 else
-  echo "N1x firmware $bios_version: GPU firmware cannot boot on this BIOS; keeping the NVIDIA stack unloaded"
+  echo "N1x firmware $bios_version: early NVIDIA KMS is unavailable; keeping the NVIDIA stack unloaded"
   maitri-boot-cmdline unset 00-maitri-n1x-gpu
   rm -f /etc/mkinitcpio.conf.d/zz-maitri-n1x-boot-brightness.conf \
     /etc/mkinitcpio.conf.d/maitri-n1x-nvidia-firmware.conf

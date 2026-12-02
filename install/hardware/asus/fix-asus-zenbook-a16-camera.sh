@@ -8,7 +8,7 @@
 
 if maitri-hw-aarch64-qualcomm && maitri-hw-match "UX3607OA"; then
   if [[ ${MAITRI_IMAGE_DEFERRED_HARDWARE:-} == "1" ]]; then
-    maitri-pkg-add asus-zenbook-a16-support
+    maitri-pkg-add linux-aarch64-headers v4l2loopback-dkms asus-zenbook-a16-support
 
     # An image's first boot runs this after boot queued its units and finishes
     # without rebooting, so load v4l2loopback and start the relay + guard now.
@@ -18,6 +18,6 @@ if maitri-hw-aarch64-qualcomm && maitri-hw-match "UX3607OA"; then
       sudo systemctl start --no-block v4l2-relayd@zenbook-a16.service zenbook-a16-camera-guard.service || true
     fi
   else
-    MAITRI_PKG_DEFER=1 maitri-pkg-add asus-zenbook-a16-support
+    MAITRI_PKG_DEFER=1 maitri-pkg-add linux-aarch64-headers v4l2loopback-dkms asus-zenbook-a16-support
   fi
 fi

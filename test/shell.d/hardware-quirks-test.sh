@@ -109,10 +109,6 @@ cat >"$stub_bin/maitri-pkg-drop" <<'SH'
 printf 'pkg-drop %s\n' "$*" >>"$CALLS"
 SH
 
-cat >"$stub_bin/dell-xps13-sidecar-amps-apply" <<'SH'
-#!/bin/bash
-exit "$FAKE_APPLY_STATUS"
-SH
 
 # File writes run for real under the scratch root; anything else is logged and
 # only runs when it is one of the stubs above.
@@ -138,11 +134,11 @@ chmod +x "$stub_bin"/*
 machine() {
   local name=${1%+unreadable}
   rm -rf "$hw" "$root"
-  mkdir -p "$hw/dmi" "$root/etc" "$root/home/.config/hypr"
+  mkdir -p "$hw/dmi" "$hw/pci" "$hw/nouveau" "$root/etc" "$root/home/.config/hypr"
   printf '%s\n' '-- User look and feel' >"$root/home/.config/hypr/looknfeel.lua"
   : >"$hw/input-devices"
   FAKE_PLATFORM=x86 FAKE_LSMOD="" FAKE_LSPCI="00:02.0 VGA compatible controller: Intel Corporation Alder Lake\n\tKernel driver in use: i915"
-  FAKE_MODPROBE_RESOLVES=0 FAKE_MODPROBE_STATUS=0 FAKE_PKG_ADD_STATUS=0 FAKE_APPLY_STATUS=0
+  FAKE_MODPROBE_RESOLVES=0 FAKE_MODPROBE_STATUS=0 FAKE_PKG_ADD_STATUS=0
 
   dmi() { printf '%s\n' "$2" >"$hw/dmi/$1"; }
   xps13() { dmi sys_vendor "Dell Inc."; dmi product_name "XPS 13 ${1:-DX13260}"; dmi product_sku "${2:-0E53}"; }
@@ -168,24 +164,32 @@ machine() {
     t14s-21n1-not-qualcomm) dmi product_name 21N10000US; FAKE_PLATFORM=aarch64 ;;
     t14-gen4) dmi product_name 21F60000US ;;
     yoga-slim7x) dmi product_name 83ED; FAKE_PLATFORM=aarch64-qualcomm ;;
-    xps13-ptl) xps13; FAKE_LSPCI="00:02.0 VGA compatible controller: Intel Corporation Panther Lake [Intel Graphics]" ;;
-    xps13-wcl) xps13; FAKE_LSPCI="00:02.0 VGA compatible controller: Intel Corporation Wildcat Lake [Intel Graphics]" ;;
-    xps13-dx13261) xps13 DX13261; FAKE_LSPCI="00:02.0 VGA compatible controller: Intel Corporation Panther Lake [Intel Graphics]" ;;
-    xps13-sku-0e54) xps13 DX13260 0E54 ;;
-    # An exact SKU match must not be satisfied by one that merely contains it.
-    xps13-sku-0e530) xps13 DX13260 0E530 ;;
-    xps13-no-sku) xps13; rm "$hw/dmi/product_sku" ;;
-    xps13-apply-fails) xps13; FAKE_APPLY_STATUS=1 ;;
-    xps13-pkg-add-fails) xps13; FAKE_PKG_ADD_STATUS=1 ;;
-    nouveau) FAKE_LSPCI="01:00.0 VGA compatible controller: NVIDIA Corporation GK208B\n\tKernel driver in use: nouveau" ;;
-    nouveau-proprietary) FAKE_LSPCI="01:00.0 VGA compatible controller: NVIDIA Corporation GK208B\n\tKernel driver in use: nouveau"; : >"$hw/nvidia.conf" ;;
+    xps13-wcl)
+      xps13
+      FAKE_LSPCI="00:02.0 VGA compatible controller: Intel Corporation Wildcat Lake [Intel Graphics]"
+      mkdir -p "$hw/pci/0000:00:02.0"
+      printf '0x8086
+' >"$hw/pci/0000:00:02.0/vendor"
+      printf '0x3e02
+' >"$hw/pci/0000:00:02.0/device"
+      printf '0x030000
+' >"$hw/pci/0000:00:02.0/class"
+      ;;
+    nouveau | nouveau-proprietary)
+      mkdir -p "$hw/nouveau/0000:01:00.0"
+      printf '0x10de
+' >"$hw/nouveau/0000:01:00.0/vendor"
+      if [[ $name == "nouveau-proprietary" ]]; then
+        : >"$hw/nvidia.conf"
+      fi
+      ;;
     *) fail "hardware-quirks-test knows the machine '$name'" ;;
   esac
 
   if [[ $1 == *+unreadable ]]; then
     chmod 000 "$hw/dmi"/*
   fi
-  export FAKE_PLATFORM FAKE_LSMOD FAKE_LSPCI FAKE_MODPROBE_RESOLVES FAKE_MODPROBE_STATUS FAKE_PKG_ADD_STATUS FAKE_APPLY_STATUS
+  export FAKE_PLATFORM FAKE_LSMOD FAKE_LSPCI FAKE_MODPROBE_RESOLVES FAKE_MODPROBE_STATUS FAKE_PKG_ADD_STATUS
 }
 
 snapshot() {
@@ -201,7 +205,7 @@ run_leaf() {
   before=$(snapshot)
   HOME="$root/home" MAITRI_PATH="$ROOT" PATH="$stub_bin:$ROOT/bin:$PATH" STUB_BIN="$stub_bin" CALLS="$calls" \
     FAKE_HW="$hw" FAKE_ROOT="$root" \
-    MAITRI_DMI_PRODUCT_SKU="$hw/dmi/product_sku" \
+    MAITRI_PCI_DEVICES_PATH="$hw/pci" MAITRI_NOUVEAU_DRIVER_PATH="$hw/nouveau" \
     MAITRI_SYNAPTIC_INPUT_DEVICES="$hw/input-devices" \
     MAITRI_SURFACE_MKINITCPIO_DIR="$root/etc/mkinitcpio.conf.d" \
     MAITRI_NVIDIA_MODPROBE_CONFIG="$hw/nvidia.conf" \
@@ -213,7 +217,7 @@ run_leaf() {
   } | paste -sd '|'
 }
 
-# n1x.sh drops every kernel but linux-maitri, so its gate is the one thing
+# The N1x leaf edits boot settings, so its platform guard is the one thing
 # standing between it and any other machine.
 leaves=(
   hardware/apple/fix-spi-keyboard.sh
@@ -222,7 +226,6 @@ leaves=(
   hardware/surface.sh
   hardware/fix-surface-keyboard.sh
   hardware/lenovo/thinkpad-t14s-camera.sh
-  hardware/dell-xps13-sidecar-amps.sh
   user/hardware/fix-nouveau-cursor.sh
 )
 
@@ -267,16 +270,6 @@ hardware/lenovo/thinkpad-t14s-camera.sh|t14s-21n1+unreadable|0
 hardware/lenovo/thinkpad-t14s-camera.sh|t14s-21n1-not-qualcomm|0
 hardware/lenovo/thinkpad-t14s-camera.sh|t14-gen4|0
 hardware/lenovo/thinkpad-t14s-camera.sh|yoga-slim7x|0
-hardware/dell-xps13-sidecar-amps.sh|xps13-ptl|0|pkg-add dell-xps13-sidecar-amps|sudo dell-xps13-sidecar-amps-apply
-hardware/dell-xps13-sidecar-amps.sh|xps13-dx13261|0
-hardware/dell-xps13-sidecar-amps.sh|xps13-sku-0e54|0
-hardware/dell-xps13-sidecar-amps.sh|xps13-sku-0e530|0
-hardware/dell-xps13-sidecar-amps.sh|xps13-no-sku|0
-hardware/dell-xps13-sidecar-amps.sh|xps13-ptl+unreadable|0
-# Pacman registers a package even when its scriptlet fails, so a failing apply
-# has to surface rather than be swallowed by a successful install.
-hardware/dell-xps13-sidecar-amps.sh|xps13-apply-fails|1|pkg-add dell-xps13-sidecar-amps|sudo dell-xps13-sidecar-amps-apply
-hardware/dell-xps13-sidecar-amps.sh|xps13-pkg-add-fails|1|pkg-add dell-xps13-sidecar-amps
 # Wildcat Lake's GPU is named only "[Intel Graphics]".
 hardware/intel/video-acceleration.sh|xps13-wcl|0|pkg-add intel-media-driver libvpl vpl-gpu-rt
 hardware/intel/video-acceleration.sh|nouveau|0

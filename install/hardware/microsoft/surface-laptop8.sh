@@ -11,7 +11,7 @@ if maitri-hw-aarch64-qualcomm && maitri-hw-match-device-tree microsoft,surface-l
   # - msm needs the GPU and its clock and power controllers before the panel
   #   comes up, and none of these is a module dependency of it.
   # - The display waits for the pmic_glink alternate-mode bridges and the USB4
-  #   host mux, which thunderbolt_qcom registers from linux-maitri 7.3-5 (in
+  #   host mux, which thunderbolt_qcom registers from the upstream patched kernel (in
   #   thunderbolt before that); the panel waits for its PWM backlight.
   # - pmic_glink runs on the SOCCP, which the boot firmware starts and
   #   qcom_q6v5_pas attaches to. Unlike the Surface Pro 11, the panel needs it,

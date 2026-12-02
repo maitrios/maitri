@@ -3,46 +3,33 @@
 # system firmware and on the DKMS build, and there are no 32-bit libraries.
 if maitri-hw-aarch64-n1x; then
   echo "NVIDIA N1x platform detected; GPU driver policy is owned by hardware/n1x.sh"
-<<<<<<< HEAD
-elif lspci | grep -qi 'nvidia'; then
-  # Check which kernel is installed and set appropriate headers package
-  KERNEL_PACKAGE=$(pacman -Qqs '^linux(-zen|-lts|-hardened|-t2|-ptl)?$' | head -1 || true)
-  [[ -n $KERNEL_PACKAGE ]] && maitri-pkg-add "$KERNEL_PACKAGE-headers"
-
-  # The 32-bit libraries come from multilib, which only x86_64 has.
-=======
 elif maitri-hw-nvidia; then
-  # No 32-bit libraries here. Only Steam and the other game launchers run
-  # 32-bit code, and their installers add the driver's
-  # (maitri-install-gaming-gpu-lib32). Installed with the driver, they and
-  # the multilib packages they pull in were 305 MB of the ISO's offline
-  # mirror, for every machine.
   has_gsp=0
->>>>>>> upstream
+  PACKAGES=()
   if maitri-hw-nvidia-gsp; then
     has_gsp=1
-    PACKAGES=(linux-maitri-nvidia-open nvidia-utils libva-nvidia-driver)
-  elif maitri-hw-nvidia-without-gsp && maitri-hw-x86; then
-    installed_r580=()
-    for pkg in nvidia-580xx-dkms linux-maitri-nvidia-580xx linux-maitri-eevdf-nvidia-580xx linux-maitri-muqss-nvidia-580xx; do
-      if maitri-pkg-present "$pkg"; then
-        installed_r580+=("$pkg")
-      fi
-    done
-    if (( ${#installed_r580[@]} )); then
-      PACKAGES=("${installed_r580[@]}" nvidia-580xx-utils)
-    elif maitri-pkg-present linux-maitri &&
-      [[ $(cat /usr/lib/modules/*/pkgbase 2>/dev/null | sort -u) == "linux-maitri" ]]; then
-      PACKAGES=(linux-maitri-nvidia-580xx nvidia-580xx-utils)
-    else
-      PACKAGES=(nvidia-580xx-dkms nvidia-580xx-utils)
+    PACKAGES=(nvidia-open-dkms nvidia-utils)
+    if maitri-hw-x86; then
+      PACKAGES+=(lib32-nvidia-utils)
+    fi
+    PACKAGES+=(libva-nvidia-driver)
+  elif maitri-hw-nvidia-without-gsp; then
+    PACKAGES=(nvidia-580xx-dkms nvidia-580xx-utils)
+    if maitri-hw-x86; then
+      PACKAGES+=(lib32-nvidia-580xx-utils)
     fi
   fi
 
-  # Bail if no supported GPU
-  if [[ -z ${PACKAGES+x} ]]; then
+  if (( ${#PACKAGES[@]} == 0 )); then
     echo "No compatible driver for your NVIDIA GPU. See: https://wiki.archlinux.org/title/NVIDIA"
-    exit 0
+    return 0
+  fi
+
+  # Fresh installs already have the kernel headers. Keep installing them for
+  # existing x86 systems that run hardware setup with a supported kernel.
+  KERNEL_PACKAGE=$(pacman -Qqs '^linux(-zen|-lts|-hardened|-t2|-ptl)?$' | head -1 || true)
+  if [[ -n $KERNEL_PACKAGE ]]; then
+    PACKAGES+=("$KERNEL_PACKAGE-headers")
   fi
 
   # Local models run in Podman, which reaches the GPU through the CDI spec the

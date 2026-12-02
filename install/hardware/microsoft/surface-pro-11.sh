@@ -25,16 +25,10 @@ if maitri-hw-aarch64-qualcomm && maitri-hw-match-device-tree microsoft,denali; t
 
   # Embed the model's device tree instead of the list dtb-uki.sh writes.
   # systemd-stub picks from that list by SMBIOS identity, which the OLED, LCD
-  # and X Plus models share. maitri's kernel carries the tree, found the way
-  # dtb-uki.sh finds it; without it the list stays and an earlier pin goes.
-  surface_pro11_dtb=""
-  for dtb in "$dtb_root"/linux-maitri/qcom/$surface_pro11_tree.dtb \
-    "$dtb_root"/linux-maitri*/qcom/$surface_pro11_tree.dtb; do
-    if [[ -f $dtb ]]; then
-      surface_pro11_dtb=$dtb
-      break
-    fi
-  done
+  # and X Plus models share. If the installed kernel has no matching tree, the list stays and an
+  # earlier pin goes.
+  surface_pro11_dtb="${MAITRI_QUALCOMM_DTB_DIR:-$dtb_root/qcom}/$surface_pro11_tree.dtb"
+  [[ -f $surface_pro11_dtb ]] || surface_pro11_dtb=""
 
   if [[ -n $surface_pro11_dtb || -f $uki_config ]]; then
     mkdir -p "$(dirname "$uki_config")"

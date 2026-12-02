@@ -70,5 +70,5 @@ CONF
   # the touchscreen. microsoft-surface-laptop-7-support relays the front camera,
   # which only libcamera can run, to a regular webcam device for apps that read
   # V4L2 cameras only.
-  maitri-pkg-add microsoft-surface-snapdragon-addresses iptsd microsoft-surface-laptop-7-support
+  maitri-pkg-add linux-aarch64-headers v4l2loopback-dkms microsoft-surface-snapdragon-addresses iptsd microsoft-surface-laptop-7-support
 fi

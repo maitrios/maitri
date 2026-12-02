@@ -15,18 +15,10 @@ if maitri-hw-aarch64-qualcomm && maitri-hw-match "UX3480QA"; then
 MODULES+=(qrtr? pmic_glink_altmode? gpio_sbu_mux?)
 CONF
 
-  # Use PSCI deep suspend (MemorySleepMode=deep) once linux-maitri-dtbs >=
-  # 7.3-77 is installed AND booted (drops wakeup-event-action from switch-lid
-  # so open-lid deep suspend does not wake on CX collapse exit). On the
-  # X1-26-100 Purwa firmware here, s2idle leaves apss/cxsd/aosd/ddr at 0
-  # (~0.94 W drain), whereas deep suspend reaches ~99.99% APSS/CXSD/AOSD/DDR
-  # residency with working Wi-Fi, Bluetooth, audio, webcam and display on
-  # resume. Until the updated device tree is installed and running, keep
-  # s2idle so open-lid suspend stays reliable.
-  dtbs_ver=$(pacman -Q linux-maitri-dtbs 2>/dev/null | awk '{print $2}') || dtbs_ver=""
+  # The running device tree must carry the lid node without a wakeup-event
+  # override. Older trees with that override wake immediately in deep sleep.
   mkdir -p "$sleep_config_dir"
-  if [[ -n $dtbs_ver ]] && (( $(vercmp "$dtbs_ver" 7.3-77) >= 0 )) &&
-    [[ -d $dt_root/gpio-keys/switch-lid && ! -e $dt_root/gpio-keys/switch-lid/wakeup-event-action ]]; then
+  if [[ -d $dt_root/gpio-keys/switch-lid && ! -e $dt_root/gpio-keys/switch-lid/wakeup-event-action ]]; then
     cat >"$sleep_config_dir/zenbook-14-ux3480qa.conf" <<'CONF'
 [Sleep]
 MemorySleepMode=deep
