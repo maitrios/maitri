@@ -2,7 +2,8 @@
 # maitri-aarch64.packages (maitri-pkg-defaults aarch64-gb10): what every GB10
 # desktop (the DGX Spark, the ASUS Ascent GX10) runs, as DGX OS does. The driver
 # is the one install/hardware/nvidia.sh installs for any NVIDIA GPU.
-linux-maitri-nvidia-open
+linux-aarch64-headers
+nvidia-open-dkms
 nvidia-utils
 libva-nvidia-driver
 # GPU containers (Docker's NVIDIA runtime and CDI).

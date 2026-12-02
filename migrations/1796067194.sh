@@ -6,8 +6,7 @@ rebuild_marker=/var/lib/maitri/migrations/1796067194-boot
 
 [[ ! -e $rebuild_marker ]] || exit 0
 
-backends=$(maitri-boot-backend --managed 2>/dev/null || true)
-[[ -n $backends && $backends != "none" ]] || exit 0
+maitri-cmd-present limine-mkinitcpio || exit 0
 
 needs_rebuild=false
 if [[ -e $old_marker ]]; then
@@ -18,7 +17,7 @@ fi
 
 [[ $needs_rebuild == "true" ]] || exit 0
 
-if grep -qx 'limine' <<<"$backends" && [[ -r $defaults_conf ]] && grep -Fq 'cpuidle.governor=teo' "$defaults_conf"; then
+if [[ -r $defaults_conf ]] && grep -Fq 'cpuidle.governor=teo' "$defaults_conf"; then
   echo "Waiting for maitri-settings to remove cpuidle.governor=teo from $defaults_conf"
   exit 75
 fi

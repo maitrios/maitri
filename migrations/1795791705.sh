@@ -31,19 +31,11 @@ sudo env PATH="$PATH" MAITRI_PATH="$MAITRI_PATH" bash -euo pipefail -c '
   done
 '
 
-# Switching from s2idle to PSCI deep sleep requires linux-maitri-dtbs >= 7.3-77
-# (drops wakeup-event-action from switch-lid so open-lid deep suspend does not
-# wake on CX collapse exit) booted on the running kernel.
-dtbs_ver=$(pacman -Q linux-maitri-dtbs 2>/dev/null | awk '{print $2}') || dtbs_ver=""
-if [[ -z $dtbs_ver ]] || (( $(vercmp "$dtbs_ver" 7.3-77) < 0 )); then
-  echo "Waiting for linux-maitri-dtbs >= 7.3-77 before switching to deep sleep"
-  exit 75
-fi
-
+# Only enable deep sleep when the running device tree has the switch-lid fix.
+# A stock kernel may not have it yet. The Wi-Fi and USB tuning still applies.
 if [[ ! -d $dt_root/gpio-keys/switch-lid || -e $dt_root/gpio-keys/switch-lid/wakeup-event-action ]]; then
-  maitri-state set reboot-required
-  echo "Reboot required to load the updated ASUS Zenbook 14 device tree before switching to deep sleep"
-  exit 75
+  echo "Leaving the current sleep mode in place until the kernel has the ASUS Zenbook 14 lid fix"
+  exit 0
 fi
 
 sudo env PATH="$PATH" MAITRI_PATH="$MAITRI_PATH" MAITRI_ZENBOOK_UX3480QA_DT_ROOT="$dt_root" bash -euo pipefail -c '
