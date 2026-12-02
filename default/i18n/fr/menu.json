@@ -65,9 +65,6 @@
   "learn.herdr-keybindings": {
     "label": "Herdr"
   },
-  "learn.community": {
-    "label": "Communauté"
-  },
   "appearance.theme": {
     "label": "Thème"
   },
@@ -430,9 +427,6 @@
   "setup.default.editor.vscode": {
     "label": "VSCode"
   },
-  "setup.default.editor.cursor": {
-    "label": "Grok Build"
-  },
   "setup.default.editor.zed": {
     "label": "Zed"
   },
@@ -538,9 +532,6 @@
   "install.style.font.fira": {
     "label": "Fira Code"
   },
-  "install.style.font.victor": {
-    "label": "Victor Code"
-  },
   "install.style.font.bitstream": {
     "label": "Bitstream Vera Mono"
   },
@@ -618,9 +609,6 @@
   },
   "install.editor.vscode": {
     "label": "VSCode"
-  },
-  "install.editor.cursor": {
-    "label": "Grok Build"
   },
   "install.editor.zed": {
     "label": "Zed"
@@ -964,9 +952,6 @@
   "update.channel.stable": {
     "label": "Stable"
   },
-  "update.channel.rc": {
-    "label": "RC"
-  },
   "update.channel.edge": {
     "label": "Edge"
   },
@@ -1006,18 +991,6 @@
   "trigger.toggle.crash-capture-off": {
     "label": "Capture de plantage désactivée"
   },
-  "trigger.hardware.laptop-display-on": {
-    "label": "Écran portable activé"
-  },
-  "trigger.hardware.laptop-display-off": {
-    "label": "Écran portable désactivé"
-  },
-  "trigger.hardware.mirror-display-on": {
-    "label": "Activer le miroir"
-  },
-  "trigger.hardware.mirror-display-off": {
-    "label": "Désactiver le miroir"
-  },
   "trigger.hardware.hybrid-gpu-on": {
     "label": "Passer au dGPU",
     "description": "Activer le GPU dédié hybride"
@@ -1043,9 +1016,6 @@
   },
   "remove.service.1password": {
     "label": "1Password"
-  },
-  "update.kernel": {
-    "label": "Noyau"
   },
   "appearance.top-bar.indicators.battery-percentage-on": {
     "label": "Afficher % batterie"
@@ -1178,12 +1148,6 @@
   "install.service.wechat": {
     "label": "WeChat"
   },
-  "setup.network.dns.alidns": {
-    "label": "AliDNS"
-  },
-  "install.service.dingtalk": {
-    "label": "DingTalk"
-  },
   "install.ai.cli.amp": {
     "label": "Amp"
   },
@@ -1280,17 +1244,11 @@
   "install.ai.cli.ollama": {
     "label": "Ollama"
   },
-  "install.cli.basecamp": {
-    "label": "Basecamp"
-  },
   "install.cli.cloudflare": {
     "label": "Cloudflare"
   },
   "install.cli.github": {
     "label": "GitHub"
-  },
-  "install.cli.hey": {
-    "label": "HEY"
   },
   "install.cli.hunk": {
     "label": "Hunk"
@@ -1400,17 +1358,11 @@
   "remove.ai.cli.ollama": {
     "label": "Ollama"
   },
-  "remove.cli.basecamp": {
-    "label": "Basecamp"
-  },
   "remove.cli.cloudflare": {
     "label": "Cloudflare"
   },
   "remove.cli.github": {
     "label": "GitHub"
-  },
-  "remove.cli.hey": {
-    "label": "HEY"
   },
   "remove.cli.hunk": {
     "label": "Hunk"
@@ -1423,12 +1375,6 @@
   },
   "remove.ai.desktop.t3-code": {
     "label": "T3 Code"
-  },
-  "system.snapshots": {
-    "label": "Instantanés"
-  },
-  "system.snapshots.restore": {
-    "label": "Restaurer cet instantané"
   },
   "setup.security.passwordless-login": {
     "label": "Connexion sans mot de passe"
@@ -1471,22 +1417,8 @@
   "update.process.browser": {
     "label": "Navigateur"
   },
-  "setup.region.edition": {
-    "label": "Édition",
-    "description": "Applications, raccourcis et miroirs Chine ou monde"
-  },
-  "setup.region.edition.global": {
-    "label": "Mondiale"
-  },
-  "setup.region.edition.cn": {
-    "label": "Chine"
-  },
   "install.style.font.maple": {
     "label": "Maple Mono CN"
-  },
-  "update.bootloader": {
-    "label": "Chargeur sécurisé",
-    "description": "Basculer vers systemd-boot pour Secure Boot"
   },
   "install.gaming.epic": {
     "label": "Epic Games"

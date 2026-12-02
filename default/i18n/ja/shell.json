@@ -428,22 +428,6 @@
   "menu.selectedCount": {
     "other": "%1 件選択中"
   },
-  "monitor.brightness": "明るさ",
-  "monitor.builtInDisplay": "内蔵ディスプレイ",
-  "monitor.display": "ディスプレイ",
-  "monitor.extend": "拡張",
-  "monitor.layout": "レイアウト",
-  "monitor.layoutHint": "ctrl+矢印キーまたはドラッグで配置 · rで回転",
-  "monitor.mirror": "ミラー",
-  "monitor.refreshRate": "リフレッシュレート",
-  "monitor.resolution": "解像度",
-  "monitor.rotate180": "180°",
-  "monitor.rotate270": "270°",
-  "monitor.rotate90": "90°",
-  "monitor.rotateHint": "rまたは右クリックで回転",
-  "monitor.rotateNormal": "通常",
-  "monitor.scale": "倍率",
-  "monitor.textSize": "文字サイズ",
   "multiSelect.exited": "オプションコマンドが%1で終了しました",
   "multiSelect.invalidJson": "オプションコマンドが無効なJSONを出力しました",
   "multiSelect.selectedCount": {

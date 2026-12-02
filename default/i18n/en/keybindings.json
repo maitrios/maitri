@@ -1,16 +1,10 @@
 {
   "Activity": "Activity",
   "Agent": "Agent",
-<<<<<<< HEAD
-=======
   "Agents": "Agents",
-  "Amap": "Amap",
-  "Apps": "Apps",
->>>>>>> upstream
   "Audio": "Audio",
   "Background switcher": "Background switcher",
   "Bar panel %1": "Bar panel %1",
-  "Bilibili": "Bilibili",
   "Bluetooth": "Bluetooth",
   "Brightness down": "Brightness down",
   "Brightness down precise": "Brightness down precise",
@@ -23,6 +17,7 @@
   "Calculator": "Calculator",
   "Calendar": "Calendar",
   "Capture menu": "Capture menu",
+  "ChatGPT": "ChatGPT",
   "Clear reminders": "Clear reminders",
   "Clipboard manager": "Clipboard manager",
   "Close all windows": "Close all windows",
@@ -31,7 +26,6 @@
   "Control notifications with the keyboard": "Control notifications with the keyboard",
   "Cycle workspace layout": "Cycle workspace layout",
   "Cycle workspace layout back": "Cycle workspace layout back",
-  "DeepSeek": "DeepSeek",
   "Direct input for the terminal prefix": "Direct input for the terminal prefix",
   "Disable touchpad": "Disable touchpad",
   "Discord": "Discord",
@@ -66,6 +60,7 @@
   "Full screen": "Full screen",
   "Full width": "Full width",
   "GitHub": "GitHub",
+  "Grok": "Grok",
   "Hardware menu": "Hardware menu",
   "Herdr": "Herdr",
   "Herdr keybindings": "Herdr keybindings",
@@ -99,6 +94,7 @@
   "Move workspace to right monitor": "Move workspace to right monitor",
   "Move workspace to up monitor": "Move workspace to up monitor",
   "Music": "Music",
+  "Music TUI": "Music TUI",
   "Mute": "Mute",
   "Mute microphone": "Mute microphone",
   "Network": "Network",
@@ -106,6 +102,7 @@
   "Next window in group": "Next window in group",
   "Next workspace": "Next workspace",
   "Obsidian": "Obsidian",
+  "Omawrite": "Omawrite",
   "Open notification history": "Open notification history",
   "Passwords": "Passwords",
   "Pause": "Pause",
@@ -116,7 +113,6 @@
   "Previous track": "Previous track",
   "Previous window in group": "Previous window in group",
   "Previous workspace": "Previous workspace",
-  "Qwen": "Qwen",
   "Reset zoom": "Reset zoom",
   "Resize window": "Resize window",
   "Restore window width": "Restore window width",
@@ -183,11 +179,6 @@
   "Volume down precise": "Volume down precise",
   "Volume up": "Volume up",
   "Volume up precise": "Volume up precise",
-<<<<<<< HEAD
-=======
-  "Weibo": "Weibo",
-  "WhatsApp": "WhatsApp",
->>>>>>> upstream
   "World clock": "World clock",
   "YouTube": "YouTube",
   "Zoom in": "Zoom in",

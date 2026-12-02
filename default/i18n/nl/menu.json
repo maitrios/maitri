@@ -65,9 +65,6 @@
   "learn.herdr-keybindings": {
     "label": "Herdr"
   },
-  "learn.community": {
-    "label": "Gemeenschap"
-  },
   "appearance.theme": {
     "label": "Thema"
   },
@@ -430,9 +427,6 @@
   "setup.default.editor.vscode": {
     "label": "VSCode"
   },
-  "setup.default.editor.cursor": {
-    "label": "Grok Build"
-  },
   "setup.default.editor.zed": {
     "label": "Zed"
   },
@@ -538,9 +532,6 @@
   "install.style.font.fira": {
     "label": "Fira Code"
   },
-  "install.style.font.victor": {
-    "label": "Victor Code"
-  },
   "install.style.font.bitstream": {
     "label": "Bitstream Vera Mono"
   },
@@ -618,9 +609,6 @@
   },
   "install.editor.vscode": {
     "label": "VSCode"
-  },
-  "install.editor.cursor": {
-    "label": "Grok Build"
   },
   "install.editor.zed": {
     "label": "Zed"
@@ -964,9 +952,6 @@
   "update.channel.stable": {
     "label": "Stabiel"
   },
-  "update.channel.rc": {
-    "label": "RC"
-  },
   "update.channel.edge": {
     "label": "Edge"
   },
@@ -1063,18 +1048,6 @@
   "trigger.toggle.crash-capture-off": {
     "label": "Crashregistratie uit"
   },
-  "trigger.hardware.laptop-display-on": {
-    "label": "Laptopscherm aan"
-  },
-  "trigger.hardware.laptop-display-off": {
-    "label": "Laptopscherm uit"
-  },
-  "trigger.hardware.mirror-display-on": {
-    "label": "Spiegelen aan"
-  },
-  "trigger.hardware.mirror-display-off": {
-    "label": "Spiegelen uit"
-  },
   "trigger.hardware.hybrid-gpu-on": {
     "label": "dGPU gebruiken",
     "description": "Hybride dGPU-modus inschakelen"
@@ -1100,9 +1073,6 @@
   },
   "remove.service.1password": {
     "label": "1Password"
-  },
-  "update.kernel": {
-    "label": "Kernel"
   },
   "setup.default.dictation.hex": {
     "label": "Hex"
@@ -1178,12 +1148,6 @@
   "install.service.wechat": {
     "label": "WeChat"
   },
-  "setup.network.dns.alidns": {
-    "label": "AliDNS"
-  },
-  "install.service.dingtalk": {
-    "label": "DingTalk"
-  },
   "install.cli": {
     "label": "CLI"
   },
@@ -1220,17 +1184,11 @@
   "install.ai.cli.ollama": {
     "label": "Ollama"
   },
-  "install.cli.basecamp": {
-    "label": "Basecamp"
-  },
   "install.cli.cloudflare": {
     "label": "Cloudflare"
   },
   "install.cli.github": {
     "label": "GitHub"
-  },
-  "install.cli.hey": {
-    "label": "HEY"
   },
   "install.cli.hunk": {
     "label": "Hunk"
@@ -1400,17 +1358,11 @@
   "remove.ai.cli.ollama": {
     "label": "Ollama"
   },
-  "remove.cli.basecamp": {
-    "label": "Basecamp"
-  },
   "remove.cli.cloudflare": {
     "label": "Cloudflare"
   },
   "remove.cli.github": {
     "label": "GitHub"
-  },
-  "remove.cli.hey": {
-    "label": "HEY"
   },
   "remove.cli.hunk": {
     "label": "Hunk"
@@ -1423,12 +1375,6 @@
   },
   "remove.ai.desktop.t3-code": {
     "label": "T3 Code"
-  },
-  "system.snapshots": {
-    "label": "Momentopnames"
-  },
-  "system.snapshots.restore": {
-    "label": "Deze momentopname herstellen"
   },
   "setup.security.passwordless-login": {
     "label": "Inloggen zonder wachtwoord"
@@ -1471,22 +1417,8 @@
   "update.process.browser": {
     "label": "Browser"
   },
-  "setup.region.edition": {
-    "label": "Editie",
-    "description": "Apps, sneltoetsen en mirrors voor China of wereldwijd"
-  },
-  "setup.region.edition.global": {
-    "label": "Wereldwijd"
-  },
-  "setup.region.edition.cn": {
-    "label": "China"
-  },
   "install.style.font.maple": {
     "label": "Maple Mono CN"
-  },
-  "update.bootloader": {
-    "label": "Beveiligde bootloader",
-    "description": "Stap over naar systemd-boot voor Secure Boot"
   },
   "install.gaming.epic": {
     "label": "Epic Games"

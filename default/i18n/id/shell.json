@@ -428,22 +428,6 @@
   "menu.selectedCount": {
     "other": "%1 terpilih"
   },
-  "monitor.brightness": "KECERAHAN",
-  "monitor.builtInDisplay": "Layar Bawaan",
-  "monitor.display": "Layar",
-  "monitor.extend": "Perluas",
-  "monitor.layout": "TATA LETAK",
-  "monitor.layoutHint": "ctrl+panah atau seret untuk mengatur · r untuk memutar",
-  "monitor.mirror": "Cerminkan",
-  "monitor.refreshRate": "LAJU PENYEGARAN",
-  "monitor.resolution": "RESOLUSI",
-  "monitor.rotate180": "180°",
-  "monitor.rotate270": "270°",
-  "monitor.rotate90": "90°",
-  "monitor.rotateHint": "r atau klik kanan untuk memutar",
-  "monitor.rotateNormal": "Normal",
-  "monitor.scale": "SKALA",
-  "monitor.textSize": "UKURAN TEKS",
   "multiSelect.exited": "Perintah opsi berakhir %1",
   "multiSelect.invalidJson": "Perintah opsi menghasilkan JSON tidak valid",
   "multiSelect.selectedCount": {

@@ -65,9 +65,6 @@
   "learn.herdr-keybindings": {
     "label": "Herdr"
   },
-  "learn.community": {
-    "label": "சமூகம்"
-  },
   "appearance.theme": {
     "label": "தீம்"
   },
@@ -430,9 +427,6 @@
   "setup.default.editor.vscode": {
     "label": "VSCode"
   },
-  "setup.default.editor.cursor": {
-    "label": "Grok Build"
-  },
   "setup.default.editor.zed": {
     "label": "Zed"
   },
@@ -538,9 +532,6 @@
   "install.style.font.fira": {
     "label": "Fira Code"
   },
-  "install.style.font.victor": {
-    "label": "Victor Code"
-  },
   "install.style.font.bitstream": {
     "label": "Bitstream Vera Mono"
   },
@@ -618,9 +609,6 @@
   },
   "install.editor.vscode": {
     "label": "VSCode"
-  },
-  "install.editor.cursor": {
-    "label": "Grok Build"
   },
   "install.editor.zed": {
     "label": "Zed"
@@ -964,9 +952,6 @@
   "update.channel.stable": {
     "label": "நிலையானது"
   },
-  "update.channel.rc": {
-    "label": "RC"
-  },
   "update.channel.edge": {
     "label": "Edge"
   },
@@ -1054,18 +1039,6 @@
   "trigger.toggle.crash-capture-off": {
     "label": "செயலிழப்பு பதிவு முடக்கு"
   },
-  "trigger.hardware.laptop-display-on": {
-    "label": "மடிக்கணினி திரை இயக்கு"
-  },
-  "trigger.hardware.laptop-display-off": {
-    "label": "மடிக்கணினி திரை முடக்கு"
-  },
-  "trigger.hardware.mirror-display-on": {
-    "label": "திரை பிரதிபலிப்பு இயக்கு"
-  },
-  "trigger.hardware.mirror-display-off": {
-    "label": "திரை பிரதிபலிப்பு நிறுத்து"
-  },
   "trigger.hardware.hybrid-gpu-on": {
     "label": "dGPU-க்கு மாறு",
     "description": "கலப்பு பிரத்யேக GPU-ஐ இயக்கு"
@@ -1091,9 +1064,6 @@
   },
   "remove.service.1password": {
     "label": "1Password"
-  },
-  "update.kernel": {
-    "label": "கர்னல்"
   },
   "appearance.top-bar.indicators.battery-percentage-on": {
     "label": "பேட்டரி % காட்டு"
@@ -1177,12 +1147,6 @@
   },
   "install.service.wechat": {
     "label": "WeChat"
-  },
-  "setup.network.dns.alidns": {
-    "label": "AliDNS"
-  },
-  "install.service.dingtalk": {
-    "label": "DingTalk"
   },
   "install.ai.cli.amp": {
     "label": "Amp"
@@ -1280,17 +1244,11 @@
   "install.ai.cli.ollama": {
     "label": "Ollama"
   },
-  "install.cli.basecamp": {
-    "label": "Basecamp"
-  },
   "install.cli.cloudflare": {
     "label": "Cloudflare"
   },
   "install.cli.github": {
     "label": "GitHub"
-  },
-  "install.cli.hey": {
-    "label": "HEY"
   },
   "install.cli.hunk": {
     "label": "Hunk"
@@ -1412,23 +1370,11 @@
   "remove.ai.cli.ollama": {
     "label": "Ollama"
   },
-  "remove.cli.basecamp": {
-    "label": "Basecamp"
-  },
   "remove.cli.cloudflare": {
     "label": "Cloudflare"
   },
   "remove.cli.github": {
     "label": "GitHub"
-  },
-  "remove.cli.hey": {
-    "label": "HEY"
-  },
-  "system.snapshots": {
-    "label": "ஸ்னாப்ஷாட்கள்"
-  },
-  "system.snapshots.restore": {
-    "label": "இந்த ஸ்னாப்ஷாட்டை மீட்டமை"
   },
   "setup.security.passwordless-login": {
     "label": "கடவுச்சொல்லற்ற உள்நுழைவு"
@@ -1471,22 +1417,8 @@
   "update.process.browser": {
     "label": "உலாவி"
   },
-  "setup.region.edition": {
-    "label": "பதிப்பு",
-    "description": "சீனா அல்லது உலகளாவிய செயலிகள், விரைவு விசைகள், மிர்ரர்கள்"
-  },
-  "setup.region.edition.global": {
-    "label": "உலகளாவிய"
-  },
-  "setup.region.edition.cn": {
-    "label": "சீனா"
-  },
   "install.style.font.maple": {
     "label": "Maple Mono CN"
-  },
-  "update.bootloader": {
-    "label": "பாதுகாப்பான Bootloader",
-    "description": "Secure Boot-க்காக systemd-boot-க்கு மாறவும்"
   },
   "install.gaming.epic": {
     "label": "Epic Games"

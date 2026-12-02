@@ -65,9 +65,6 @@
   "learn.herdr-keybindings": {
     "label": "Herdr"
   },
-  "learn.community": {
-    "label": "Komunidad"
-  },
   "appearance.theme": {
     "label": "Tema"
   },
@@ -430,9 +427,6 @@
   "setup.default.editor.vscode": {
     "label": "VSCode"
   },
-  "setup.default.editor.cursor": {
-    "label": "Grok Build"
-  },
   "setup.default.editor.zed": {
     "label": "Zed"
   },
@@ -538,9 +532,6 @@
   "install.style.font.fira": {
     "label": "Fira Code"
   },
-  "install.style.font.victor": {
-    "label": "Victor Code"
-  },
   "install.style.font.bitstream": {
     "label": "Bitstream Vera Mono"
   },
@@ -618,9 +609,6 @@
   },
   "install.editor.vscode": {
     "label": "VSCode"
-  },
-  "install.editor.cursor": {
-    "label": "Grok Build"
   },
   "install.editor.zed": {
     "label": "Zed"
@@ -964,9 +952,6 @@
   "update.channel.stable": {
     "label": "Stable"
   },
-  "update.channel.rc": {
-    "label": "RC"
-  },
   "update.channel.edge": {
     "label": "Edge"
   },
@@ -1063,18 +1048,6 @@
   "trigger.toggle.crash-capture-off": {
     "label": "Crash Capture Naka-off"
   },
-  "trigger.hardware.laptop-display-on": {
-    "label": "Laptop Display Naka-on"
-  },
-  "trigger.hardware.laptop-display-off": {
-    "label": "Laptop Display Naka-off"
-  },
-  "trigger.hardware.mirror-display-on": {
-    "label": "Mirror Display: Naka-on"
-  },
-  "trigger.hardware.mirror-display-off": {
-    "label": "Mirror Display: Naka-off"
-  },
   "trigger.hardware.hybrid-gpu-on": {
     "label": "Lumipat sa dGPU",
     "description": "Paganahin ang hybrid dedicated GPU"
@@ -1100,9 +1073,6 @@
   },
   "remove.service.1password": {
     "label": "1Password"
-  },
-  "update.kernel": {
-    "label": "Kernel"
   },
   "setup.default.dictation.hex": {
     "label": "Hex"
@@ -1177,12 +1147,6 @@
   },
   "install.service.wechat": {
     "label": "WeChat"
-  },
-  "setup.network.dns.alidns": {
-    "label": "AliDNS"
-  },
-  "install.service.dingtalk": {
-    "label": "DingTalk"
   },
   "install.ai.cli.amp": {
     "label": "Amp"
@@ -1280,17 +1244,11 @@
   "install.ai.cli.ollama": {
     "label": "Ollama"
   },
-  "install.cli.basecamp": {
-    "label": "Basecamp"
-  },
   "install.cli.cloudflare": {
     "label": "Cloudflare"
   },
   "install.cli.github": {
     "label": "GitHub"
-  },
-  "install.cli.hey": {
-    "label": "HEY"
   },
   "install.cli.hunk": {
     "label": "Hunk"
@@ -1340,17 +1298,11 @@
   "remove.ai.cli.ollama": {
     "label": "Ollama"
   },
-  "remove.cli.basecamp": {
-    "label": "Basecamp"
-  },
   "remove.cli.cloudflare": {
     "label": "Cloudflare"
   },
   "remove.cli.github": {
     "label": "GitHub"
-  },
-  "remove.cli.hey": {
-    "label": "HEY"
   },
   "remove.cli.hunk": {
     "label": "Hunk"
@@ -1424,12 +1376,6 @@
   "remove.ai.desktop.t3-code": {
     "label": "T3 Code"
   },
-  "system.snapshots": {
-    "label": "Mga Snapshot"
-  },
-  "system.snapshots.restore": {
-    "label": "Ibalik ang Snapshot na Ito"
-  },
   "setup.security.passwordless-login": {
     "label": "Login na Walang Password"
   },
@@ -1471,22 +1417,8 @@
   "update.process.browser": {
     "label": "Browser"
   },
-  "setup.region.edition": {
-    "label": "Edisyon",
-    "description": "Apps, hotkey at mirror ng Tsina o global"
-  },
-  "setup.region.edition.global": {
-    "label": "Global"
-  },
-  "setup.region.edition.cn": {
-    "label": "Tsina"
-  },
   "install.style.font.maple": {
     "label": "Maple Mono CN"
-  },
-  "update.bootloader": {
-    "label": "Ligtas na Bootloader",
-    "description": "Lumipat sa systemd-boot para sa Secure Boot"
   },
   "install.gaming.epic": {
     "label": "Epic Games"

@@ -65,9 +65,6 @@
   "learn.herdr-keybindings": {
     "label": "Herdr"
   },
-  "learn.community": {
-    "label": "Сообщество"
-  },
   "appearance.theme": {
     "label": "Тема"
   },
@@ -430,9 +427,6 @@
   "setup.default.editor.vscode": {
     "label": "VSCode"
   },
-  "setup.default.editor.cursor": {
-    "label": "Grok Build"
-  },
   "setup.default.editor.zed": {
     "label": "Zed"
   },
@@ -538,9 +532,6 @@
   "install.style.font.fira": {
     "label": "Fira Code"
   },
-  "install.style.font.victor": {
-    "label": "Victor Code"
-  },
   "install.style.font.bitstream": {
     "label": "Bitstream Vera Mono"
   },
@@ -618,9 +609,6 @@
   },
   "install.editor.vscode": {
     "label": "VSCode"
-  },
-  "install.editor.cursor": {
-    "label": "Grok Build"
   },
   "install.editor.zed": {
     "label": "Zed"
@@ -964,9 +952,6 @@
   "update.channel.stable": {
     "label": "Стабильный"
   },
-  "update.channel.rc": {
-    "label": "RC"
-  },
   "update.channel.edge": {
     "label": "Edge"
   },
@@ -1063,18 +1048,6 @@
   "trigger.toggle.crash-capture-off": {
     "label": "Выключить захват сбоев"
   },
-  "trigger.hardware.laptop-display-on": {
-    "label": "Включить экран ноутбука"
-  },
-  "trigger.hardware.laptop-display-off": {
-    "label": "Выключить экран ноутбука"
-  },
-  "trigger.hardware.mirror-display-on": {
-    "label": "Включить дублирование экрана"
-  },
-  "trigger.hardware.mirror-display-off": {
-    "label": "Выключить дублирование экрана"
-  },
   "trigger.hardware.hybrid-gpu-on": {
     "label": "Переключить на dGPU",
     "description": "Включить гибридный дискретный GPU"
@@ -1100,9 +1073,6 @@
   },
   "remove.service.1password": {
     "label": "1Password"
-  },
-  "update.kernel": {
-    "label": "Ядро"
   },
   "setup.default.dictation.hex": {
     "label": "Hex"
@@ -1177,12 +1147,6 @@
   },
   "install.service.wechat": {
     "label": "WeChat"
-  },
-  "setup.network.dns.alidns": {
-    "label": "AliDNS"
-  },
-  "install.service.dingtalk": {
-    "label": "DingTalk"
   },
   "install.ai.cli.amp": {
     "label": "Amp"
@@ -1280,17 +1244,11 @@
   "install.ai.cli.ollama": {
     "label": "Ollama"
   },
-  "install.cli.basecamp": {
-    "label": "Basecamp"
-  },
   "install.cli.cloudflare": {
     "label": "Cloudflare"
   },
   "install.cli.github": {
     "label": "GitHub"
-  },
-  "install.cli.hey": {
-    "label": "HEY"
   },
   "install.cli.hunk": {
     "label": "Hunk"
@@ -1406,29 +1364,17 @@
   "remove.ai.cli.ollama": {
     "label": "Ollama"
   },
-  "remove.cli.basecamp": {
-    "label": "Basecamp"
-  },
   "remove.cli.cloudflare": {
     "label": "Cloudflare"
   },
   "remove.cli.github": {
     "label": "GitHub"
   },
-  "remove.cli.hey": {
-    "label": "HEY"
-  },
   "remove.cli.hunk": {
     "label": "Hunk"
   },
   "remove.ai.cli.claude": {
     "label": "Claude Code"
-  },
-  "system.snapshots": {
-    "label": "Снимки"
-  },
-  "system.snapshots.restore": {
-    "label": "Восстановить этот снимок"
   },
   "setup.security.passwordless-login": {
     "label": "Беспарольный вход"
@@ -1471,22 +1417,8 @@
   "update.process.browser": {
     "label": "Браузер"
   },
-  "setup.region.edition": {
-    "label": "Издание",
-    "description": "Китайские или глобальные приложения, горячие клавиши и зеркала"
-  },
-  "setup.region.edition.global": {
-    "label": "Глобальное"
-  },
-  "setup.region.edition.cn": {
-    "label": "Китайское"
-  },
   "install.style.font.maple": {
     "label": "Maple Mono CN"
-  },
-  "update.bootloader": {
-    "label": "Безопасный загрузчик",
-    "description": "Перейти на systemd-boot для Secure Boot"
   },
   "install.gaming.epic": {
     "label": "Epic Games"
