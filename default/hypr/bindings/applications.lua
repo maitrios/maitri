@@ -25,7 +25,5 @@ if o.preinstalled_bindings_enabled() then
   o.bind("SUPER + SHIFT + ALT + I", "Figma", { webapp = "https://www.figma.com/", focus = true })
   o.bind("SUPER + SHIFT + ALT + D", "Discord", { webapp = "https://discord.com/channels/@me", focus = true })
 
-  -- Hotkeys for apps and web apps whose services depend on the region
-  -- (docs/regions.md).
-  require("default.hypr.require_optional").module("default.hypr.bindings.regions." .. o.region())
+  require("default.hypr.bindings.regions.global")
 end
