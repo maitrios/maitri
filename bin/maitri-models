@@ -38,7 +38,9 @@ if [[ ${1:-} == "use" ]]; then
     # line; pkexec's 126 is the password dialog dismissed, passed on as is.
     if maitri-pkg-missing "${packages[@]}"; then
       echo "Installing ${packages[*]}"
-      pkexec /usr/bin/pacman -S --noconfirm --needed -- "${packages[@]}"
+      cmd=(/usr/bin/pacman -S --noconfirm --needed -- "${packages[@]}")
+      maitri-shell -q maitri.polkit expect "${cmd[*]}" "$(maitri-i18n models.installRuntimeReason)" || true
+      pkexec "${cmd[@]}"
       status=$?
       if (( status == 126 )); then
         echo "Error: Authentication was cancelled"

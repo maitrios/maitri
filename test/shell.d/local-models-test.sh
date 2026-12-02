@@ -79,6 +79,15 @@ for stub in maitri-hw-nvidia maitri-pkg-add maitri-local-ai maitri-models-launch
   printf '#!/bin/bash\nprintf "%%s\\n" "%s $*" >>"%s/calls"\n' "$stub" "$wrapper_dir" >"$wrapper_dir/$stub"
 done
 printf '#!/bin/bash\nexit 1\n' >"$wrapper_dir/maitri-hw-nvidia"
+# The prompt registration receives the joined command and localized reason as two arguments.
+cat >"$wrapper_dir/maitri-i18n" <<'SH'
+#!/bin/bash
+[[ $1 == "models.installRuntimeReason" ]] && printf '%s\n' 'Localized runtime install reason'
+SH
+cat >"$wrapper_dir/maitri-shell" <<'SH'
+#!/bin/bash
+printf 'expect <%s> <%s>\n' "$4" "$5" >>"${0%/*}/calls"
+SH
 # pkexec installs the packages unless its dialog is dismissed (126).
 printf '#!/bin/bash\nprintf "%%s\\n" "pkexec $*" >>"%s/calls"\nstatus=$(cat "%s/pkexec-status")\n(( status == 0 )) && touch "%s/installed"\nexit $status\n' "$wrapper_dir" "$wrapper_dir" "$wrapper_dir" >"$wrapper_dir/pkexec"
 chmod +x "$wrapper_dir"/maitri-* "$wrapper_dir/pkexec"
@@ -92,11 +101,11 @@ run_wrapper() {
 }
 echo 0 >"$wrapper_dir/pkexec-status"
 calls=$(run_wrapper 0 use --detach nemotron-3.5-bolt-tensorfold)
-[[ $calls == $'pkexec /usr/bin/pacman -S --noconfirm --needed -- podman crun\nmaitri-local-ai use --detach nemotron-3.5-bolt-tensorfold\nmaitri-models-launchers ' ]] || fail "a detached setup missing its packages installs them through polkit first" "$calls"
+[[ $calls == $'expect </usr/bin/pacman -S --noconfirm --needed -- podman crun> <Localized runtime install reason>\npkexec /usr/bin/pacman -S --noconfirm --needed -- podman crun\nmaitri-local-ai use --detach nemotron-3.5-bolt-tensorfold\nmaitri-models-launchers ' ]] || fail "a detached setup missing its packages installs them through polkit first" "$calls"
 pass "a detached setup missing its packages installs them through polkit first"
 echo 126 >"$wrapper_dir/pkexec-status"
 calls=$(run_wrapper 0 use --detach nemotron-3.5-bolt-tensorfold)
-[[ $calls == $'pkexec /usr/bin/pacman -S --noconfirm --needed -- podman crun\nexit 126' ]] || fail "a dismissed password dialog stops the setup as cancelled" "$calls"
+[[ $calls == $'expect </usr/bin/pacman -S --noconfirm --needed -- podman crun> <Localized runtime install reason>\npkexec /usr/bin/pacman -S --noconfirm --needed -- podman crun\nexit 126' ]] || fail "a dismissed password dialog stops the setup as cancelled" "$calls"
 pass "a dismissed password dialog stops the setup as cancelled"
 calls=$(run_wrapper 1 use --detach nemotron-3.5-bolt-tensorfold)
 [[ $calls == $'maitri-local-ai use --detach nemotron-3.5-bolt-tensorfold\nmaitri-models-launchers ' ]] || fail "a detached setup with its packages starts without a terminal" "$calls"
