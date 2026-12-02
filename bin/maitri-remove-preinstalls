@@ -16,7 +16,6 @@ if gum confirm --affirmative "$(maitri-i18n common.yes)" --negative "$(maitri-i1
     libreoffice-fresh \
     pinta \
     obsidian \
-    moonlight-qt \
     fantasi \
     flowtunes
 fi
