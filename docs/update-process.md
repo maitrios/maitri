@@ -21,7 +21,7 @@ The design goal is:
 
 | Path | Owner | Purpose |
 | --- | --- | --- |
-| `${XDG_RUNTIME_DIR:-/tmp}/maitri-update.lock` | user | Prevent overlapping update runs. Owned by `maitri-update-lock`; compatibility wrappers inherit/respect it. |
+| `${XDG_RUNTIME_DIR}/maitri-update.lock` | user | Prevent overlapping update runs. Owned by `maitri-update-lock`; compatibility wrappers inherit/respect it. If no runtime directory is available, the helper uses the validated mode-0700 `/tmp/maitri-$UID/` fallback. |
 | `${XDG_RUNTIME_DIR}/maitri-update-stay-awake/` | user | Private mode-0700 inhibitor coordination state. If no runtime directory is available, the helper uses the validated mode-0700 `/tmp/maitri-$UID/` fallback. |
 | `/tmp/maitri-update.log` | user | Transcript of `maitri update`, used by `maitri-update-analyze-logs`. |
 | `~/.local/state/maitri/current/` | user | Generated active theme, selected theme name, and current background symlink. |
@@ -136,7 +136,7 @@ maitri-update
   ├─ restart marked services and the shell
   ├─ run the post-update hook, then update mise tools (a failed tool update
   │  warns and the update continues)
-  ├─ update AUR packages
+  ├─ update AUR packages (a failed AUR update warns and the update continues)
   ├─ maitri-update-boot, then stop the keepalive
   │    └─ the platform's boot package proves the boot files boot the updated system
   ├─ maitri-update-stay-awake stop
@@ -194,11 +194,7 @@ definition already being applied a step away. It checks again after waiting for
 the notification server, since that wait is long enough for an update to start
 underneath it.
 
-The notifier reads only its own user's runtime directory, never the `/tmp` path
-`maitri-update` falls back to when `XDG_RUNTIME_DIR` is unset. A shared lock
-file belongs to whoever created it first, so honouring it would let one user
-silence another user's notification. Missing an update and showing a redundant
-toast is the better failure.
+The notifier reads only its own user's runtime directory. When `XDG_RUNTIME_DIR` is unset, `maitri-update-lock` falls back to `/tmp/maitri-$UID/maitri-update.lock` in a validated mode-0700 directory; the notifier does not probe that fallback. An update started without a runtime directory can therefore leave a redundant migration toast, while never trusting a shared `/tmp` lock.
 
 Suppression is why `maitri-update-stay-awake` starts its sleep inhibitor with
 the lock descriptor closed. That inhibitor outlives the step that starts it, so
@@ -244,6 +240,7 @@ maitri-update-available
 - new upstream commits for the active dev-linked checkout
 - `maitri-dev`, when installed
 - otherwise `maitri`, when installed
+- any repository package, until this user's first `maitri update` has upgraded the system (the `first-update` done marker). A machine installed from older media needs that first update even when maitri's own package is current, so this is how first boot prompts for it instead of a toast.
 
 The dev check fetches the checkout's configured upstream before comparing it
 with `HEAD`. A failed fetch is quiet and falls back to the existing remote-
@@ -269,7 +266,7 @@ The refresh before that swap ignores `maitri-dev` and `maitri-settings-dev` on s
 Channel switching runs the `pre-refresh-pacman` hook once, during its refresh
 step, after the package config is re-synced and before the refresh transaction. It does not run if the switch fails earlier.
 
-Every platform has its own pacman.conf and mirrorlist for each channel it offers (x86_64 and aarch64 stable, rc and edge; Apple Silicon too, below), and a channel change or install finalization copies them into place whole, the same way on every platform (`install/helpers/pacman.sh`); a channel change backs up the old pair first. x86_64's are `default/pacman/pacman-<channel>.conf` and `mirrorlist-<channel>`; Snapdragon and other aarch64 machines use `default/pacman/aarch64/`, the same files with Arch Linux ARM's repositories and maitri's mirror of them for that channel (`arm-mirror.omarchy.org`, `arm-rc-mirror.omarchy.org`, `arm-stable-mirror.omarchy.org`), maitri's repository ahead of Arch Linux ARM's, as x86_64 puts it ahead of Arch's (migration 1791403252 reorders existing machines the same way, and a refresh can then move a package maitri also publishes to maitri's build, downgrading it if that build is older); Apple Silicon uses `default/pacman/aarch64-apple/`, which puts maitri and Asahi ALARM ahead of Arch Linux ARM. Apple Silicon has stable, rc and edge templates (its rc and stable use `pkgs.omarchy.org/<channel>` and `arm-<channel>-mirror.omarchy.org`; Asahi ALARM has one repository for every channel); its packages reach rc by promotion from edge, and stable by promotion from rc. A channel change refuses a channel without both files for the platform before anything changes. On aarch64, `maitri-channel-set` refuses to link a dev checkout without `bin/maitri-hw-platform` and `install/helpers/pacman.sh`, whose own refresh would write the x86_64 templates. `maitri-reinstall-pkgs` resets to the platform's default channel (`maitri_pacman_default_channel`: stable, or edge on Apple Silicon) and installs its default packages; install finalization does the same when the install's channel has no templates for the platform.
+Every platform has its own pacman.conf and mirrorlist for each channel it offers (x86_64 and aarch64 stable, rc and edge; Apple Silicon too, below), and a channel change or install finalization copies them into place whole, the same way on every platform (`install/helpers/pacman.sh`); a channel change backs up the old pair first. x86_64's are `default/pacman/pacman-<channel>.conf` and `mirrorlist-<channel>`; Snapdragon and other aarch64 machines use `default/pacman/aarch64/`, the same files with Arch Linux ARM's repositories and maitri's mirror of them for that channel (`arm-mirror.omarchy.org`, `arm-rc-mirror.omarchy.org`, `arm-stable-mirror.omarchy.org`), maitri's repository ahead of Arch Linux ARM's, as x86_64 puts it ahead of Arch's (migration 1791403252 reorders existing machines the same way, and a refresh can then move a package maitri also publishes to maitri's build, downgrading it if that build is older); Apple Silicon uses `default/pacman/aarch64-apple/`, which puts maitri ahead of Arch Linux ARM. Apple Silicon has stable, rc and edge templates (its rc and stable use `pkgs.omarchy.org/<channel>` and `arm-<channel>-mirror.omarchy.org`); its packages reach rc by promotion from edge, and stable by promotion from rc. A channel change refuses a channel without both files for the platform before anything changes. On aarch64, `maitri-channel-set` refuses to link a dev checkout without `bin/maitri-hw-platform` and `install/helpers/pacman.sh`, whose own refresh would write the x86_64 templates. `maitri-reinstall-pkgs` resets to the platform's default channel (`maitri_pacman_default_channel`: stable, or edge on Apple Silicon) and installs its default packages; install finalization does the same when the install's channel has no templates for the platform.
 
 There is no version file at runtime. `maitri-version` derives the version from
 `pacman -Q` on whichever package is installed, or reports `dev (<hash>)` for a

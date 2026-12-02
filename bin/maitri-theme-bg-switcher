@@ -5,10 +5,32 @@
 # maitri:name=bg-switcher
 # maitri:aliases=maitri background
 
+print_rows=false
+if [[ ${1:-} == "--print-rows" ]]; then
+  print_rows=true
+  shift
+fi
+
 theme_name=$(cat "$HOME/.local/state/maitri/current/theme.name" 2>/dev/null)
 current_background=$(readlink -f "$HOME/.local/state/maitri/current/background" 2>/dev/null)
 
-maitri-menu-images \
-  --selected "$current_background" \
-  "$HOME/.local/state/maitri/current/theme/backgrounds" \
-  "$HOME/.config/maitri/backgrounds/$theme_name"
+if [[ $print_rows == "true" ]]; then
+  exec maitri-menu-images \
+    --lazy-thumbnails \
+    --print-rows \
+    --selected "$current_background" \
+    "$HOME/.local/state/maitri/current/theme/backgrounds" \
+    "$HOME/.config/maitri/backgrounds/$theme_name"
+else
+  maitri-menu-images \
+    --selected "$current_background" \
+    "$HOME/.local/state/maitri/current/theme/backgrounds" \
+    "$HOME/.config/maitri/backgrounds/$theme_name"
+  status=$?
+
+  if (( status == 3 )); then
+    maitri-notification-send "$(maitri-i18n theme.noBackground)" -t 2000
+  fi
+
+  exit "$status"
+fi

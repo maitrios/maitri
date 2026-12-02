@@ -1,3 +1,3 @@
 if maitri-hw-framework16; then
-  maitri-pkg-add qmk-hid
+  MAITRI_PKG_DEFER=1 maitri-pkg-add qmk-hid
 fi

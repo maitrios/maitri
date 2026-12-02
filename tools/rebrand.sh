@@ -87,6 +87,7 @@ DELETE_LIST=(
   'default/themed/chromium.theme.tpl'
   'install/config/browser-policy.sh'
   'test/shell.d/browser-policy-sudoers-test.sh'
+  'test/shell.d/theme-set-browser-test.sh'
   # Omarchy 4.0.4 moved every machine onto its bespoke linux-omarchy kernel; maitri stays on
   # stock linux (plus linux-ptl on Dell XPS Panther Lake), see AGENTS.md.
   'migrations/1789325478.sh'
@@ -122,10 +123,62 @@ DELETE_LIST=(
   'test/shell.d/monitor-output-name-test.sh'
   'test/shell.d/monitor-recovery-test.sh'
   'test/shell.d/monitor-scaling-test.sh'
+  'test/shell.d/monitor-toggle-test.sh'
   # A compatibility wrapper for an Omarchy-era unit name maitri installs never had.
   'bin/omarchy-update-user-notify'
   # The maitri heart in default/plymouth/logos/heart.png replaces upstream's alternate boot logo.
   'default/plymouth/logos/oma.png'
+  # Omarchy 4.5 migrations that install omacom packages maitri-pkgs doesn't build (omasnap, owe,
+  # hype, monologue, signed, gliff, disktree, the titlebars plugin, its ppd fork, superwhisper),
+  # Basecamp/HEY CLIs maitri dropped with their web apps, and a Neovim transparency migration
+  # hashed against omarchy-nvim. Screenshots stay on Tensaku.
+  'migrations/1788129995.sh'
+  'migrations/1789764927.sh'
+  'migrations/1790539857.sh'
+  'migrations/1790542069.sh'
+  'migrations/1791708587.sh'
+  'migrations/1791542175.sh'
+  'migrations/1792041364.sh'
+  'migrations/1791345484.sh'
+  'migrations/1791403310.sh'
+  'migrations/1791554699.sh'
+  'migrations/1793667581.sh'
+  'migrations/1791723398.sh'
+  'migrations/1787215824.sh'
+  'migrations/1788941927.sh'
+  'test/shell.d/omasnap-test.sh'
+  'test/shell.d/nvim-transparency-migration-test.sh'
+  # The speed test client (/usr/lib/omarchy/speedtest) and the NTP pool talk to Omarchy's own
+  # servers; maitri keeps fast.com and systemd's default pool. The connectivity check stays,
+  # pointed at ping.archlinux.org (resolve sync conflicts in it toward maitri's side).
+  'test/shell.d/network-speedtest-test.sh'
+  'default/systemd/timesyncd.conf.d/10-omarchy.conf'
+  # Regional mirrors live on omarchy.cn, which rebrands to a domain maitri doesn't own.
+  'default/regions/cn'
+  'test/shell.d/region-pacman-test.sh'
+  'test/shell.d/region-refresh-boundary-test.sh'
+  # Only the deleted monitor watcher called it.
+  'bin/omarchy-system-lid-inhibit'
+  'test/shell.d/lid-inhibit-test.sh'
+  # Upstream's own CI, review bot and security contact.
+  '.github/workflows/i18n-sync.yml'
+  '.greptile'
+  '.github/SECURITY.md'
+  '.github/workflows/ci-qemu-image.yml'
+  '.github/ci-qemu'
+  '.github/workflows/visual-evidence.yml'
+  '.github/pull_request_template.md'
+  # maitri builds no ARM packages yet (maitrios/maitri#7); these templates point [maitri] at
+  # Omarchy's aarch64 repositories.
+  'default/pacman/aarch64'
+  'default/pacman/aarch64-apple'
+  # Per-monitor workspace blocks fight hyprmoncfgd, which owns displays.
+  'default/hypr/monitor-workspaces.lua'
+  'test/shell.d/hyprland-monitor-workspaces-test.sh'
+  # An app-building skill for Omarchy's own apps, its symlink and its Qt toolchain install.
+  'default/agents/skills/omarchy-app'
+  'migrations/1790702606.sh'
+  'migrations/1790702362.sh'
 )
 
 # Stock upstream themes are not shipped; only maitri's own live in themes/.

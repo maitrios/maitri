@@ -1,0 +1,7 @@
+#!/bin/bash
+
+# maitri:summary=Open the maitri manual in the current language
+
+# Each language's manual lives on that language's own site (locales.json).
+site=$(jq -r --arg code "$(maitri-language)" '.[$code].site // empty' "$MAITRI_PATH/default/i18n/locales.json")
+exec maitri-launch-webapp "${site:-https://omarchy.org/}manual/"

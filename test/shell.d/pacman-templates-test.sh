@@ -55,7 +55,7 @@ for platform in $platforms; do
     case $platform in
       x86) expected="maitri core extra multilib " ;;
       aarch64) expected="maitri core extra alarm " ;;
-      aarch64-apple) expected="maitri asahi-alarm core extra alarm " ;;
+      aarch64-apple) expected="maitri core extra alarm " ;;
     esac
     [[ $list == "$expected" ]] || fail "$platform $channel: repositories in order" "$list"
     # $arch stays literal: pacman fills it in on the machine.
@@ -90,6 +90,12 @@ for platform in $platforms; do
 done
 pass "maitri-version-channel names the channel of every platform's templates"
 
+printf '# Server = https://stable-mirror.omarchy.org/$repo/os/$arch\nServer = https://mirror.omarchy.org/$repo/os/$arch\n' >"$work/mirrorlist"
+printf '[maitri]\n# Server = https://pkgs.omarchy.org/stable/$arch\nServer = https://pkgs.omarchy.org/edge/$arch\n' >"$work/pacman.conf"
+said=$(bash "$work/version-channel")
+[[ $said == "edge" ]] || fail "maitri-version-channel ignores commented-out mirror and repo lines" "$said"
+pass "maitri-version-channel ignores commented-out mirror and repo lines"
+
 # ── install finalization ─────────────────────────────────────────────────────
 
 finalize_bin=$work/finalize-bin
@@ -110,8 +116,6 @@ target_etc='etc="${2:-/}/etc"'
 grep -Fqx "  $target_etc" "$ROOT/bin/maitri-apply-pacman" || fail "maitri-apply-pacman still names its target etc"
 sed "s|^  $target_etc\$|  etc=\"\${2:-$work}/etc\"|" "$ROOT/bin/maitri-apply-pacman" >"$finalize_root/bin/maitri-apply-pacman"
 chmod +x "$finalize_root/bin/maitri-apply-pacman"
-mkdir -p "$work/install/hardware"
-: >"$work/install/hardware/pacman.sh"
 
 # Finalization asks the image helper whether this is an image build, which root
 # answers from the real /var/lib/maitri; everyone else from the test's root.

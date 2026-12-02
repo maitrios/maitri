@@ -6,7 +6,7 @@
   },
   "bar": {
     "position": "top",
-    "background": "opaque",
+    "background": "none",
     "layout": {
       "left": [
         {
@@ -45,6 +45,9 @@
           "id": "maitri.tray"
         },
         {
+          "id": "maitri.camera"
+        },
+        {
           "id": "maitri.keyboard-layout"
         },
         {
@@ -54,10 +57,13 @@
           "id": "maitri.bluetooth"
         },
         {
-          "id": "maitri.network"
+          "id": "maitri.mv7plus"
         },
         {
           "id": "maitri.audio"
+        },
+        {
+          "id": "maitri.network"
         },
         {
           "id": "maitri.monitor"
@@ -70,14 +76,16 @@
   },
   "dock": {
     "position": "bottom",
+    "background": "auto",
     "pinned": [
-      "org.gnome.Nautilus",
-      "chromium",
-      "foot",
+      "folio",
+      "maitri-browser",
+      "maitri-terminal",
+      "maitri-agent",
       "omacalc",
       "omawrite",
-      "X",
-      "YouTube"
+      "cliamp",
+      "Game Vibes"
     ]
   },
   "plugins": []

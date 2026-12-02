@@ -85,5 +85,14 @@ if maitri_image_manifest_present; then
   maitri_image_read_manifest
   maitri_image_defer_hardware
 else
+  MAITRI_PKG_QUEUE_FILE=$(mktemp)
+  MAITRI_SERVICE_QUEUE_FILE=$(mktemp)
+  export MAITRI_PKG_QUEUE_FILE MAITRI_SERVICE_QUEUE_FILE
+  trap 'rm -f "$MAITRI_PKG_QUEUE_FILE" "$MAITRI_SERVICE_QUEUE_FILE"' EXIT
+
   source "$MAITRI_INSTALL/hardware/all.sh"
+
+  if [[ -s $MAITRI_PKG_QUEUE_FILE || -s $MAITRI_SERVICE_QUEUE_FILE ]]; then
+    run_logged "$MAITRI_INSTALL/helpers/flush-packages.sh"
+  fi
 fi

@@ -1,6 +1,7 @@
 # Themes, Backgrounds, and Fonts
 
-Read this before changing themes, backgrounds, fonts, or theme colors.
+Read this before changing themes, backgrounds, fonts, theme colors, app icons, or the boot screen.
+Making a new theme follows the maitri-make-theme skill.
 
 ## Theme Commands
 
@@ -9,34 +10,17 @@ maitri theme list              # Show available themes
 maitri theme current           # Show current theme
 maitri theme set <name>        # Apply theme ("Tokyo Night" and "tokyo-night" both work)
 maitri theme bg next           # Cycle background
+maitri theme bg set <path>     # Use any image or video as the background
+maitri theme bg intro <enable|disable>  # Background intros
 maitri theme install <url>     # Install from git repo
 ```
-
-## Making a New Theme
-
-1. Create a directory under `~/.config/maitri/themes`.
-2. See how an existing theme is done via `/usr/share/maitri/themes/catppuccin`.
-3. Download a matching background (or several) from the internet and put them in `~/.config/maitri/themes/<name-of-new-theme>/backgrounds/`.
-4. When done with the theme, run `maitri theme set "Name of new theme"`.
 
 Additional user backgrounds for any theme (stock or custom) go in
 `~/.config/maitri/backgrounds/<theme-slug>/`.
 
-## What a Theme Installed From a Repo May Not Contain
-
-A theme the user wrote by hand in `~/.config/maitri/themes` is unrestricted, as
-are maitri's own themes. From a theme cloned by `maitri theme install`, maitri
-drops only what runs code: any `*.lua` (Hyprland requires a theme's
-`hyprland.lua` and `gum_env.lua` at login, Neovim loads `neovim.lua` at startup),
-the terminal configs `alacritty.toml`, `foot.ini`, `ghostty.conf` and
-`kitty.conf` (each names the program the terminal launches), and `vscode.json`
-(names a VS Code extension to install). Those are regenerated from `colors.toml`
-through `$MAITRI_PATH/default/themed/*.tpl`, and named on stderr.
-
-Everything else a cloned theme ships is kept, including `btop.theme`,
-`chromium.theme`, `helix.toml`, `icons.theme`, `keyboard.rgb` and `shell.toml`.
-maitri tells a cloned theme from the user's own by the `.git` directory a clone
-leaves behind.
+A theme installed from a git repo keeps everything but what runs code: its
+`*.lua`, terminal configs, and `vscode.json` are regenerated from its
+`colors.toml` instead, and named on stderr.
 
 To change how maitri themes an app for every theme, write the template rather
 than the theme: `~/.config/maitri/themed/<config-name>.tpl` overrides the
@@ -46,9 +30,6 @@ built-in one. See `docs/theming.md` in the maitri repo.
 
 Never edit stock themes under `/usr/share/maitri/themes/` — changes are lost
 on update. Two safe options:
-
-Both write into `~/.config/maitri/themes`, where a theme the user wrote is
-unrestricted — the list above applies only to a theme cloned from a repo.
 
 **Overlay (preferred for small tweaks):** create a user theme directory with
 the SAME slug containing only the files you want to change. When the theme is
@@ -75,5 +56,27 @@ maitri theme set catppuccin-custom
 ```bash
 maitri font list               # Available fonts
 maitri font current            # Current font
-maitri font set <name>         # Change font
+maitri font set <name>         # Change the monospace font used everywhere
+maitri font cjk [jp|kr|sc|tc|hk|default]  # Glyph forms for Chinese, Japanese, and Korean text
+```
+
+`maitri font list` shows installed Nerd Fonts; a new one comes from the menu's Install > Style > Font, or `maitri install font <display-name> <package> <family>`.
+
+## App Icons
+
+Icon sets are chosen apart from themes:
+
+```bash
+maitri icons list
+maitri icons set <name>
+maitri icons install <git-repo-url>
+```
+
+## Branding
+
+The boot splash, its disk-unlock prompt and the login screen follow the theme's colors on their own. On Apple Silicon the disk-unlock prompt keeps maitri's default look, and nothing themes it.
+
+```bash
+maitri branding about <image|text|reset> # The logo shown by About (maitri launch about)
+maitri branding screensaver <image|text|reset>
 ```

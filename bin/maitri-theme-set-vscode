@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# maitri:summary=Sync maitri theme to VS Code, VSCodium, and Cursor
+# maitri:summary=Sync maitri theme to VS Code, VSCodium, and Grok Build
 # maitri:hidden=true
 
 VS_CODE_THEME_DESCRIPTOR="$HOME/.local/state/maitri/current/theme/vscode.json"

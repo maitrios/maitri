@@ -6,6 +6,8 @@ THEME_NAME_PATH="$HOME/.local/state/maitri/current/theme.name"
 
 # Installers and migrations refresh the theme and then read the app configs it
 # writes, so this waits for every retint rather than leaving some running.
+# Skip Hyprland reloads while the compositor binary was replaced by an update,
+# so this refresh does not bypass maitri-hyprland-reload-guard.
 if [[ -f $THEME_NAME_PATH ]]; then
-  MAITRI_THEME_WAIT=1 MAITRI_THEME_SKIP_BACKGROUND=1 maitri-theme-set "$(cat $THEME_NAME_PATH)"
+  MAITRI_THEME_WAIT=1 MAITRI_THEME_SKIP_BACKGROUND=1 MAITRI_RELOAD_SKIP_REPLACED=1 maitri-theme-set "$(cat "$THEME_NAME_PATH")"
 fi
