@@ -46,7 +46,7 @@ The bug template asks for system details (CPU, GPU, maitri version), a descripti
 maitri version
 
 # Generate the diagnostic log (also written to /tmp/maitri-debug.log)
-maitri-debug --no-sudo --print
+maitri-debug --print --no-sudo
 
 # The interactive command can display the log or save a local copy.
 ```

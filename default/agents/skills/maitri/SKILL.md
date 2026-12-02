@@ -1,23 +1,14 @@
 ---
 name: maitri
 description: >
-  REQUIRED for end-user customization of a maitri desktop, and when editing ANY file in ~/.config/
-  (hypr, maitri, alacritty, foot, kitty, ghostty). Triggers: Hyprland, keybindings, monitors (hyprmoncfg), window
-  rules, gaps, borders, blur, opacity, animations, workspaces, the bar, dock and widgets, themes, fonts,
-  backgrounds, terminal config, default apps (browser, terminal, editor), web apps, installing software,
-  environment variables, keyboard layouts, language, power profiles, night light, idle, lock screen,
-  screenshots, screen recording, reminders, and user-facing maitri commands. Not for maitri source
-  development (`maitri dev link`). Making a new theme, shell plugin, app, or game follows
-  maitri-make-theme, maitri-make-plugin, maitri-make-app, or maitri-make-game instead, and
-  reporting a bug or contributing upstream follows maitri-contribute.
+  REQUIRED for end-user customization of a maitri desktop and for edits to ~/.config/. Covers Hyprland, keybindings, hyprmoncfg monitors, window rules, gaps, borders, blur, opacity, animations, workspaces, the bar, dock, widgets, themes, fonts, backgrounds, terminals, default apps, web apps, software, environment, keyboard layouts, language, power, night light, idle, lock, screenshots, recording, reminders, and maitri commands.
 ---
 
 # maitri Skill
 
 Manage [maitri](https://github.com/maitrios/maitri) Linux systems - a beautiful, opinionated Arch Linux desktop with Hyprland, made by Kindness and grown from Omarchy. <!-- rebrand:keep -->
 
-This skill is for end-user customization on installed systems.
-It is not for contributing to maitri source code.
+Use this skill for desktop and system customization on installed systems, including any edits to `~/.config/` such as Hyprland, maitri, Alacritty, foot, Kitty, and Ghostty settings. For work on maitri source through `maitri dev link`, follow the repository development instructions.
 
 ## Topic Guides
 
