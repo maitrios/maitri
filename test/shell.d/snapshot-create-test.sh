@@ -44,7 +44,7 @@ chmod +x "$fake_bin/snapper"
 # an unconfigured Snapper has to fail loudly instead of passing for a backup.
 : >"$test_tmp/calls.log"
 set +e
-stderr=$(TEST_LOG="$test_tmp/calls.log" PATH="$fake_bin:$PATH" \
+stderr=$(TEST_LOG="$test_tmp/calls.log" PATH="$fake_bin:$ROOT/bin:$PATH" \
   bash "$snapshot" create 2>&1 >/dev/null)
 status=$?
 set -e
@@ -62,49 +62,32 @@ printf 'snapper %s\n' "$*" >>"$TEST_LOG"
 if [[ "$*" == *"list-configs"* ]]; then
   echo "config,subvolume"
   echo "root,/"
-elif [[ "$*" == *" create "*" -p" ]]; then
-  echo 9
 fi
 STUB
 chmod +x "$fake_bin/snapper"
 
 : >"$test_tmp/calls.log"
-TEST_LOG="$test_tmp/calls.log" PATH="$fake_bin:$PATH" \
+TEST_LOG="$test_tmp/calls.log" PATH="$fake_bin:$ROOT/bin:$PATH" \
   bash "$snapshot" create >/dev/null
 
-grep -qFx 'snapper -c root create -c number -d 4.0.0 -p' "$test_tmp/calls.log" ||
+grep -qFx 'snapper -c root create -c number -d 4.0.0' "$test_tmp/calls.log" ||
   fail "snapshot create snapshots each configured subvolume" "$(cat "$test_tmp/calls.log")"
 grep -qFx 'snapper -c root cleanup number' "$test_tmp/calls.log" ||
   fail "snapshot create prunes older snapshots"
 pass "snapshot create snapshots every configured Snapper config"
 
-# On systemd-boot an update only goes ahead once its rollback point boots: the
-# new root snapshot must have an entry after the sync.
-printf '#!/bin/bash\necho systemd-boot\n' >"$fake_bin/maitri-boot-backend"
-printf '#!/bin/bash\nexit 0\n' >"$fake_bin/maitri-boot-sync"
-chmod +x "$fake_bin/maitri-boot-backend" "$fake_bin/maitri-boot-sync"
-mkdir -p "$test_tmp/store"
-touch "$test_tmp/snapper-plugin"
-export MAITRI_BOOT_SYSTEMD_MARKER="$test_tmp/snapper-plugin"
-printf 'maitri\tmaitri\nsnapshot-9\tSnapshot 9\n' >"$test_tmp/store/entries"
-TEST_LOG="$test_tmp/calls.log" PATH="$fake_bin:$PATH" MAITRI_BOOT_STORE="$test_tmp/store" \
-  bash "$snapshot" create >/dev/null 2>&1 || fail "a snapshot with its boot entry succeeds"
-printf 'maitri\tmaitri\nsnapshot-8\tSnapshot 8\n' >"$test_tmp/store/entries"
-if TEST_LOG="$test_tmp/calls.log" PATH="$fake_bin:$PATH" MAITRI_BOOT_STORE="$test_tmp/store" \
-  bash "$snapshot" create >/dev/null 2>&1; then
-  fail "a snapshot without a boot entry fails"
-fi
-pass "on systemd-boot, snapshot create fails unless the new snapshot has a boot entry"
+cat >"$fake_bin/limine-snapper-restore" <<'STUB'
+#!/bin/bash
+printf 'limine-snapper-restore\n' >>"$TEST_LOG"
+STUB
+chmod +x "$fake_bin/limine-snapper-restore"
 
-# Between the trial boot and the finish, systemd-boot starts the machine but
-# nothing pins snapshots to its boot images yet: the update goes ahead on the
-# snapshot Limine lists.
-rm "$test_tmp/snapper-plugin"
-TEST_LOG="$test_tmp/calls.log" PATH="$fake_bin:$PATH" MAITRI_BOOT_STORE="$test_tmp/store" \
-  bash "$snapshot" create >/dev/null 2>&1 || fail "a snapshot while the switch finishes succeeds without a systemd-boot entry"
-unset MAITRI_BOOT_SYSTEMD_MARKER
-rm "$fake_bin/maitri-boot-backend" "$fake_bin/maitri-boot-sync"
-pass "until the switch finishes, snapshot create needs no systemd-boot entry"
+: >"$test_tmp/calls.log"
+TEST_LOG="$test_tmp/calls.log" PATH="$fake_bin:$ROOT/bin:$PATH" \
+  bash "$snapshot" restore
+grep -Fxq 'limine-snapper-restore' "$test_tmp/calls.log" ||
+  fail "snapshot restore delegates to Limine" "$(cat "$test_tmp/calls.log")"
+pass "snapshot restore delegates to Limine"
 
 # Snapper being deliberately absent is the one skip that stays quiet, and the
 # update has to keep treating it as such.
@@ -115,7 +98,7 @@ STUB
 chmod +x "$fake_bin/maitri-cmd-missing"
 
 set +e
-TEST_LOG="$test_tmp/calls.log" PATH="$fake_bin:$PATH" \
+TEST_LOG="$test_tmp/calls.log" PATH="$fake_bin:$ROOT/bin:$PATH" \
   bash "$snapshot" create >/dev/null 2>&1
 status=$?
 set -e
