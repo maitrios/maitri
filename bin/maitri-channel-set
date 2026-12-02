@@ -37,43 +37,11 @@ validate_dev_checkout() {
   fi
 }
 
-# The dev channel refreshes pacman with the checkout's own tools. A checkout
-# without this machine's region profile would silently drop its mirrors.
-validate_dev_region() {
-  local checkout="$1" region_file="${MAITRI_REGION_FILE:-/etc/maitri/region}" region=global
-
-  [[ -f $region_file ]] && region=$(<"$region_file")
-  case "$region" in
-    global) return 0 ;;
-    cn) ;;
-    *) fail "Unsupported region in $region_file: '$region' (expected global or cn)." ;;
-  esac
-
-  # An ARM platform neither profile has a directory for keeps its templates either way.
-  local suffix=${templates#"$MAITRI_PATH/default/pacman"}
-  if [[ -n $suffix && ! -d $MAITRI_PATH/default/regions/$region/pacman$suffix && ! -d $checkout/default/regions/$region/pacman$suffix ]]; then
-    return 0
-  fi
-
-  # The refresh after linking needs a runnable helper and every fragment, not
-  # just a directory with the region's name: dev refreshes edge, and leaving
-  # dev later refreshes stable with this checkout's tools.
-  local profile="$checkout/default/regions/$region/pacman$suffix" fragment supported=true
-  [[ -x $checkout/bin/maitri-apply-pacman ]] || supported=false
-  for fragment in maitri-{stable,edge}.prepend mirrorlist-{stable,edge}.prepend; do
-    [[ -r $profile/$fragment ]] || supported=false
-  done
-  if ! $supported; then
-    fail "$checkout does not support the '$region' region, so switching would drop its package mirrors. Check out a branch with default/regions/$region/pacman$suffix, or remove $region_file to use global defaults."
-  fi
-}
-
 link_dev_checkout() {
   local checkout="$1" required
   # Skip file contents only old history holds, like retired theme videos; git
   # fetches whatever a checkout needs when it needs it.
   [[ -d $checkout/.git ]] || git clone --filter=blob:none https://github.com/maitrios/maitri.git "$checkout"
-  validate_dev_region "$checkout"
 
   # Check the destination before changing /etc/maitri.conf or sudo's path.
   # An existing checkout is not pulled automatically and may be too old.
