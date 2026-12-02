@@ -49,6 +49,16 @@ cp -r /usr/share/maitri/themes/ember ~/.config/maitri/themes/ember-custom
 maitri theme set ember-custom
 ```
 
+## Editor Themes
+
+Theme switches update the installed themes for Zed, JetBrains IDEs, and Emacs.
+
+- In Zed, set `"theme": "maitri"` in `settings.json`. Zed reloads the colors live.
+- In JetBrains IDEs, restart the IDE and select **maitri** under **Settings > Editor > Color Scheme**.
+- In Emacs, add the `themes/` directory under your Emacs config to `custom-theme-load-path` and run `(load-theme 'maitri t)`. Run it again after switching colors.
+
+When staging a cloned theme, maitri drops its `emacs-theme.el` and generates a replacement from the palette. The generated file supplies the colors without loading Elisp from the clone.
+
 ## Fonts
 
 ```bash

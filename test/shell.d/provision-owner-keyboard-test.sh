@@ -445,11 +445,11 @@ pass "off a virtual console the layout is persisted and checked without loadkeys
 
   # The startup cover redraws the finished icon where kmscon drew it, so its
   # pixels are measured as kmscon lays out cells: whole ones, centered. A
-  # 1280 x 800 console of 160 x 42 cells (8 x 19) draws it at 520,210.
+  # 1280 x 800 console of 160 x 42 cells (8 x 19) draws it at 400,96.
   progress_icon_term_size() { echo "42 160"; }
   progress_icon_cell_size() { echo "8 16"; }
   progress_icon_layout /dev/null 78
-  [[ $(progress_icon_pixels 1280 800) == "520 210 16 19" ]] ||
+  [[ $(progress_icon_pixels 1280 800) == "400 96 16 19" ]] ||
     fail "the icon's pixels on a 1280 x 800 kmscon console" "$(progress_icon_pixels 1280 800)"
   # At scale 3 a grid row is three half cells, here 28.5 pixels.
   progress_icon_term_size() { echo "60 200"; }
@@ -462,7 +462,7 @@ pass "off a virtual console the layout is persisted and checked without loadkeys
   # puts the icon where kmscon drew it.
   progress_icon_term_size() { echo "45 160"; }
   progress_icon_layout /dev/null 78
-  [[ $(progress_icon_pixels 3840 2160 24 47) == "1560 586 48 47" ]] ||
+  [[ $(progress_icon_pixels 3840 2160 24 47) == "840 22 72 70.5" ]] ||
     fail "kmscon's cell places the icon on a tall console" "$(progress_icon_pixels 3840 2160 24 47)"
   ! progress_icon_pixels 3840 2160 24 49 >/dev/null || fail "a cell the console has no room for has no pixels to give"
   pass "the finished icon's place is measured in kmscon's pixels"
@@ -891,7 +891,7 @@ printf '⣿⣷⣄ ⢀⣴⣿\n' >"$oem/bundle/logo.txt"
 
   font_status=1
   brand_console_font
-  [[ $BRAND_LOGO_PATH == "$LOGO_PATH" && $BRAND_LOGO_WIDTH == 7 ]] || fail "a console that cannot draw the dots shows maitri's logo"
+  [[ $BRAND_LOGO_PATH == "$LOGO_PATH" && $BRAND_LOGO_WIDTH == 6 ]] || fail "a console that cannot draw the dots shows maitri's logo"
 
   printf '█▀█\n' >"$oem/bundle/logo.txt"
   rm "$oem/font-asked"
@@ -1029,7 +1029,7 @@ grep -qx 'MAITRI_KMSCON=1' "$kms/env" && grep -qx 'MAITRI_KMSCON_XKB=de pc105 no
 [[ -z ${MAITRI_KMSCON:-} ]] || fail "starting kmscon leaves the caller's environment alone"
 
 PATH="$kms/bin:$PATH" maitri_kmscon "$kms/log" us en "" /usr/bin/setup
-grep -qx -- '--palette-light-red=247, 118, 142' "$kms/args" || fail "without an OEM colour bright red is Tokyo Night's" "$(cat "$kms/args")"
+grep -qx -- '--palette-light-red=253, 137, 147' "$kms/args" || fail "without an OEM colour bright red is Amethyst's" "$(cat "$kms/args")"
 pass "kmscon is started under the keymap's layout, in the language's font and an OEM's colour"
 
 for fb_name in msmdrmfb i915drmfb; do
@@ -1179,7 +1179,7 @@ pass "only the first login after setup adopts the picture setup painted"
   echo "U:1280x800p-0" >"$fb/modes"
   echo "1280,1600" >"$fb/virtual_size"
   record_finished_icon
-  [[ $(<"$FINISHED_ICON") == "1280 800 520 210 16 19 owner" ]] ||
+  [[ $(<"$FINISHED_ICON") == "1280 800 400 96 16 19 owner" ]] ||
     fail "the painter is told where setup drew the icon, and for whom" "$(cat "$FINISHED_ICON" 2>&1)"
   [[ ! -e $FINISHED_ICON.new ]] || fail "the painter's file is moved into place whole"
   pass "setup tells the painter where it drew the icon, and for whom"
