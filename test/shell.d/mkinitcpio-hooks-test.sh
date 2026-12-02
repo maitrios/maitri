@@ -20,7 +20,7 @@ printf '%s\0' apple,j416c qcom,x1e80100 >"$test_tmp/platforms/contradiction/proc
 
 etc="$test_tmp/etc"
 
-maitri_hooks="base udev keyboard autodetect maitri-splash microcode modconf kms keymap consolefont block encrypt filesystems fsck maitri-snapshot-overlay maitri-restore"
+maitri_hooks="base udev keyboard autodetect maitri-splash microcode modconf kms keymap consolefont block encrypt filesystems fsck"
 maitri_hooks_nvidia=${maitri_hooks/ kms / }
 apple_hooks="base systemd autodetect microcode modconf kms keyboard sd-vconsole block filesystems fsck"
 nvidia_modules="nvidia nvidia_modeset nvidia_uvm nvidia_drm"
@@ -184,9 +184,9 @@ CONF
 assert_hooks "a platform fragment's hooks survive on Apple Silicon" aarch64-apple \
   "base systemd autodetect microcode modconf kms keyboard sd-vconsole block platform-firmware filesystems fsck platform-late"
 assert_hooks "a platform fragment's hooks survive on plain aarch64" aarch64 \
-  "base udev keyboard autodetect maitri-splash microcode modconf kms keymap consolefont block encrypt platform-firmware filesystems fsck maitri-snapshot-overlay maitri-restore platform-late"
+  "base udev keyboard autodetect maitri-splash microcode modconf kms keymap consolefont block encrypt platform-firmware filesystems fsck platform-late"
 assert_hooks "a platform fragment's hooks survive on x86" x86 \
-  "base udev keyboard autodetect maitri-splash microcode modconf kms keymap consolefont block encrypt platform-firmware filesystems fsck maitri-snapshot-overlay maitri-restore platform-late"
+  "base udev keyboard autodetect maitri-splash microcode modconf kms keymap consolefont block encrypt platform-firmware filesystems fsck platform-late"
 
 # An NVIDIA-only system can omit kms without dropping the platform hooks.
 mkdir -p "$test_tmp/pci/0000:01:00.0"
@@ -196,7 +196,7 @@ printf '0x10de
 ' >"$test_tmp/pci/0000:01:00.0/vendor"
 drop_in nvidia.conf <<<"MODULES+=($nvidia_modules)"
 assert_hooks "the NVIDIA filter keeps a platform fragment's hooks" x86 \
-  "base udev keyboard autodetect maitri-splash microcode modconf keymap consolefont block encrypt platform-firmware filesystems fsck maitri-snapshot-overlay maitri-restore platform-late"
+  "base udev keyboard autodetect maitri-splash microcode modconf keymap consolefont block encrypt platform-firmware filesystems fsck platform-late"
 
 # Existing x86 configurations build the image they built before the baseline
 # moved: the same HOOKS, MODULES and FILES.
