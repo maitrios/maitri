@@ -1,15 +1,18 @@
 echo "Replace Plymouth with the maitri boot splash, and SDDM with greetd's login screen"
 
-# maitri-settings ships the splash, and the login screen greetd runs from
-# below, and can land after the maitri package carrying this migration.
-if [[ ! -e /etc/initcpio/install/maitri-splash || ! -f /etc/pam.d/maitri-login ]]; then
-  echo "Waiting for maitri-settings with the maitri boot splash and login screen"
+# maitri-settings can land after the maitri package carrying this migration.
+if [[ ! -e /etc/initcpio/install/maitri-splash ||
+  ! -f /etc/pam.d/maitri-login ||
+  ! -f /etc/systemd/system/maitri-shutdown-splash.service ]]; then
+  echo "Waiting for maitri-settings with the boot splash, shutdown splash, and login screen"
   exit 75
 fi
 
 # The boot splash's runtime and patched wlroots, beside Quickshell, and the
 # login screen's daemon. These ship together in the maitri package update.
 maitri-pkg-add sway seatd wlroots0.20 greetd
+
+sudo systemctl enable maitri-shutdown-splash.service
 
 # greetd takes over as the display manager, signing in whoever SDDM did and
 # keeping its permanent autologin. Enable its alias before disabling SDDM:
