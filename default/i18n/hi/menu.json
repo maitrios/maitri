@@ -65,9 +65,6 @@
   "learn.herdr-keybindings": {
     "label": "Herdr"
   },
-  "learn.community": {
-    "label": "समुदाय"
-  },
   "appearance.theme": {
     "label": "थीम"
   },
@@ -430,9 +427,6 @@
   "setup.default.editor.vscode": {
     "label": "VSCode"
   },
-  "setup.default.editor.cursor": {
-    "label": "Grok Build"
-  },
   "setup.default.editor.zed": {
     "label": "Zed"
   },
@@ -538,9 +532,6 @@
   "install.style.font.fira": {
     "label": "Fira Code"
   },
-  "install.style.font.victor": {
-    "label": "Victor Code"
-  },
   "install.style.font.bitstream": {
     "label": "Bitstream Vera Mono"
   },
@@ -618,9 +609,6 @@
   },
   "install.editor.vscode": {
     "label": "VSCode"
-  },
-  "install.editor.cursor": {
-    "label": "Grok Build"
   },
   "install.editor.zed": {
     "label": "Zed"
@@ -964,9 +952,6 @@
   "update.channel.stable": {
     "label": "स्थिर"
   },
-  "update.channel.rc": {
-    "label": "RC"
-  },
   "update.channel.edge": {
     "label": "Edge"
   },
@@ -1054,15 +1039,6 @@
   "trigger.toggle.crash-capture-off": {
     "label": "क्रैश कैप्चर बंद"
   },
-  "trigger.hardware.laptop-display-on": {
-    "label": "लैपटॉप डिस्प्ले चालू"
-  },
-  "trigger.hardware.laptop-display-off": {
-    "label": "लैपटॉप डिस्प्ले बंद"
-  },
-  "trigger.hardware.mirror-display-on": {
-    "label": "मिरर डिस्प्ले चालू"
-  },
   "appearance.top-bar.indicators.battery-percentage-on": {
     "label": "बैटरी % दिखाएँ"
   },
@@ -1071,9 +1047,6 @@
   },
   "appearance.windows": {
     "label": "विंडो"
-  },
-  "trigger.hardware.mirror-display-off": {
-    "label": "मिरर डिस्प्ले बंद"
   },
   "trigger.hardware.hybrid-gpu-on": {
     "label": "dGPU पर स्विच करें",
@@ -1100,9 +1073,6 @@
   },
   "remove.service.1password": {
     "label": "1Password"
-  },
-  "update.kernel": {
-    "label": "कर्नेल"
   },
   "setup.default.dictation.hex": {
     "label": "Hex"
@@ -1177,12 +1147,6 @@
   },
   "install.service.wechat": {
     "label": "WeChat"
-  },
-  "setup.network.dns.alidns": {
-    "label": "AliDNS"
-  },
-  "install.service.dingtalk": {
-    "label": "DingTalk"
   },
   "install.ai.cli.amp": {
     "label": "Amp"
@@ -1280,17 +1244,11 @@
   "install.ai.cli.ollama": {
     "label": "Ollama"
   },
-  "install.cli.basecamp": {
-    "label": "Basecamp"
-  },
   "install.cli.cloudflare": {
     "label": "Cloudflare"
   },
   "install.cli.github": {
     "label": "GitHub"
-  },
-  "install.cli.hey": {
-    "label": "HEY"
   },
   "install.cli.hunk": {
     "label": "Hunk"
@@ -1340,17 +1298,11 @@
   "remove.ai.cli.ollama": {
     "label": "Ollama"
   },
-  "remove.cli.basecamp": {
-    "label": "Basecamp"
-  },
   "remove.cli.cloudflare": {
     "label": "Cloudflare"
   },
   "remove.cli.github": {
     "label": "GitHub"
-  },
-  "remove.cli.hey": {
-    "label": "HEY"
   },
   "remove.cli.hunk": {
     "label": "Hunk"
@@ -1424,12 +1376,6 @@
   "remove.ai.desktop.t3-code": {
     "label": "T3 Code"
   },
-  "system.snapshots": {
-    "label": "स्नैपशॉट"
-  },
-  "system.snapshots.restore": {
-    "label": "यह स्नैपशॉट पुनर्स्थापित करें"
-  },
   "setup.security.passwordless-login": {
     "label": "पासवर्ड-रहित लॉगिन"
   },
@@ -1471,22 +1417,8 @@
   "update.process.browser": {
     "label": "ब्राउज़र"
   },
-  "setup.region.edition": {
-    "label": "संस्करण",
-    "description": "चीन या वैश्विक ऐप्स, हॉटकीज़ और मिरर"
-  },
-  "setup.region.edition.global": {
-    "label": "वैश्विक"
-  },
-  "setup.region.edition.cn": {
-    "label": "चीन"
-  },
   "install.style.font.maple": {
     "label": "Maple Mono CN"
-  },
-  "update.bootloader": {
-    "label": "सुरक्षित बूटलोडर",
-    "description": "Secure Boot के लिए systemd-boot पर जाएँ"
   },
   "install.gaming.epic": {
     "label": "Epic Games"

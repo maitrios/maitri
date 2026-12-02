@@ -65,9 +65,6 @@
   "learn.herdr-keybindings": {
     "label": "Herdr"
   },
-  "learn.community": {
-    "label": "Yhteisö"
-  },
   "appearance.theme": {
     "label": "Teema"
   },
@@ -430,9 +427,6 @@
   "setup.default.editor.vscode": {
     "label": "VSCode"
   },
-  "setup.default.editor.cursor": {
-    "label": "Grok Build"
-  },
   "setup.default.editor.zed": {
     "label": "Zed"
   },
@@ -538,9 +532,6 @@
   "install.style.font.fira": {
     "label": "Fira Code"
   },
-  "install.style.font.victor": {
-    "label": "Victor Code"
-  },
   "install.style.font.bitstream": {
     "label": "Bitstream Vera Mono"
   },
@@ -618,9 +609,6 @@
   },
   "install.editor.vscode": {
     "label": "VSCode"
-  },
-  "install.editor.cursor": {
-    "label": "Grok Build"
   },
   "install.editor.zed": {
     "label": "Zed"
@@ -964,9 +952,6 @@
   "update.channel.stable": {
     "label": "Vakaa"
   },
-  "update.channel.rc": {
-    "label": "RC"
-  },
   "update.channel.edge": {
     "label": "Edge"
   },
@@ -1063,18 +1048,6 @@
   "trigger.toggle.crash-capture-off": {
     "label": "Kaatumiskaappaus pois"
   },
-  "trigger.hardware.laptop-display-on": {
-    "label": "Kannettavan näyttö päälle"
-  },
-  "trigger.hardware.laptop-display-off": {
-    "label": "Kannettavan näyttö pois"
-  },
-  "trigger.hardware.mirror-display-on": {
-    "label": "Peilaus päälle"
-  },
-  "trigger.hardware.mirror-display-off": {
-    "label": "Peilaus pois"
-  },
   "trigger.hardware.hybrid-gpu-on": {
     "label": "Käytä dGPU:ta",
     "description": "Ota erillinen GPU käyttöön hybriditilassa"
@@ -1100,9 +1073,6 @@
   },
   "remove.service.1password": {
     "label": "1Password"
-  },
-  "update.kernel": {
-    "label": "Ydin"
   },
   "setup.default.dictation.hex": {
     "label": "Hex"
@@ -1178,12 +1148,6 @@
   "install.service.wechat": {
     "label": "WeChat"
   },
-  "setup.network.dns.alidns": {
-    "label": "AliDNS"
-  },
-  "install.service.dingtalk": {
-    "label": "DingTalk"
-  },
   "install.cli": {
     "label": "CLI"
   },
@@ -1220,17 +1184,11 @@
   "install.ai.cli.ollama": {
     "label": "Ollama"
   },
-  "install.cli.basecamp": {
-    "label": "Basecamp"
-  },
   "install.cli.cloudflare": {
     "label": "Cloudflare"
   },
   "install.cli.github": {
     "label": "GitHub"
-  },
-  "install.cli.hey": {
-    "label": "HEY"
   },
   "install.cli.hunk": {
     "label": "Hunk"
@@ -1340,17 +1298,11 @@
   "remove.ai.cli.ollama": {
     "label": "Ollama"
   },
-  "remove.cli.basecamp": {
-    "label": "Basecamp"
-  },
   "remove.cli.cloudflare": {
     "label": "Cloudflare"
   },
   "remove.cli.github": {
     "label": "GitHub"
-  },
-  "remove.cli.hey": {
-    "label": "HEY"
   },
   "remove.cli.hunk": {
     "label": "Hunk"
@@ -1424,12 +1376,6 @@
   "remove.ai.desktop.t3-code": {
     "label": "T3 Code"
   },
-  "system.snapshots": {
-    "label": "Tilannekuvat"
-  },
-  "system.snapshots.restore": {
-    "label": "Palauta tämä tilannekuva"
-  },
   "setup.security.passwordless-login": {
     "label": "Salasanaton kirjautuminen"
   },
@@ -1471,22 +1417,8 @@
   "update.process.browser": {
     "label": "Selain"
   },
-  "setup.region.edition": {
-    "label": "Versio",
-    "description": "Kiina- tai globaalit sovellukset, pikanäppäimet ja peilit"
-  },
-  "setup.region.edition.global": {
-    "label": "Globaali"
-  },
-  "setup.region.edition.cn": {
-    "label": "Kiina"
-  },
   "install.style.font.maple": {
     "label": "Maple Mono CN"
-  },
-  "update.bootloader": {
-    "label": "Suojattu käynnistyslatain",
-    "description": "Siirry systemd-bootiin Secure Bootia varten"
   },
   "install.gaming.epic": {
     "label": "Epic Games"

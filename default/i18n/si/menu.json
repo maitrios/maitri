@@ -65,9 +65,6 @@
   "learn.herdr-keybindings": {
     "label": "Herdr"
   },
-  "learn.community": {
-    "label": "ප්‍රජාව"
-  },
   "appearance.theme": {
     "label": "තේමාව"
   },
@@ -430,9 +427,6 @@
   "setup.default.editor.vscode": {
     "label": "VSCode"
   },
-  "setup.default.editor.cursor": {
-    "label": "Grok Build"
-  },
   "setup.default.editor.zed": {
     "label": "Zed"
   },
@@ -538,9 +532,6 @@
   "install.style.font.fira": {
     "label": "Fira Code"
   },
-  "install.style.font.victor": {
-    "label": "Victor Code"
-  },
   "install.style.font.bitstream": {
     "label": "Bitstream Vera Mono"
   },
@@ -618,9 +609,6 @@
   },
   "install.editor.vscode": {
     "label": "VSCode"
-  },
-  "install.editor.cursor": {
-    "label": "Grok Build"
   },
   "install.editor.zed": {
     "label": "Zed"
@@ -964,9 +952,6 @@
   "update.channel.stable": {
     "label": "ස්ථායි"
   },
-  "update.channel.rc": {
-    "label": "RC"
-  },
   "update.channel.edge": {
     "label": "Edge"
   },
@@ -1054,15 +1039,6 @@
   "trigger.toggle.crash-capture-off": {
     "label": "බිඳවැටීම් ග්‍රහණය අක්‍රිය"
   },
-  "trigger.hardware.laptop-display-on": {
-    "label": "ලැප්ටොප් තිරය සක්‍රිය"
-  },
-  "trigger.hardware.laptop-display-off": {
-    "label": "ලැප්ටොප් තිරය අක්‍රිය"
-  },
-  "trigger.hardware.mirror-display-on": {
-    "label": "දර්පණ තිරය ක්‍රියාත්මක"
-  },
   "appearance.top-bar.indicators.battery-percentage-on": {
     "label": "බැටරි % පෙන්වන්න"
   },
@@ -1071,9 +1047,6 @@
   },
   "appearance.windows": {
     "label": "කවුළු"
-  },
-  "trigger.hardware.mirror-display-off": {
-    "label": "දර්පණ තිරය අක්‍රිය"
   },
   "trigger.hardware.hybrid-gpu-on": {
     "label": "dGPU වෙත මාරු වන්න",
@@ -1100,9 +1073,6 @@
   },
   "remove.service.1password": {
     "label": "1Password"
-  },
-  "update.kernel": {
-    "label": "කර්නලය"
   },
   "setup.default.dictation.hex": {
     "label": "Hex"
@@ -1177,12 +1147,6 @@
   },
   "install.service.wechat": {
     "label": "WeChat"
-  },
-  "setup.network.dns.alidns": {
-    "label": "AliDNS"
-  },
-  "install.service.dingtalk": {
-    "label": "DingTalk"
   },
   "install.ai.cli.amp": {
     "label": "Amp"
@@ -1280,17 +1244,11 @@
   "remove.ai.cli.ollama": {
     "label": "Ollama"
   },
-  "remove.cli.basecamp": {
-    "label": "Basecamp"
-  },
   "remove.cli.cloudflare": {
     "label": "Cloudflare"
   },
   "remove.cli.github": {
     "label": "GitHub"
-  },
-  "remove.cli.hey": {
-    "label": "HEY"
   },
   "remove.cli.hunk": {
     "label": "Hunk"
@@ -1334,17 +1292,11 @@
   "install.ai.cli.ollama": {
     "label": "Ollama"
   },
-  "install.cli.basecamp": {
-    "label": "Basecamp"
-  },
   "install.cli.cloudflare": {
     "label": "Cloudflare"
   },
   "install.cli.github": {
     "label": "GitHub"
-  },
-  "install.cli.hey": {
-    "label": "HEY"
   },
   "install.cli.hunk": {
     "label": "Hunk"
@@ -1424,12 +1376,6 @@
   "remove.ai.desktop.opencode": {
     "label": "OpenCode Desktop"
   },
-  "system.snapshots": {
-    "label": "ස්නැප්ෂොට්"
-  },
-  "system.snapshots.restore": {
-    "label": "මෙම ස්නැප්ෂොටය ප්‍රතිස්ථාපනය කරන්න"
-  },
   "setup.security.passwordless-login": {
     "label": "මුරපද රහිත පිවිසුම"
   },
@@ -1471,22 +1417,8 @@
   "update.process.browser": {
     "label": "බ්‍රවුසරය"
   },
-  "setup.region.edition": {
-    "label": "සංස්කරණය",
-    "description": "චීන හෝ ගෝලීය යෙදුම්, කෙටිමං යතුරු සහ දර්පණ"
-  },
-  "setup.region.edition.global": {
-    "label": "ගෝලීය"
-  },
-  "setup.region.edition.cn": {
-    "label": "චීනය"
-  },
   "install.style.font.maple": {
     "label": "Maple Mono CN"
-  },
-  "update.bootloader": {
-    "label": "ආරක්ෂිත Bootloader",
-    "description": "Secure Boot සඳහා systemd-boot වෙත මාරු වන්න"
   },
   "install.gaming.epic": {
     "label": "Epic Games"

@@ -65,9 +65,6 @@
   "learn.herdr-keybindings": {
     "label": "Herdr"
   },
-  "learn.community": {
-    "label": "Comunidad"
-  },
   "appearance.theme": {
     "label": "Tema"
   },
@@ -430,9 +427,6 @@
   "setup.default.editor.vscode": {
     "label": "VSCode"
   },
-  "setup.default.editor.cursor": {
-    "label": "Grok Build"
-  },
   "setup.default.editor.zed": {
     "label": "Zed"
   },
@@ -538,9 +532,6 @@
   "install.style.font.fira": {
     "label": "Fira Code"
   },
-  "install.style.font.victor": {
-    "label": "Victor Code"
-  },
   "install.style.font.bitstream": {
     "label": "Bitstream Vera Mono"
   },
@@ -618,9 +609,6 @@
   },
   "install.editor.vscode": {
     "label": "VSCode"
-  },
-  "install.editor.cursor": {
-    "label": "Grok Build"
   },
   "install.editor.zed": {
     "label": "Zed"
@@ -964,9 +952,6 @@
   "update.channel.stable": {
     "label": "Estable"
   },
-  "update.channel.rc": {
-    "label": "RC"
-  },
   "update.channel.edge": {
     "label": "Edge"
   },
@@ -1005,18 +990,6 @@
   },
   "trigger.toggle.crash-capture-off": {
     "label": "Captura de fallos desactivada"
-  },
-  "trigger.hardware.laptop-display-on": {
-    "label": "Pantalla de la laptop activada"
-  },
-  "trigger.hardware.laptop-display-off": {
-    "label": "Pantalla de la laptop desactivada"
-  },
-  "trigger.hardware.mirror-display-on": {
-    "label": "Activar modo espejo"
-  },
-  "trigger.hardware.mirror-display-off": {
-    "label": "Desactivar modo espejo"
   },
   "trigger.hardware.hybrid-gpu-on": {
     "label": "Cambiar a dGPU",
@@ -1101,9 +1074,6 @@
   "remove.service.1password": {
     "label": "1Password"
   },
-  "update.kernel": {
-    "label": "Kernel"
-  },
   "setup.default.dictation.hex": {
     "label": "Hex"
   },
@@ -1177,12 +1147,6 @@
   },
   "install.service.wechat": {
     "label": "WeChat"
-  },
-  "setup.network.dns.alidns": {
-    "label": "AliDNS"
-  },
-  "install.service.dingtalk": {
-    "label": "DingTalk"
   },
   "install.ai.cli.amp": {
     "label": "Amp"
@@ -1280,17 +1244,11 @@
   "install.ai.cli.ollama": {
     "label": "Ollama"
   },
-  "install.cli.basecamp": {
-    "label": "Basecamp"
-  },
   "install.cli.cloudflare": {
     "label": "Cloudflare"
   },
   "install.cli.github": {
     "label": "GitHub"
-  },
-  "install.cli.hey": {
-    "label": "HEY"
   },
   "install.cli.hunk": {
     "label": "Hunk"
@@ -1340,17 +1298,11 @@
   "remove.ai.cli.ollama": {
     "label": "Ollama"
   },
-  "remove.cli.basecamp": {
-    "label": "Basecamp"
-  },
   "remove.cli.cloudflare": {
     "label": "Cloudflare"
   },
   "remove.cli.github": {
     "label": "GitHub"
-  },
-  "remove.cli.hey": {
-    "label": "HEY"
   },
   "remove.cli.hunk": {
     "label": "Hunk"
@@ -1424,12 +1376,6 @@
   "remove.ai.desktop.t3-code": {
     "label": "T3 Code"
   },
-  "system.snapshots": {
-    "label": "Instantáneas"
-  },
-  "system.snapshots.restore": {
-    "label": "Restaurar esta instantánea"
-  },
   "setup.security.passwordless-login": {
     "label": "Inicio de sesión sin contraseña"
   },
@@ -1471,22 +1417,8 @@
   "update.process.browser": {
     "label": "Navegador"
   },
-  "setup.region.edition": {
-    "label": "Edición",
-    "description": "Apps, atajos y mirrors de China o globales"
-  },
-  "setup.region.edition.global": {
-    "label": "Global"
-  },
-  "setup.region.edition.cn": {
-    "label": "China"
-  },
   "install.style.font.maple": {
     "label": "Maple Mono CN"
-  },
-  "update.bootloader": {
-    "label": "Arranque seguro",
-    "description": "Cambia a systemd-boot para el arranque seguro"
   },
   "install.gaming.epic": {
     "label": "Epic Games"

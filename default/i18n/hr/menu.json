@@ -65,9 +65,6 @@
   "learn.herdr-keybindings": {
     "label": "Herdr"
   },
-  "learn.community": {
-    "label": "Zajednica"
-  },
   "appearance.theme": {
     "label": "Tema"
   },
@@ -430,9 +427,6 @@
   "setup.default.editor.vscode": {
     "label": "VSCode"
   },
-  "setup.default.editor.cursor": {
-    "label": "Grok Build"
-  },
   "setup.default.editor.zed": {
     "label": "Zed"
   },
@@ -538,9 +532,6 @@
   "install.style.font.fira": {
     "label": "Fira Code"
   },
-  "install.style.font.victor": {
-    "label": "Victor Code"
-  },
   "install.style.font.bitstream": {
     "label": "Bitstream Vera Mono"
   },
@@ -618,9 +609,6 @@
   },
   "install.editor.vscode": {
     "label": "VSCode"
-  },
-  "install.editor.cursor": {
-    "label": "Grok Build"
   },
   "install.editor.zed": {
     "label": "Zed"
@@ -964,9 +952,6 @@
   "update.channel.stable": {
     "label": "Stabilno"
   },
-  "update.channel.rc": {
-    "label": "RC"
-  },
   "update.channel.edge": {
     "label": "Edge"
   },
@@ -1066,23 +1051,8 @@
   "remove.service.1password": {
     "label": "1Password"
   },
-  "update.kernel": {
-    "label": "Kernel"
-  },
   "trigger.toggle.crash-capture-off": {
     "label": "Isključi snimanje rušenja"
-  },
-  "trigger.hardware.laptop-display-on": {
-    "label": "Uključi zaslon prijenosnika"
-  },
-  "trigger.hardware.laptop-display-off": {
-    "label": "Isključi zaslon prijenosnika"
-  },
-  "trigger.hardware.mirror-display-on": {
-    "label": "Uključi zrcaljenje"
-  },
-  "trigger.hardware.mirror-display-off": {
-    "label": "Isključi zrcaljenje"
   },
   "trigger.hardware.hybrid-gpu-on": {
     "label": "Prebaci na dGPU",
@@ -1178,12 +1148,6 @@
   "install.service.wechat": {
     "label": "WeChat"
   },
-  "setup.network.dns.alidns": {
-    "label": "AliDNS"
-  },
-  "install.service.dingtalk": {
-    "label": "DingTalk"
-  },
   "install.cli": {
     "label": "CLI"
   },
@@ -1220,17 +1184,11 @@
   "install.ai.cli.ollama": {
     "label": "Ollama"
   },
-  "install.cli.basecamp": {
-    "label": "Basecamp"
-  },
   "install.cli.cloudflare": {
     "label": "Cloudflare"
   },
   "install.cli.github": {
     "label": "GitHub"
-  },
-  "install.cli.hey": {
-    "label": "HEY"
   },
   "install.cli.hunk": {
     "label": "Hunk"
@@ -1400,17 +1358,11 @@
   "remove.ai.cli.ollama": {
     "label": "Ollama"
   },
-  "remove.cli.basecamp": {
-    "label": "Basecamp"
-  },
   "remove.cli.cloudflare": {
     "label": "Cloudflare"
   },
   "remove.cli.github": {
     "label": "GitHub"
-  },
-  "remove.cli.hey": {
-    "label": "HEY"
   },
   "remove.cli.hunk": {
     "label": "Hunk"
@@ -1423,12 +1375,6 @@
   },
   "remove.ai.desktop.t3-code": {
     "label": "T3 Code"
-  },
-  "system.snapshots": {
-    "label": "Snimke"
-  },
-  "system.snapshots.restore": {
-    "label": "Vrati ovu snimku"
   },
   "setup.security.passwordless-login": {
     "label": "Prijava bez lozinke"
@@ -1471,22 +1417,8 @@
   "update.process.browser": {
     "label": "Preglednik"
   },
-  "setup.region.edition": {
-    "label": "Izdanje",
-    "description": "Kineske ili globalne aplikacije, prečaci i zrcala"
-  },
-  "setup.region.edition.global": {
-    "label": "Globalno"
-  },
-  "setup.region.edition.cn": {
-    "label": "Kina"
-  },
   "install.style.font.maple": {
     "label": "Maple Mono CN"
-  },
-  "update.bootloader": {
-    "label": "Sigurni pokretač",
-    "description": "Prijeđite na systemd-boot za Secure Boot"
   },
   "install.gaming.epic": {
     "label": "Epic Games"

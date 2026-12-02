@@ -428,22 +428,6 @@
   "menu.selectedCount": {
     "other": "เลือกแล้ว %1"
   },
-  "monitor.brightness": "ความสว่าง",
-  "monitor.builtInDisplay": "จอภาพในตัว",
-  "monitor.display": "จอภาพ",
-  "monitor.extend": "ขยาย",
-  "monitor.layout": "เค้าโครง",
-  "monitor.layoutHint": "ctrl+arrows หรือลากเพื่อจัดวาง · r เพื่อหมุน",
-  "monitor.mirror": "สะท้อน",
-  "monitor.refreshRate": "อัตรารีเฟรช",
-  "monitor.resolution": "ความละเอียด",
-  "monitor.rotate180": "180°",
-  "monitor.rotate270": "270°",
-  "monitor.rotate90": "90°",
-  "monitor.rotateHint": "r หรือคลิกขวาเพื่อหมุน",
-  "monitor.rotateNormal": "ปกติ",
-  "monitor.scale": "มาตราส่วน",
-  "monitor.textSize": "ขนาดข้อความ",
   "multiSelect.exited": "คำสั่งตัวเลือกออกด้วย %1",
   "multiSelect.invalidJson": "คำสั่งตัวเลือกส่ง JSON ที่ไม่ถูกต้อง",
   "multiSelect.selectedCount": {

@@ -65,9 +65,6 @@
   "learn.herdr-keybindings": {
     "label": "Herdr"
   },
-  "learn.community": {
-    "label": "Cộng đồng"
-  },
   "appearance.theme": {
     "label": "Chủ đề"
   },
@@ -430,9 +427,6 @@
   "setup.default.editor.vscode": {
     "label": "VSCode"
   },
-  "setup.default.editor.cursor": {
-    "label": "Grok Build"
-  },
   "setup.default.editor.zed": {
     "label": "Zed"
   },
@@ -538,9 +532,6 @@
   "install.style.font.fira": {
     "label": "Fira Code"
   },
-  "install.style.font.victor": {
-    "label": "Victor Code"
-  },
   "install.style.font.bitstream": {
     "label": "Bitstream Vera Mono"
   },
@@ -618,9 +609,6 @@
   },
   "install.editor.vscode": {
     "label": "VSCode"
-  },
-  "install.editor.cursor": {
-    "label": "Grok Build"
   },
   "install.editor.zed": {
     "label": "Zed"
@@ -964,9 +952,6 @@
   "update.channel.stable": {
     "label": "Ổn định"
   },
-  "update.channel.rc": {
-    "label": "RC"
-  },
   "update.channel.edge": {
     "label": "Edge"
   },
@@ -1063,18 +1048,6 @@
   "trigger.toggle.crash-capture-off": {
     "label": "Tắt ghi sự cố"
   },
-  "trigger.hardware.laptop-display-on": {
-    "label": "Bật màn hình laptop"
-  },
-  "trigger.hardware.laptop-display-off": {
-    "label": "Tắt màn hình laptop"
-  },
-  "trigger.hardware.mirror-display-on": {
-    "label": "Bật phản chiếu màn hình"
-  },
-  "trigger.hardware.mirror-display-off": {
-    "label": "Tắt phản chiếu màn hình"
-  },
   "trigger.hardware.hybrid-gpu-on": {
     "label": "Chuyển sang dGPU",
     "description": "Bật GPU rời hybrid"
@@ -1100,9 +1073,6 @@
   },
   "remove.service.1password": {
     "label": "1Password"
-  },
-  "update.kernel": {
-    "label": "Kernel"
   },
   "setup.default.dictation.hex": {
     "label": "Hex"
@@ -1177,12 +1147,6 @@
   },
   "install.service.wechat": {
     "label": "WeChat"
-  },
-  "setup.network.dns.alidns": {
-    "label": "AliDNS"
-  },
-  "install.service.dingtalk": {
-    "label": "DingTalk"
   },
   "install.ai.cli.amp": {
     "label": "Amp"
@@ -1280,17 +1244,11 @@
   "remove.ai.cli.ollama": {
     "label": "Ollama"
   },
-  "remove.cli.basecamp": {
-    "label": "Basecamp"
-  },
   "remove.cli.cloudflare": {
     "label": "Cloudflare"
   },
   "remove.cli.github": {
     "label": "GitHub"
-  },
-  "remove.cli.hey": {
-    "label": "HEY"
   },
   "remove.cli.hunk": {
     "label": "Hunk"
@@ -1334,17 +1292,11 @@
   "install.ai.cli.ollama": {
     "label": "Ollama"
   },
-  "install.cli.basecamp": {
-    "label": "Basecamp"
-  },
   "install.cli.cloudflare": {
     "label": "Cloudflare"
   },
   "install.cli.github": {
     "label": "GitHub"
-  },
-  "install.cli.hey": {
-    "label": "HEY"
   },
   "install.cli.hunk": {
     "label": "Hunk"
@@ -1424,12 +1376,6 @@
   "remove.ai.desktop.opencode": {
     "label": "OpenCode Desktop"
   },
-  "system.snapshots": {
-    "label": "Bản chụp"
-  },
-  "system.snapshots.restore": {
-    "label": "Khôi phục bản chụp này"
-  },
   "setup.security.passwordless-login": {
     "label": "Đăng nhập không mật khẩu"
   },
@@ -1471,22 +1417,8 @@
   "update.process.browser": {
     "label": "Trình duyệt"
   },
-  "setup.region.edition": {
-    "label": "Phiên bản",
-    "description": "Ứng dụng, phím tắt và gương Trung Quốc hoặc toàn cầu"
-  },
-  "setup.region.edition.global": {
-    "label": "Toàn cầu"
-  },
-  "setup.region.edition.cn": {
-    "label": "Trung Quốc"
-  },
   "install.style.font.maple": {
     "label": "Maple Mono CN"
-  },
-  "update.bootloader": {
-    "label": "Bootloader an toàn",
-    "description": "Chuyển sang systemd-boot để dùng Secure Boot"
   },
   "install.gaming.epic": {
     "label": "Epic Games"
