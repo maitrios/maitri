@@ -2,7 +2,6 @@ import QtQuick
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
-import "Model.js" as Model
 
 // Scale the way maitri's own Display panel shows it: one row of preset pills
 // (bordered Button, `active` = current), each preset mapped to a sharp scale

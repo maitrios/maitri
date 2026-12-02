@@ -2212,8 +2212,7 @@ Item {
         adjustment: PopupAdjustment.Slide
         edges: Edges.Top | Edges.Left
         gravity: Edges.Bottom | Edges.Right
-        rect.width: 1
-        rect.height: 1
+        rect: Qt.rect(0, 0, 1, 1)
 
         onAnchoring: {
           var target = root.tooltipTarget

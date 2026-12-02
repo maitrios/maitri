@@ -16,7 +16,7 @@ assert(
   'panel loaders come from a model synced in place, not a reassigned array'
 )
 assert(
-  /if \(next && next\.kind === row\.entryKind && next\.keepLoaded === row\.keepLoaded && next\.sourceUrl === row\.sourceUrl\) \{\s*delete wanted\[row\.pluginId\]/.test(shellQml),
+  /if \(next && next\.kind === row\.entryKind && next\.keepLoaded === row\.keepLoaded && next\.sourceUrl === row\.sourceUrl\) \s*\{[\s\S]*?delete wanted\[row\.pluginId\]\s*\} else \{\s*panelEntryModel\.remove\(j\)/.test(shellQml),
   'a panel whose plugin still loads the same way keeps its loader'
 )
 assert(

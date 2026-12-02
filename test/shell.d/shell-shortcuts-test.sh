@@ -53,7 +53,7 @@ require("default.hypr.helpers")
 
 o.bind("A", "unlisted menu", { menu = "theme" })
 o.bind("B", "unlisted menu", { menu = "setup.power" })
-o.bind("C", "listed panel", { panel = "maitri.emojis" })
+o.bind("C", "listed panel", { panel = "maitri.display" })
 o.bind("D", "unlisted panel", { panel = "maitri.wifiqr" })
 o.bind("E", "listed audio", { audio = "raise" })
 o.bind("F", "unlisted audio", { audio = "+1" })
@@ -84,7 +84,7 @@ expect_binding() {
 ! grep -q '^menu ' "$shortcuts" || fail "shortcuts list no menu route while the shell's menu plugin is disabled"
 expect_binding $'exec\tmaitri-menu toggle \'theme\'\tunlisted menu' "a menu route runs maitri-menu"
 expect_binding $'exec\tmaitri-menu toggle \'setup.power\'\tunlisted menu' "an unlisted menu route falls back to the command"
-expect_binding $'global\tmaitri:panel.maitri.emojis\tlisted panel' "a listed panel binds its global shortcut"
+expect_binding $'global\tmaitri:panel.maitri.display\tlisted panel' "a listed panel binds its global shortcut"
 expect_binding $'exec\tmaitri-shell shell toggle \'maitri.wifiqr\'\tunlisted panel' "an unlisted panel falls back to the command"
 expect_binding $'global\tmaitri:audio.raise\tlisted audio' "a listed volume key binds its global shortcut"
 expect_binding $'exec\tmaitri-audio-output-volume \'+1\'\tunlisted audio' "an unlisted volume step falls back to the script"
@@ -97,6 +97,8 @@ expect_binding $'global\tmaitri:panelAt.right:1\tlisted panel_at' "a listed posi
 expect_binding $'exec\tmaitri-shell -q shell togglePanelAt \'left\' \'9\'\tunlisted panel_at' "an unlisted positional bar panel falls back to maitri-shell"
 expect_binding $'global\tmaitri:ipc.notifications.keyboard\tControl notifications with the keyboard' "Super+Ctrl+comma reaches notifications.keyboard as a global shortcut"
 expect_binding $'global\tmaitri:ipc.notifications.toggleDnd\tToggle silencing notifications' "Super+Ctrl+Alt+comma reaches notifications.toggleDnd as a global shortcut"
+expect_binding $'exec\tmaitri-menu-emoji\tEmojis' "the emoji shortcut opens Vicinae"
+expect_binding $'exec\tmaitri-menu-clipboard\tClipboard manager' "the clipboard shortcut opens Vicinae"
 pass "shell bindings use global shortcuts only for what the shell registers"
 
 # Every default binding that toggles a listed panel goes through its
