@@ -21,8 +21,8 @@ printf '%s\0' apple,j416c qcom,x1e80100 >"$test_tmp/platforms/contradiction/proc
 etc="$test_tmp/etc"
 
 maitri_hooks="base udev keyboard autodetect maitri-splash microcode modconf kms keymap consolefont block encrypt filesystems fsck maitri-snapshot-overlay maitri-restore"
-maitri_hooks_nvidia=${maitri_hooks/ kms / maitri-kms }
-apple_hooks="base systemd plymouth autodetect microcode modconf kms keyboard sd-vconsole block filesystems fsck"
+maitri_hooks_nvidia=${maitri_hooks/ kms / }
+apple_hooks="base systemd autodetect microcode modconf kms keyboard sd-vconsole block filesystems fsck"
 nvidia_modules="nvidia nvidia_modeset nvidia_uvm nvidia_drm"
 
 # The kernel being built, as modinfo answers for it: KERNEL_MODULES names its
@@ -96,7 +96,7 @@ compose() {
 
   local path="$fixture/bin:$ROOT/bin:$test_tmp/tools"
   [[ $1 != "no-detector" ]] || path="$fixture/bin:$test_tmp/tools"
-  KERNELVERSION=6.99.0-test MAITRI_PROC_ROOT="$fixture/proc" PATH="$path" "$BASH" -c '
+  MAITRI_PCI_DEVICES_PATH="$test_tmp/pci" KERNELVERSION=6.99.0-test MAITRI_PROC_ROOT="$fixture/proc" PATH="$path" "$BASH" -c '
     . "$1" || exit 1
     printf "HOOKS=%s\nMODULES=%s\nFILES=%s\n" "${HOOKS[*]}" "${MODULES[*]}" "${FILES[*]}"
   ' -- "$config"
@@ -128,7 +128,7 @@ assert_hooks "plain aarch64 starts from the maitri baseline" aarch64 "$maitri_ho
 assert_hooks "x86 starts from the maitri baseline" x86 "$maitri_hooks"
 assert_hooks "without the detector the maitri baseline stays" no-detector "$maitri_hooks"
 rm "$test_tmp/platforms/x86/bin/seatd-launch"
-assert_hooks "without the splash's runtime yet, Plymouth draws the prompt" x86 "${maitri_hooks/maitri-splash/plymouth}"
+assert_hooks "without the splash's runtime yet, encrypt provides a console prompt" x86 "${maitri_hooks/ maitri-splash / }"
 cp "$test_tmp/platforms/x86/bin/sway" "$test_tmp/platforms/x86/bin/seatd-launch"
 
 if composed=$(compose contradiction 2>"$test_tmp/contradiction.err"); then
@@ -182,16 +182,21 @@ HOOKS=("${_fragment_hooks[@]}" platform-late)
 unset _fragment_hooks _fragment_hook
 CONF
 assert_hooks "a platform fragment's hooks survive on Apple Silicon" aarch64-apple \
-  "base systemd plymouth autodetect microcode modconf kms keyboard sd-vconsole block platform-firmware filesystems fsck platform-late"
+  "base systemd autodetect microcode modconf kms keyboard sd-vconsole block platform-firmware filesystems fsck platform-late"
 assert_hooks "a platform fragment's hooks survive on plain aarch64" aarch64 \
   "base udev keyboard autodetect maitri-splash microcode modconf kms keymap consolefont block encrypt platform-firmware filesystems fsck maitri-snapshot-overlay maitri-restore platform-late"
 assert_hooks "a platform fragment's hooks survive on x86" x86 \
   "base udev keyboard autodetect maitri-splash microcode modconf kms keymap consolefont block encrypt platform-firmware filesystems fsck maitri-snapshot-overlay maitri-restore platform-late"
 
-# The NVIDIA filter still runs after the fragment and swaps only kms for maitri-kms.
+# An NVIDIA-only system can omit kms without dropping the platform hooks.
+mkdir -p "$test_tmp/pci/0000:01:00.0"
+printf '0x030000
+' >"$test_tmp/pci/0000:01:00.0/class"
+printf '0x10de
+' >"$test_tmp/pci/0000:01:00.0/vendor"
 drop_in nvidia.conf <<<"MODULES+=($nvidia_modules)"
 assert_hooks "the NVIDIA filter keeps a platform fragment's hooks" x86 \
-  "base udev keyboard autodetect maitri-splash microcode modconf maitri-kms keymap consolefont block encrypt platform-firmware filesystems fsck maitri-snapshot-overlay maitri-restore platform-late"
+  "base udev keyboard autodetect maitri-splash microcode modconf keymap consolefont block encrypt platform-firmware filesystems fsck maitri-snapshot-overlay maitri-restore platform-late"
 
 # Existing x86 configurations build the image they built before the baseline
 # moved: the same HOOKS, MODULES and FILES.
@@ -201,14 +206,14 @@ assert_composed "a machine without hardware drop-ins is unchanged" x86 \
 
 new_etc
 drop_in nvidia.conf <<<"MODULES+=($nvidia_modules)"
-assert_composed "early nvidia_drm swaps kms for maitri-kms" x86 \
+assert_composed "early nvidia_drm drops kms on NVIDIA-only systems" x86 \
   "$maitri_hooks_nvidia" "$nvidia_modules thunderbolt" ""
 
 new_etc
 drop_in nvidia.conf <<<"MODULES+=($nvidia_modules)"
 drop_in maitri_resume.conf <<<"HOOKS+=(resume)"
 drop_in 99-maitri-provisioning-key.conf <<<"FILES+=(/etc/maitri/provisioning.key)"
-assert_composed "NVIDIA with hibernation and a provisioning key keeps maitri-kms" x86 \
+assert_composed "NVIDIA with hibernation and a provisioning key drops only kms" x86 \
   "$maitri_hooks_nvidia resume" "$nvidia_modules thunderbolt" "/etc/maitri/provisioning.key"
 
 new_etc
@@ -224,8 +229,8 @@ assert_composed "an SPI keyboard MacBook is unchanged" x86 \
 new_etc
 drop_in nvidia.conf <<<"MODULES+=($nvidia_modules)"
 drop_in surface_device_modules.conf <<<"MODULES=(pinctrl_tigerlake surface_aggregator surface_aggregator_registry surface_aggregator_hub surface_hid_core surface_hid surface_kbd intel_lpss_pci 8250_dw)"
-assert_composed "a Surface keeps iGPU KMS via maitri-kms even if nvidia.conf is present" x86 \
-  "$maitri_hooks_nvidia" "pinctrl_tigerlake surface_aggregator surface_aggregator_registry surface_aggregator_hub surface_hid_core surface_hid surface_kbd intel_lpss_pci 8250_dw thunderbolt" ""
+assert_composed "a Surface module replacement preserves iGPU KMS" x86 \
+  "$maitri_hooks" "pinctrl_tigerlake surface_aggregator surface_aggregator_registry surface_aggregator_hub surface_hid_core surface_hid surface_kbd intel_lpss_pci 8250_dw thunderbolt" ""
 
 
 # Snapdragon and other aarch64 machines build the same image as x86, whatever
@@ -294,7 +299,7 @@ mac_files() {
 }
 
 # The HOOKS the M1 Pro builds its encrypted image from today.
-mac_hooks="base systemd plymouth autodetect microcode modconf kms keyboard sd-vconsole block asahi maitri-vendorfw maitri-mac-encrypt sd-encrypt filesystems fsck"
+mac_hooks="base systemd autodetect microcode modconf kms keyboard sd-vconsole block asahi maitri-vendorfw maitri-mac-encrypt sd-encrypt filesystems fsck"
 alarm_systemd="base systemd autodetect microcode modconf kms keyboard sd-vconsole block filesystems fsck"
 alarm_busybox="base udev autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck"
 

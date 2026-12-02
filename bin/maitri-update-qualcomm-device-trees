@@ -35,20 +35,9 @@ uki_config=${MAITRI_QUALCOMM_UKI_CONFIG:-/etc/kernel/uki.conf}
 # trees; systemd-stub-maitri's is the same release built with room for 1024.
 uki_stub=${MAITRI_QUALCOMM_UKI_STUB:-/usr/lib/systemd-stub-maitri/linuxaa64.efi.stub}
 
-# Arch Linux ARM's kernel keeps every board's device trees in /boot/dtbs.
-# maitri's own kernel keeps its Snapdragon ones under its package name, and
-# those come first, so the trees match the kernel that boots. linux-maitri
-# itself is named ahead of the pattern, which sorts another kernel's
-# linux-maitri-<name>/qcom before linux-maitri/qcom.
+# Arch Linux ARM installs the board device trees under /boot/dtbs.
 dtb_root=${MAITRI_QUALCOMM_DTB_ROOT:-/boot/dtbs}
-dtb_dir=$dtb_root/qcom
-for kernel_dtb_dir in "$dtb_root"/linux-maitri/qcom "$dtb_root"/linux-maitri*/qcom; do
-  if [[ -d $kernel_dtb_dir ]]; then
-    dtb_dir=$kernel_dtb_dir
-    break
-  fi
-done
-dtb_dir=${MAITRI_QUALCOMM_DTB_DIR:-$dtb_dir}
+dtb_dir=${MAITRI_QUALCOMM_DTB_DIR:-$dtb_root/qcom}
 
 # The 835, 7c and Snapdragon C laptops are named by maker, so Arch Linux
 # ARM's phone and Chromebook trees of those families stay out.

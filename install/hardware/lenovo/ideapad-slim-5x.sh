@@ -57,14 +57,8 @@ CONF
   if (( ideapad_slim5x_lcd )); then
     # Embed the LCD tree instead of the list dtb-uki.sh writes, found the way
     # dtb-uki.sh finds it; without it the list stays and an earlier pin goes.
-    ideapad_slim5x_dtb=""
-    for dtb in "$dtb_root"/linux-maitri/qcom/x1p42100-lenovo-ideapad-slim5x-lcd.dtb \
-      "$dtb_root"/linux-maitri*/qcom/x1p42100-lenovo-ideapad-slim5x-lcd.dtb; do
-      if [[ -f $dtb ]]; then
-        ideapad_slim5x_dtb=$dtb
-        break
-      fi
-    done
+    ideapad_slim5x_dtb="${MAITRI_QUALCOMM_DTB_DIR:-$dtb_root/qcom}/x1p42100-lenovo-ideapad-slim5x-lcd.dtb"
+    [[ -f $ideapad_slim5x_dtb ]] || ideapad_slim5x_dtb=""
 
     if [[ -n $ideapad_slim5x_dtb || -f $uki_config ]]; then
       mkdir -p "$(dirname "$uki_config")"

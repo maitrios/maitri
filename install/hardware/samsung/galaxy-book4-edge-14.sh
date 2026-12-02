@@ -9,9 +9,9 @@ if maitri-hw-aarch64-qualcomm && maitri-hw-match-device-tree samsung,galaxy-book
 
   # The laptop doesn't come back from AOSS sleep: a deep suspend loses UFS on
   # resume, and an s2idle one ends in a PMIC power cycle once a full hour of
-  # the AOP clock passes. linux-maitri's qcom_aoss keeps the AOSS awake when
+  # the AOP clock passes. the patched qcom_aoss keeps the AOSS awake when
   # this parameter is set. A kernel without the parameter ignores it.
-  # usbcore is built into linux-maitri, so the usb-autosuspend modprobe option
+  # usbcore is built into the upstream kernel, so the usb-autosuspend modprobe option
   # never reaches it; hubs then autosuspend after 2 s and the USB-C hub drops
   # off the bus.
   # Keep the AOSS out of sleep, which this laptop doesn't resume from, and

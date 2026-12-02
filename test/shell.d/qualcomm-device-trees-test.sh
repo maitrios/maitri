@@ -7,7 +7,7 @@ source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/base-test.sh"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-dtb_dir="$tmp/dtbs/linux-maitri/qcom"
+dtb_dir="$tmp/dtbs/qcom"
 proc_dir="$tmp/proc"
 uki_conf="$tmp/uki.conf"
 stub="$tmp/linuxaa64.efi.stub"

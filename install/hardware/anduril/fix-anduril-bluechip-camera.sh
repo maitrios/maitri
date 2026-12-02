@@ -7,7 +7,7 @@
 
 if maitri-hw-aarch64-qualcomm && maitri-hw-match-device-tree anduril,bluechip; then
   if [[ ${MAITRI_IMAGE_DEFERRED_HARDWARE:-} == "1" ]]; then
-    maitri-pkg-add anduril-bluechip-support
+    maitri-pkg-add linux-aarch64-headers v4l2loopback-dkms anduril-bluechip-support
 
     # An image's first boot runs this after boot loaded modules and finishes
     # without rebooting, so load v4l2loopback now for maitri-camera-tuning.
@@ -17,6 +17,6 @@ if maitri-hw-aarch64-qualcomm && maitri-hw-match-device-tree anduril,bluechip; t
       sudo udevadm trigger --subsystem-match=dma_heap || true
     fi
   else
-    MAITRI_PKG_DEFER=1 maitri-pkg-add anduril-bluechip-support
+    MAITRI_PKG_DEFER=1 maitri-pkg-add linux-aarch64-headers v4l2loopback-dkms anduril-bluechip-support
   fi
 fi

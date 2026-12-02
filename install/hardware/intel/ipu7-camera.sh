@@ -1,28 +1,9 @@
 # Install MIPI camera support for Intel IPU7 hardware
 
 if grep -q "OVTI08F4" /sys/bus/acpi/devices/*/hid 2>/dev/null; then
-  _ipu7_sole_linux_maitri() {
-    local found=0 pkgbase
-    maitri-hw-x86 && maitri-pkg-present linux-maitri || return 1
-    for pkgbase in /usr/lib/modules/*/pkgbase; do
-      [[ -f $pkgbase ]] || continue
-      [[ $(<"$pkgbase") == "linux-maitri" ]] || return 1
-      found=1
-    done
-    (( found ))
-  }
-
-  if _ipu7_sole_linux_maitri; then
-    ipu7_pkg=linux-maitri-ipu7
-    v4l2_pkg=linux-maitri-v4l2loopback
-    maitri-pkg-present intel-ipu7-drivers-dkms && ipu7_pkg=intel-ipu7-drivers-dkms
-    maitri-pkg-present v4l2loopback-dkms && v4l2_pkg=v4l2loopback-dkms
-  else
-    ipu7_pkg=intel-ipu7-drivers-dkms
-    v4l2_pkg=v4l2loopback-dkms
-  fi
-
-  MAITRI_PKG_DEFER=1 maitri-pkg-add "$ipu7_pkg" "$v4l2_pkg" intel-ipu7-camera
+  # maitri's camera package includes its own DKMS driver and depends on
+  # v4l2loopback-dkms.
+  MAITRI_PKG_DEFER=1 maitri-pkg-add intel-ipu7-camera
 
   if [[ -z ${MAITRI_INSTALL_USER:-} ]]; then
     mkdir -p /var/lib/maitri/provisioning
