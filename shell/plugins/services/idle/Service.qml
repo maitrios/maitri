@@ -321,7 +321,8 @@ Item {
   }
   Process {
     id: screensaverStopProcess
-    command: ["pkill", "-f", "[/]usr/lib/maitri-screensaver/maitri-screensaver"]
+    // Signal the Bash runner so its exit trap restores the cursor and cleans up the terminals.
+    command: ["pkill", "-f", "^(/usr)?/bin/bash (.*[/])?maitri-screensaver$"]
   }
   Process {
     id: lockProcess
