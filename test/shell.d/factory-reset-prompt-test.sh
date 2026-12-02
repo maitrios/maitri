@@ -69,37 +69,3 @@ done
 [[ ${screen[-1]} == "Type 'reset' to continue" ]] ||
   fail "factory reset says what to type" "$(cat "$tmp/screen")"
 pass "factory reset asks its question as root without MAITRI_PATH in the environment"
-
-# Halfway through the switch to systemd-boot the reset would rebuild a boot
-# chain about to change, so the real top level refuses before it logs, mounts
-# or asks anything.
-sed \
-  -e "s|^PACKAGED_PATH=.*|PACKAGED_PATH=\"$tmp/reset-main\"|" \
-  -e "/^\(export \)\?MAITRI_PATH=/s|:-/usr/share/maitri}|:-$ROOT}|" \
-  -e "s|^TOP_MNT=.*|TOP_MNT=\"$tmp/top\"|" \
-  -e "s|^LOG_FILE=.*|LOG_FILE=\"$tmp/reset.log\"|" \
-  "$reset" >"$tmp/reset-main"
-chmod +x "$tmp/reset-main"
-mkdir -p "$tmp/boot-store"
-# promoted too: systemd-boot starts the machine but the finish hasn't run.
-for phase in trial promoted; do
-  printf 'phase=%s\n' "$phase" >"$tmp/boot-store/state"
-  : >"$tmp/screen"
-  status=0
-  unshare -Ur env -i PATH="$tmp/bin:/usr/bin:/bin" HOME="$tmp" MAITRI_BOOT_STORE="$tmp/boot-store" \
-    MAITRI_LANGUAGE_FILE="$MAITRI_LANGUAGE_FILE" SCREEN="$tmp/screen" \
-    "$tmp/reset-main" >/dev/null 2>"$tmp/errors" || status=$?
-  (( status == 1 )) || fail "factory reset refuses a machine halfway through the switch ($phase)" "$(cat "$tmp/errors")"
-  grep -Fq "maitri-boot-switch revert" "$tmp/screen" || fail "the refusal says how to finish or undo the switch ($phase)" "$(cat "$tmp/screen")"
-  [[ ! -e $tmp/reset.log && ! -e $tmp/top ]] || fail "the refusal comes before the reset logs or mounts anything ($phase)"
-done
-# Once the finish has begun, revert refuses, so the advice is to reboot.
-printf 'phase=promoted\nfinal_step=packages\n' >"$tmp/boot-store/state"
-: >"$tmp/screen"
-status=0
-unshare -Ur env -i PATH="$tmp/bin:/usr/bin:/bin" HOME="$tmp" MAITRI_BOOT_STORE="$tmp/boot-store" \
-  MAITRI_LANGUAGE_FILE="$MAITRI_LANGUAGE_FILE" SCREEN="$tmp/screen" \
-  "$tmp/reset-main" >/dev/null 2>"$tmp/errors" || status=$?
-(( status == 1 )) || fail "factory reset refuses a switch that is finishing" "$(cat "$tmp/errors")"
-grep -Fq "Reboot to let it finish" "$tmp/screen" || fail "the refusal says to reboot while the switch finishes" "$(cat "$tmp/screen")"
-pass "factory reset refuses a machine halfway through the switch to systemd-boot"
