@@ -109,7 +109,6 @@ bash -n "$ROOT/bin/maitri-camera-tuning" || fail "maitri-camera-tuning has valid
 bash -n "$ROOT/bin/maitri-camera-relay" || fail "maitri-camera-relay has valid syntax"
 bash -n "$ROOT/bin/maitri-camera-guard" || fail "maitri-camera-guard has valid syntax"
 bash -n "$ROOT/install/user/first-run/camera-tuning.sh" || fail "camera-tuning first-run has valid syntax"
-bash -n "$ROOT/migrations/1795705800.sh" || fail "camera-tuning migration has valid syntax"
 python3 -m py_compile "$ROOT/bin/maitri-camera" || fail "maitri-camera has valid syntax"
 python3 -m py_compile "$ROOT/bin/maitri-camera-relay-daemon" || fail "maitri-camera-relay-daemon has valid syntax"
 

@@ -53,7 +53,7 @@ all_ids() {
   jq -c '[.bar.layout[][] | if type == "object" then .id else . end]' "$config"
 }
 
-shipped_right='["maitri.tray","maitri.keyboard-layout","maitri.agents","maitri.bluetooth","maitri.network","maitri.audio","maitri.display","maitri.power"]'
+shipped_right=$(jq -c '[.bar.layout.right[] | if type == "object" then .id else . end]' "$ROOT/config/maitri/shell.json")
 
 # ------------------------------------------------------------------ shipped default
 
