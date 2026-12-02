@@ -42,10 +42,6 @@ chmod +x "$launch_shell_bin"
 cat >"$fake_bin/quickshell" <<'SH'
 #!/bin/bash
 
-<<<<<<< HEAD
-# Armed before the launch is logged: the test signals as soon as it sees one.
-trap 'touch "$MAITRI_TEST_QS_TERMINATED"; exit 143' TERM
-=======
 # The startup cover the launcher starts beside the shell, which it doesn't
 # supervise.
 if [[ $* == *"/startup-cover.qml" ]]; then
@@ -53,7 +49,9 @@ if [[ $* == *"/startup-cover.qml" ]]; then
   printf 'image=%s\n' "${MAITRI_STARTUP_COVER_IMAGE-unset}" >>"${MAITRI_TEST_COVER_ENV_LOG:-/dev/null}"
   exit 0
 fi
->>>>>>> upstream
+
+# Armed before the launch is logged: the test signals as soon as it sees one.
+trap 'touch "$MAITRI_TEST_QS_TERMINATED"; exit 143' TERM
 
 printf '%s\n' "$*" >>"$MAITRI_TEST_QS_LOG"
 printf 'watcher=%s popup=%s crash-handler-off=%s background=%s\n' \

@@ -3,22 +3,15 @@
 Read this before editing the Quickshell desktop under `shell/`.
 
 The Quickshell desktop runs as a single long-running process out of
-<<<<<<< HEAD
 `shell/`. Hyprland autostart (`default/hypr/autostart.lua`) starts it through
 `maitri-launch-shell`, which runs `quickshell -n -p "$MAITRI_PATH/shell"`
 under `systemd-cat` (journal logging), a respawn loop, and reload-suppressing
 env vars; do not start additional standalone Quickshell instances for
-individual components.
-=======
-`shell/`. Hyprland autostart launches `bin/maitri-launch-shell`, which runs
-`quickshell -n -p` under `systemd-cat` (journal logging), a respawn loop, and
-reload-suppressing env vars; do not start additional standalone Quickshell
-instances for individual components. The exceptions are the two covers: the
+individual components. The exceptions are the two covers: the
 startup cover (`shell/startup-cover.qml`), which the launcher starts beside the
 shell to cover a login until the shell reveals the desktop
 (`docs/boot-splash.md`), and the restart cover (`shell/restart-cover.qml`),
 which `maitri-restart-shell` holds over the desktop while it swaps the shell.
->>>>>>> upstream
 
 Run `maitri-restart-shell` after making changes to QML files.
 

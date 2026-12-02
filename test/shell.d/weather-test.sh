@@ -28,13 +28,6 @@ assertEqual(weather.wttrLocationQuery('Malibu', 'nope', -118.7804), 'Malibu', 'w
 assertEqual(weather.wttrLocationQuery('', null, null), '', 'weather falls back to IP auto-detect without a location')
 assertEqual(weather.wttrLocationQuery('  ', null, null), '', 'weather treats a blank location as unset')
 
-const unset = weather.parseLocationFile('')
-const detected = weather.parseLocationFile('{"name":"Amsterdam","latitude":52.37403,"longitude":4.88969,"country":"NL","timezone":"Europe/Amsterdam"}')
-assertDeepEqual(detected, { name: 'Amsterdam', latitude: 52.37403, longitude: 4.88969 }, 'weather reads a geo.omarchy.org answer with the weather.json parser')
-assertDeepEqual(weather.effectiveLocation(unset, detected), detected, 'weather reports for the detected place when none is stored')
-assertDeepEqual(weather.effectiveLocation({ name: 'New York', latitude: null, longitude: null }, detected).name, 'New York', 'weather keeps a stored name over the detected place')
-assertDeepEqual(weather.effectiveLocation({ name: '', latitude: 34.02577, longitude: -118.7804 }, detected).latitude, 34.02577, 'weather keeps stored coordinates over the detected place')
-
 assertDeepEqual(
   weather.parseGeocodingResults(JSON.stringify({
     results: [

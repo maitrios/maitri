@@ -21,6 +21,27 @@ open_and_close() {
   wait_until "$name closes" 15 layer_absent "$namespace"
 }
 
+# Exercise the optional Quickshell surfaces in this disposable session.
+shell_config="$HOME/.config/maitri/shell.json"
+shell_config_backup=$(mktemp -d)
+if [[ -f $shell_config ]]; then
+  cp "$shell_config" "$shell_config_backup/shell.json"
+fi
+restore_optional_plugins() {
+  if [[ -f $shell_config_backup/shell.json ]]; then
+    mv "$shell_config_backup/shell.json" "$shell_config"
+  else
+    rm -f "$shell_config"
+  fi
+  rmdir "$shell_config_backup"
+  maitri-shell shell reloadConfig >/dev/null
+}
+trap restore_optional_plugins EXIT
+for plugin in maitri.menu maitri.clipboard maitri.emojis; do
+  [[ $(maitri-shell shell setPluginEnabled "$plugin" true) == "ok" ]] ||
+    fail "enable optional shell plugin $plugin"
+done
+
 # Search and select an emoji. This covers the picker's UI, not the shortcut
 # that opens it.
 maitri-shell shell summon maitri.emojis >/dev/null
@@ -96,32 +117,24 @@ maitri-shell notifications dismissAll >/dev/null
 notifications_cleared() { [[ $(maitri-shell notifications count) == "0" ]]; }
 wait_until "notification popup closes" 15 notifications_cleared
 
-<<<<<<< HEAD
-# The menu's Apps submenu does the full launcher loop: open, search by
-# typing, launch the top hit.
-if window_present "(?i)pinta" >/dev/null 2>&1; then
-  fail "app launch test starts with no Pinta window" "an Pinta window is already open"
-=======
-# Summoning the Apps route opens the dock app grid, which does the full
-# launcher loop: open, search by typing, launch the top hit.
+# Open the dock app grid directly to exercise its launcher loop.
 if layer_present "maitri-dock-apps" >/dev/null 2>&1; then
   fail "app launch test starts with app grid closed" "maitri-dock-apps is already open"
 fi
 
-if window_present "(?i)omawrite" >/dev/null 2>&1; then
-  fail "app launch test starts with no Omawrite window" "an Omawrite window is already open"
->>>>>>> upstream
+if window_present "(?i)pinta" >/dev/null 2>&1; then
+  fail "app launch test starts with no Pinta window" "an Pinta window is already open"
 fi
 
 cleanup_app_grid() {
   if layer_on_overlay "maitri-dock-apps" >/dev/null 2>&1; then
     wtype -k Escape -k Escape >/dev/null 2>&1 || true
   fi
-  close_windows "(?i)omawrite"
+  close_windows "(?i)pinta"
 }
-trap cleanup_app_grid EXIT
+trap 'cleanup_app_grid || true; restore_optional_plugins' EXIT
 
-maitri-menu summon apps >/dev/null
+maitri-shell maitri.dock apps >/dev/null
 wait_until "app grid opens" 15 layer_on_overlay "maitri-dock-apps"
 sleep 1
 screenshot "success-app-grid-open"
@@ -131,17 +144,9 @@ sleep 1
 screenshot "success-app-grid-search"
 wtype -k Return
 
-<<<<<<< HEAD
-wait_until "apps menu launches the top search hit" 60 window_present "(?i)pinta"
-wait_until "apps menu closes after launching" 15 layer_absent "maitri-menu"
+wait_until "app grid launches the top search hit" 60 window_present "(?i)pinta"
+wait_until "app grid closes after launching" 15 layer_absent "maitri-dock-apps"
 
 close_windows "(?i)pinta"
 wait_until "Pinta window closes" 30 window_absent "(?i)pinta"
-=======
-wait_until "app grid launches the top search hit" 60 window_present "(?i)omawrite"
-wait_until "app grid closes after launching" 15 layer_absent "maitri-dock-apps"
-
-close_windows "(?i)omawrite"
-wait_until "Omawrite window closes" 30 window_absent "(?i)omawrite"
-trap - EXIT
->>>>>>> upstream
+trap restore_optional_plugins EXIT
