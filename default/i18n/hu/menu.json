@@ -493,6 +493,9 @@
   "setup.config.xcompose": {
     "label": "XCompose"
   },
+  "setup.direct-boot": {
+    "label": "Közvetlen indítás"
+  },
   "remove.factory-reset": {
     "label": "Gyári visszaállítás"
   },

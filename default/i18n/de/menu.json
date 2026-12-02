@@ -493,6 +493,9 @@
   "setup.config.xcompose": {
     "label": "XCompose"
   },
+  "setup.direct-boot": {
+    "label": "Direktstart"
+  },
   "remove.factory-reset": {
     "label": "Werkseinstellungen"
   },

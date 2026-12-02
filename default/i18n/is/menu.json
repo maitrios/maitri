@@ -493,6 +493,9 @@
   "setup.config.xcompose": {
     "label": "XCompose"
   },
+  "setup.direct-boot": {
+    "label": "Bein ræsing"
+  },
   "remove.factory-reset": {
     "label": "Verksmiðjuendurstilling"
   },

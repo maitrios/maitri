@@ -493,6 +493,9 @@
   "setup.config.xcompose": {
     "label": "XCompose"
   },
+  "setup.direct-boot": {
+    "label": "Директно покретање"
+  },
   "remove.factory-reset": {
     "label": "Фабричко ресетовање"
   },

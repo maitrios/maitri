@@ -493,6 +493,9 @@
   "setup.config.xcompose": {
     "label": "XCompose"
   },
+  "setup.direct-boot": {
+    "label": "الإقلاع المباشر"
+  },
   "remove.factory-reset": {
     "label": "إعادة ضبط المصنع"
   },

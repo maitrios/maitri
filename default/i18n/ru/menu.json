@@ -493,6 +493,9 @@
   "setup.config.xcompose": {
     "label": "XCompose"
   },
+  "setup.direct-boot": {
+    "label": "Прямая загрузка"
+  },
   "remove.factory-reset": {
     "label": "Сброс к заводским"
   },

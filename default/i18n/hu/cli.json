@@ -127,6 +127,8 @@
   "dictation.installVoxtype": "Telepíted a Voxtype + AI-modellt (~150MB) a diktáláshoz?",
   "dictation.superwhisperReady": "Superwhisper diktálás kész",
   "dictation.voxtypeReady": "Voxtype diktálás kész",
+  "directBoot.disable": "Letiltod a közvetlen indítást (maitri EFI-bejegyzés eltávolítása)?",
+  "directBoot.setup": "Beállítod a közvetlen indítást (a pillanatfelvételről indítás ezután bios-ból megy)?",
   "display.restartFootForFontSize": "Indítsd újra a Foot alkalmazást az új terminálbetűmérethez",
   "docker.enableSudoless": "Engedélyezed a sudo nélküli Dockert? Ez minden, a nevedben futó programnak jelszó nélküli root hozzáférést ad.",
   "docker.rebootToApply": "Újraindítod most az érvényesítéshez?",

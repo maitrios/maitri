@@ -601,6 +601,9 @@
   "setup.config.xcompose": {
     "label": "XCompose"
   },
+  "setup.direct-boot": {
+    "label": "Direct Boot"
+  },
   "setup.keyboard": {
     "label": "Keyboard"
   },

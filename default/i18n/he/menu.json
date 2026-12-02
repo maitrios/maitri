@@ -493,6 +493,9 @@
   "setup.config.xcompose": {
     "label": "XCompose"
   },
+  "setup.direct-boot": {
+    "label": "אתחול ישיר"
+  },
   "remove.factory-reset": {
     "label": "איפוס להגדרות היצרן"
   },

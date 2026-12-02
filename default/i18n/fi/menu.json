@@ -493,6 +493,9 @@
   "setup.config.xcompose": {
     "label": "XCompose"
   },
+  "setup.direct-boot": {
+    "label": "Suorakäynnistys"
+  },
   "remove.factory-reset": {
     "label": "Tehdasasetusten palautus"
   },

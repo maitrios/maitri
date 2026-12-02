@@ -126,6 +126,8 @@
   "dictation.installVoxtype": "音声入力を有効にするため、Voxtype と AI モデル (~150MB) をインストールしますか？",
   "dictation.superwhisperReady": "Superwhisper 音声入力の準備が完了しました",
   "dictation.voxtypeReady": "Voxtype 音声入力の準備が完了しました",
+  "directBoot.disable": "ダイレクトブートを無効にしますか（maitri EFI エントリを削除します）？",
+  "directBoot.setup": "ダイレクトブートを設定しますか（スナップショットの起動は bios から行う必要があります）？",
   "display.restartFootForFontSize": "新しいターミナルフォントサイズを適用するにはFootを再起動してください",
   "docker.enableSudoless": "sudo 不要の Docker を有効にしますか？あなたとして実行中のすべてのものにパスワードなしの root 権限を与えます。",
   "docker.rebootToApply": "適用するために今すぐ再起動しますか？",

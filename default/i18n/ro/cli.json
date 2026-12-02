@@ -128,6 +128,8 @@
   "dictation.installVoxtype": "Instalezi Voxtype + modelul AI (~150MB) pentru a activa dictarea?",
   "dictation.superwhisperReady": "Dictare Superwhisper pregătită",
   "dictation.voxtypeReady": "Dictare Voxtype pregătită",
+  "directBoot.disable": "Dezactivezi pornirea directă (elimini intrarea EFI maitri)?",
+  "directBoot.setup": "Configurezi pornirea directă (pornirea din snapshot se face doar din BIOS)?",
   "display.restartFootForFontSize": "Repornește Foot pentru a aplica noua mărime a fontului",
   "docker.enableSudoless": "Activezi Docker fără sudo? Orice rulează ca tine primește root fără parolă.",
   "docker.rebootToApply": "Repornești acum pentru a aplica?",

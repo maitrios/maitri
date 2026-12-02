@@ -128,6 +128,8 @@
   "dictation.installVoxtype": "Įdiegti Voxtype + AI modelį (~150MB) diktavimui įjungti?",
   "dictation.superwhisperReady": "Superwhisper diktavimas paruoštas",
   "dictation.voxtypeReady": "Voxtype diktavimas paruoštas",
+  "directBoot.disable": "Išjungti tiesioginį paleidimą (pašalinti maitri EFI įrašą)?",
+  "directBoot.setup": "Nustatyti tiesioginį paleidimą (momentines kopijas paleisti reikės per BIOS)?",
   "display.restartFootForFontSize": "Paleiskite Foot iš naujo, kad pritaikytumėte naują terminalo šrifto dydį",
   "docker.enableSudoless": "Įjungti Docker be sudo? Tai suteikia viskam, veikiančiam jūsų vardu, root teises be slaptažodžio.",
   "docker.rebootToApply": "Perkrauti dabar, kad būtų pritaikyta?",

@@ -127,6 +127,8 @@
   "dictation.installVoxtype": "Setja upp Voxtype + AI-líkan (~150MB) til að virkja upplestur?",
   "dictation.superwhisperReady": "Superwhisper upplestur tilbúinn",
   "dictation.voxtypeReady": "Voxtype upplestur tilbúinn",
+  "directBoot.disable": "Slökkva á beinni ræsingu (fjarlægja maitri EFI-færslu)?",
+  "directBoot.setup": "Setja upp beina ræsingu (þá þarf að ræsa skyndimyndir í gegnum BIOS)?",
   "display.restartFootForFontSize": "Endurræstu Foot til að nota nýju leturstærð terminalsins",
   "docker.enableSudoless": "Virkja Docker án sudo? Þetta veitir öllu sem keyrir sem þú root-aðgang án lykilorðs.",
   "docker.rebootToApply": "Endurræsa núna til að virkja?",

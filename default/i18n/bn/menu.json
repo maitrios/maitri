@@ -493,6 +493,9 @@
   "setup.config.xcompose": {
     "label": "XCompose"
   },
+  "setup.direct-boot": {
+    "label": "সরাসরি বুট"
+  },
   "remove.factory-reset": {
     "label": "ফ্যাক্টরি রিসেট"
   },

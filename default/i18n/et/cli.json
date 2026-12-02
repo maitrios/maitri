@@ -127,6 +127,8 @@
   "dictation.installVoxtype": "Paigalda dikteerimiseks Voxtype + AI-mudel (~150MB)?",
   "dictation.superwhisperReady": "Superwhisperi dikteerimine valmis",
   "dictation.voxtypeReady": "Voxtype dikteerimine valmis",
+  "directBoot.disable": "Keela otselaadimine (eemalda maitri EFI kirje)?",
+  "directBoot.setup": "Seadista otselaadimine (hetketõmmisest laadimine käib siis bios kaudu)?",
   "display.restartFootForFontSize": "Uue terminali kirjasuuruse rakendamiseks taaskäivita Foot",
   "docker.enableSudoless": "Luba Docker ilma sudota? See annab kõigile sinuna töötavatele protsessidele paroolita root-õigused.",
   "docker.rebootToApply": "Rakendamiseks taaskäivita nüüd?",

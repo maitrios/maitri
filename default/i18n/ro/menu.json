@@ -493,6 +493,9 @@
   "setup.config.xcompose": {
     "label": "XCompose"
   },
+  "setup.direct-boot": {
+    "label": "Pornire directă"
+  },
   "remove.factory-reset": {
     "label": "Resetare din fabrică"
   },

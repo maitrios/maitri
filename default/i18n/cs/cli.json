@@ -128,6 +128,8 @@
   "dictation.installVoxtype": "Nainstalovat Voxtype + AI model (~150MB) a povolit diktování?",
   "dictation.superwhisperReady": "Diktování Superwhisper připraveno",
   "dictation.voxtypeReady": "Diktování Voxtype připraveno",
+  "directBoot.disable": "Zakázat přímé spouštění (odebrat EFI záznam maitri)?",
+  "directBoot.setup": "Nastavit přímé spouštění (snímky pak bude nutné spouštět přes BIOS)?",
   "display.restartFootForFontSize": "Restartujte Foot pro použití nové velikosti písma terminálu",
   "docker.enableSudoless": "Povolit Docker bez sudo? Cokoli běžící pod vaším účtem tak získá root přístup bez hesla.",
   "docker.rebootToApply": "Restartovat nyní a použít změny?",

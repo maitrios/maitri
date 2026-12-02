@@ -128,6 +128,8 @@
   "dictation.installVoxtype": "Instalēt Voxtype + AI modeli (~150MB), lai iespējotu diktēšanu?",
   "dictation.superwhisperReady": "Superwhisper diktēšana gatava",
   "dictation.voxtypeReady": "Voxtype diktēšana gatava",
+  "directBoot.disable": "Atspējot tiešo sāknēšanu (noņemt maitri EFI ierakstu)?",
+  "directBoot.setup": "Iestatīt tiešo sāknēšanu (tad momentuzņēmumu sāknēšana jāveic caur bios)?",
   "display.restartFootForFontSize": "Restartē Foot, lai lietotu jauno termināļa fonta izmēru",
   "docker.enableSudoless": "Iespējot Docker bez sudo? Tas dod jebkam, kas darbojas jūsu vārdā, root piekļuvi bez paroles.",
   "docker.rebootToApply": "Restartēt tagad, lai piemērotu?",

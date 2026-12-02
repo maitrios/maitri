@@ -128,6 +128,8 @@
   "dictation.installVoxtype": "Installare Voxtype + modello AI (~150MB) per attivare la dettatura?",
   "dictation.superwhisperReady": "Dettatura Superwhisper pronta",
   "dictation.voxtypeReady": "Dettatura Voxtype pronta",
+  "directBoot.disable": "Disattivare l'avvio diretto (rimuovere la voce EFI di maitri)?",
+  "directBoot.setup": "Configurare l'avvio diretto (l'avvio da snapshot dovrà avvenire tramite BIOS)?",
   "display.restartFootForFontSize": "Riavvia Foot per applicare la nuova dimensione del carattere",
   "docker.enableSudoless": "Attivare Docker senza sudo? Tutto ciò che gira come te ottiene root senza password.",
   "docker.rebootToApply": "Riavviare ora per applicare?",

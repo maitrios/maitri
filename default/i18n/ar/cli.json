@@ -131,6 +131,8 @@
   "dictation.installVoxtype": "ثبّت Voxtype + نموذج الذكاء الاصطناعي (~150MB) لتمكين الإملاء؟",
   "dictation.superwhisperReady": "إملاء Superwhisper جاهز",
   "dictation.voxtypeReady": "إملاء Voxtype جاهز",
+  "directBoot.disable": "تعطيل الإقلاع المباشر (إزالة إدخال maitri EFI)؟",
+  "directBoot.setup": "إعداد الإقلاع المباشر (بحيث يتم إقلاع اللقطات عبر BIOS)؟",
   "display.restartFootForFontSize": "أعد تشغيل Foot لتطبيق حجم خط الطرفية الجديد",
   "docker.enableSudoless": "تمكين Docker دون sudo؟ هذا يمنح أي شيء يعمل بصلاحياتك صلاحيات root دون كلمة مرور.",
   "docker.rebootToApply": "إعادة التشغيل الآن للتطبيق؟",

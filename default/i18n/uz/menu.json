@@ -493,6 +493,9 @@
   "setup.config.xcompose": {
     "label": "XCompose"
   },
+  "setup.direct-boot": {
+    "label": "Toʻgʻridan yuklash"
+  },
   "remove.factory-reset": {
     "label": "Zavod holatiga qaytarish"
   },

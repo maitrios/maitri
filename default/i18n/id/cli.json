@@ -126,6 +126,8 @@
   "dictation.installVoxtype": "Pasang Voxtype + model AI (~150MB) untuk mengaktifkan dikte?",
   "dictation.superwhisperReady": "Dikte Superwhisper Siap",
   "dictation.voxtypeReady": "Dikte Voxtype Siap",
+  "directBoot.disable": "Nonaktifkan boot langsung (hapus entri EFI maitri)?",
+  "directBoot.setup": "Siapkan boot langsung (jadi boot snapshot harus lewat bios)?",
   "display.restartFootForFontSize": "Mulai ulang Foot untuk menerapkan ukuran font terminal baru",
   "docker.enableSudoless": "Aktifkan Docker tanpa sudo? Ini memberi apa pun yang berjalan sebagai Anda akses root tanpa kata sandi.",
   "docker.rebootToApply": "Mulai ulang sekarang untuk menerapkan?",

@@ -493,6 +493,9 @@
   "setup.config.xcompose": {
     "label": "XCompose"
   },
+  "setup.direct-boot": {
+    "label": "Tosaithe díreach"
+  },
   "remove.factory-reset": {
     "label": "Athshocrú Monarchan"
   },

@@ -127,6 +127,8 @@
   "dictation.installVoxtype": "Dikteyi etkinleştirmek için Voxtype + yapay zekâ modeli (~150MB) kurulsun mu?",
   "dictation.superwhisperReady": "Superwhisper Dikte Hazır",
   "dictation.voxtypeReady": "Voxtype Dikte Hazır",
+  "directBoot.disable": "Doğrudan önyükleme devre dışı bırakılsın mı (maitri EFI girdisi kaldırılır)?",
+  "directBoot.setup": "Doğrudan önyükleme kurulsun mu (anlık görüntüden önyükleme BIOS üzerinden yapılmalıdır)?",
   "display.restartFootForFontSize": "Yeni terminal yazı tipi boyutunu uygulamak için Foot'u yeniden başlatın",
   "docker.enableSudoless": "Sudosuz Docker etkinleştirilsin mi? Bu, hesabınızla çalışan her şeye parolasız root yetkisi verir.",
   "docker.rebootToApply": "Uygulamak için şimdi yeniden başlatılsın mı?",

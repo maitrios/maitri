@@ -127,6 +127,8 @@
   "dictation.installVoxtype": "Sakinisha Voxtype + modeli ya AI (~150MB) ili kuwasha imla?",
   "dictation.superwhisperReady": "Imla ya Superwhisper iko tayari",
   "dictation.voxtypeReady": "Imla ya Voxtype iko tayari",
+  "directBoot.disable": "Zima kuwasha moja kwa moja (ondoa ingizo la EFI la maitri)?",
+  "directBoot.setup": "Weka kuwasha moja kwa moja (kuwasha kwa snapshot lazima kupitia bios)?",
   "display.restartFootForFontSize": "Anzisha Foot upya kutekeleza ukubwa mpya wa fonti ya terminali",
   "docker.enableSudoless": "Washa Docker bila sudo? Hii inaruhusu chochote kinachoendeshwa kama wewe root bila nenosiri.",
   "docker.rebootToApply": "Washa upya sasa ili kutumia?",

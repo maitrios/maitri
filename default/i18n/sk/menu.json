@@ -493,6 +493,9 @@
   "setup.config.xcompose": {
     "label": "XCompose"
   },
+  "setup.direct-boot": {
+    "label": "Priame spustenie"
+  },
   "remove.factory-reset": {
     "label": "Obnovenie výrobných nastavení"
   },

@@ -128,6 +128,8 @@
   "dictation.installVoxtype": "Инсталирати Voxtype + AI модел (~150MB) за диктирање?",
   "dictation.superwhisperReady": "Superwhisper диктирање спремно",
   "dictation.voxtypeReady": "Voxtype диктирање спремно",
+  "directBoot.disable": "Онемогућити директно покретање (уклонити maitri EFI унос)?",
+  "directBoot.setup": "Подесити директно покретање (покретање снимака тада иде преко bios-а)?",
   "display.restartFootForFontSize": "Поново покрените Foot да бисте применили нову величину фонта терминала",
   "docker.enableSudoless": "Омогућити Docker без sudo? Све покренуто под вашим налогом добија root без лозинке.",
   "docker.rebootToApply": "Поново покренути сада за примену?",

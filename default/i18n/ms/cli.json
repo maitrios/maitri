@@ -126,6 +126,8 @@
   "dictation.installVoxtype": "Pasang Voxtype + model AI (~150MB) untuk dayakan imlak?",
   "dictation.superwhisperReady": "Imlak Superwhisper Sedia",
   "dictation.voxtypeReady": "Imlak Voxtype Sedia",
+  "directBoot.disable": "Nyahdayakan but terus (buang entri EFI maitri)?",
+  "directBoot.setup": "Sediakan but terus (maka but snapshot mesti melalui bios)?",
   "display.restartFootForFontSize": "Mula semula Foot untuk menggunakan saiz fon terminal baharu",
   "docker.enableSudoless": "Dayakan Docker tanpa sudo? Ini memberi apa sahaja yang berjalan sebagai anda akses root tanpa kata laluan.",
   "docker.rebootToApply": "But semula sekarang untuk laksanakan?",

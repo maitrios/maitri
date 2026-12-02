@@ -493,6 +493,9 @@
   "setup.config.xcompose": {
     "label": "XCompose"
   },
+  "setup.direct-boot": {
+    "label": "Direktang Boot"
+  },
   "remove.factory-reset": {
     "label": "Ibalik sa Orihinal"
   },

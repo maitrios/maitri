@@ -493,6 +493,9 @@
   "setup.config.xcompose": {
     "label": "XCompose"
   },
+  "setup.direct-boot": {
+    "label": "ダイレクトブート"
+  },
   "remove.factory-reset": {
     "label": "工場出荷時リセット"
   },

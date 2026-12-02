@@ -126,6 +126,8 @@
   "dictation.installVoxtype": "Cài Voxtype + mô hình AI (~150MB) để bật đọc chính tả?",
   "dictation.superwhisperReady": "Đọc chính tả Superwhisper đã sẵn sàng",
   "dictation.voxtypeReady": "Đọc chính tả Voxtype đã sẵn sàng",
+  "directBoot.disable": "Tắt khởi động trực tiếp (xóa mục EFI maitri)?",
+  "directBoot.setup": "Thiết lập khởi động trực tiếp (khởi động snapshot phải qua bios)?",
   "display.restartFootForFontSize": "Khởi động lại Foot để áp dụng cỡ chữ terminal mới",
   "docker.enableSudoless": "Bật Docker không cần sudo? Mọi tiến trình chạy dưới tài khoản của bạn sẽ có quyền root không cần mật khẩu.",
   "docker.rebootToApply": "Khởi động lại ngay để áp dụng?",

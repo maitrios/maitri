@@ -493,6 +493,9 @@
   "setup.config.xcompose": {
     "label": "XCompose"
   },
+  "setup.direct-boot": {
+    "label": "Přímé spuštění"
+  },
   "remove.factory-reset": {
     "label": "Tovární reset"
   },

@@ -493,6 +493,9 @@
   "setup.config.xcompose": {
     "label": "XCompose"
   },
+  "setup.direct-boot": {
+    "label": "Tiešā palaišana"
+  },
   "remove.factory-reset": {
     "label": "Rūpnīcas atiestatīšana"
   },

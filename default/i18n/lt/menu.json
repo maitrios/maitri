@@ -493,6 +493,9 @@
   "setup.config.xcompose": {
     "label": "XCompose"
   },
+  "setup.direct-boot": {
+    "label": "Tiesioginė įkrova"
+  },
   "remove.factory-reset": {
     "label": "Gamyklinis atstatymas"
   },

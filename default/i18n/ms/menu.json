@@ -493,6 +493,9 @@
   "setup.config.xcompose": {
     "label": "XCompose"
   },
+  "setup.direct-boot": {
+    "label": "But Terus"
+  },
   "remove.factory-reset": {
     "label": "Tetapan Semula Kilang"
   },

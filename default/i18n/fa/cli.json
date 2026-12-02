@@ -127,6 +127,8 @@
   "dictation.installVoxtype": "برای فعال‌کردن دیکته، Voxtype + مدل هوش مصنوعی (~150MB) نصب شود؟",
   "dictation.superwhisperReady": "دیکته Superwhisper آماده است",
   "dictation.voxtypeReady": "دیکته Voxtype آماده است",
+  "directBoot.disable": "بوت مستقیم غیرفعال شود (ورودی EFI‏ maitri حذف شود)؟",
+  "directBoot.setup": "بوت مستقیم راه‌اندازی شود (پس بوت اسنپ‌شات باید از طریق bios انجام شود)؟",
   "display.restartFootForFontSize": "برای اعمال اندازه قلم جدید ترمینال، Foot را دوباره اجرا کنید",
   "docker.enableSudoless": "Docker بدون sudo فعال شود؟ این کار به هر چیزی که به‌نام شما اجرا می‌شود، دسترسی root بدون گذرواژه می‌دهد.",
   "docker.rebootToApply": "برای اعمال، الآن راه‌اندازی مجدد شود؟",

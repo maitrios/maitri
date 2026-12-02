@@ -493,6 +493,9 @@
   "setup.config.xcompose": {
     "label": "XCompose"
   },
+  "setup.direct-boot": {
+    "label": "بوت مستقیم"
+  },
   "remove.factory-reset": {
     "label": "بازنشانی کارخانه"
   },

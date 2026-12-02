@@ -127,6 +127,8 @@
   "dictation.installVoxtype": "ڈکٹیشن فعال کرنے کے لیے Voxtype + AI ماڈل (~150MB) انسٹال کریں؟",
   "dictation.superwhisperReady": "Superwhisper ڈکٹیشن تیار ہے",
   "dictation.voxtypeReady": "Voxtype ڈکٹیشن تیار ہے",
+  "directBoot.disable": "ڈائریکٹ بوٹ بند کریں (maitri EFI انٹری ہٹا دیں)؟",
+  "directBoot.setup": "ڈائریکٹ بوٹ سیٹ اپ کریں (پھر اسنیپ شاٹ بوٹنگ bios سے ہوگی)؟",
   "display.restartFootForFontSize": "نیا ٹرمینل فونٹ سائز لاگو کرنے کے لیے Foot دوبارہ شروع کریں",
   "docker.enableSudoless": "sudoless Docker فعال کریں؟ اس سے آپ کے بطور چلنے والی ہر چیز کو بغیر پاس ورڈ root مل جائے گا۔",
   "docker.rebootToApply": "لاگو کرنے کے لیے اب ری بوٹ کریں؟",

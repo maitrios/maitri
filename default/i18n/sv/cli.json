@@ -127,6 +127,8 @@
   "dictation.installVoxtype": "Installera Voxtype + AI-modell (~150MB) för att aktivera diktering?",
   "dictation.superwhisperReady": "Superwhisper-diktering redo",
   "dictation.voxtypeReady": "Voxtype-diktering redo",
+  "directBoot.disable": "Inaktivera direktstart (ta bort maitri EFI-post)?",
+  "directBoot.setup": "Ställ in direktstart (så att start från snapshot måste göras via bios)?",
   "display.restartFootForFontSize": "Starta om Foot för att tillämpa ny terminaltypsnittstorlek",
   "docker.enableSudoless": "Aktivera Docker utan sudo? Det ger allt som körs i ditt namn root utan lösenord.",
   "docker.rebootToApply": "Starta om nu för att tillämpa?",

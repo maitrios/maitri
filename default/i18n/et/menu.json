@@ -493,6 +493,9 @@
   "setup.config.xcompose": {
     "label": "XCompose"
   },
+  "setup.direct-boot": {
+    "label": "Otsekäivitus"
+  },
   "remove.factory-reset": {
     "label": "Tehaseseadete taastamine"
   },

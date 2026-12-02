@@ -127,6 +127,8 @@
   "dictation.installVoxtype": "Εγκατάσταση του Voxtype + μοντέλου AI (~150MB) για ενεργοποίηση της υπαγόρευσης;",
   "dictation.superwhisperReady": "Η υπαγόρευση Superwhisper είναι έτοιμη",
   "dictation.voxtypeReady": "Η υπαγόρευση Voxtype είναι έτοιμη",
+  "directBoot.disable": "Απενεργοποίηση απευθείας εκκίνησης (αφαίρεση καταχώρισης EFI του maitri);",
+  "directBoot.setup": "Ρύθμιση απευθείας εκκίνησης (η εκκίνηση από στιγμιότυπα θα γίνεται μέσω BIOS);",
   "display.restartFootForFontSize": "Επανεκκίνησε το Foot για εφαρμογή του νέου μεγέθους γραμματοσειράς τερματικού",
   "docker.enableSudoless": "Ενεργοποίηση Docker χωρίς sudo; Αυτό δίνει σε οτιδήποτε εκτελείται ως εσύ πρόσβαση root χωρίς κωδικό.",
   "docker.rebootToApply": "Επανεκκίνηση τώρα για εφαρμογή;",

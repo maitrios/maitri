@@ -127,6 +127,8 @@
   "dictation.installVoxtype": "Asennetaanko Voxtype + tekoälymalli (~150MB) sanelua varten?",
   "dictation.superwhisperReady": "Superwhisper-sanelu valmis",
   "dictation.voxtypeReady": "Voxtype-sanelu valmis",
+  "directBoot.disable": "Poistetaanko suora käynnistys käytöstä (poistaa maitri EFI -merkinnän)?",
+  "directBoot.setup": "Määritetäänkö suora käynnistys (tilannevedoksesta käynnistys on tehtävä biosin kautta)?",
   "display.restartFootForFontSize": "Käynnistä Foot uudelleen ottaaksesi uuden päätteen fonttikoon käyttöön",
   "docker.enableSudoless": "Otetaanko Docker käyttöön ilman sudoa? Tämä antaa kaikelle käyttäjänäsi ajettavalle salasanattoman root-pääsyn.",
   "docker.rebootToApply": "Käynnistetäänkö uudelleen nyt?",

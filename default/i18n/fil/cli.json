@@ -127,6 +127,8 @@
   "dictation.installVoxtype": "I-install ang Voxtype + AI model (~150MB) para paganahin ang diktasyon?",
   "dictation.superwhisperReady": "Handa na ang Diktasyon ng Superwhisper",
   "dictation.voxtypeReady": "Handa na ang Diktasyon ng Voxtype",
+  "directBoot.disable": "I-disable ang direct boot (alisin ang maitri EFI entry)?",
+  "directBoot.setup": "I-setup ang direct boot (kaya ang snapshot booting ay sa bios dapat gawin)?",
   "display.restartFootForFontSize": "I-restart ang Foot para ilapat ang bagong laki ng font ng terminal",
   "docker.enableSudoless": "Paganahin ang sudoless Docker? Bibigyan nito ng passwordless root ang anumang tumatakbo bilang ikaw.",
   "docker.rebootToApply": "Mag-reboot na para ilapat?",

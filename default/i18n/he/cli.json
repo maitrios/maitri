@@ -128,6 +128,8 @@
   "dictation.installVoxtype": "להתקין את Voxtype + מודל AI (~150MB) כדי להפעיל הכתבה?",
   "dictation.superwhisperReady": "הכתבת Superwhisper מוכנה",
   "dictation.voxtypeReady": "הכתבת Voxtype מוכנה",
+  "directBoot.disable": "להשבית אתחול ישיר (להסיר את רשומת ה-EFI של maitri)?",
+  "directBoot.setup": "להגדיר אתחול ישיר (כך שאתחול מתמונת מצב יצטרך להתבצע דרך ה-bios)?",
   "display.restartFootForFontSize": "הפעילו מחדש את Foot כדי להחיל את גודל גופן המסוף החדש",
   "docker.enableSudoless": "להפעיל את Docker ללא sudo? זה יעניק גישת root ללא סיסמה לכל מה שרץ כמשתמש שלכם.",
   "docker.rebootToApply": "לאתחל עכשיו כדי להחיל?",

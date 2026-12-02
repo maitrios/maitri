@@ -126,6 +126,8 @@
   "dictation.installVoxtype": "받아쓰기를 사용하도록 Voxtype + AI 모델(~150MB)을 설치할까요?",
   "dictation.superwhisperReady": "Superwhisper 받아쓰기 준비 완료",
   "dictation.voxtypeReady": "Voxtype 받아쓰기 준비 완료",
+  "directBoot.disable": "직접 부팅을 비활성화할까요 (maitri EFI 항목 삭제)?",
+  "directBoot.setup": "직접 부팅을 설정할까요 (스냅샷 부팅은 bios에서 해야 합니다)?",
   "display.restartFootForFontSize": "새 터미널 글꼴 크기를 적용하려면 Foot을 다시 시작하세요",
   "docker.enableSudoless": "sudo 없는 Docker를 활성화할까요? 사용자 권한으로 실행되는 모든 것에 비밀번호 없이 root 권한이 주어집니다.",
   "docker.rebootToApply": "적용하려면 지금 재부팅할까요?",

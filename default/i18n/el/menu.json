@@ -493,6 +493,9 @@
   "setup.config.xcompose": {
     "label": "XCompose"
   },
+  "setup.direct-boot": {
+    "label": "Απευθείας εκκίνηση"
+  },
   "remove.factory-reset": {
     "label": "Εργοστασιακή επαναφορά"
   },
