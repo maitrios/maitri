@@ -28,18 +28,13 @@
     {
       "type": "command",
       "key": "│ ├",
-<<<<<<< HEAD
-      "showPeCoreCount": true
-=======
-      "keyColor": "green",
       "text": "maitri-branding-about-cpu name"
     },
     {
       "type": "command",
       "key": " ",
-      "format": "{#1;32}│ │   {#}{result}",
+      "format": "│ │   {result}",
       "text": "maitri-branding-about-cpu details"
->>>>>>> upstream
     },
     {
       "type": "gpu",
@@ -57,16 +52,7 @@
     },
     {
       "type": "memory",
-<<<<<<< HEAD
-      "key": "│ ├"
-    },
-    {
-      "type": "swap",
-      "key": "└ └󰓡"
-=======
-      "key": "└ └",
-      "keyColor": "green"
->>>>>>> upstream
+      "key": "└ └"
     },
     {
       "type": "custom",
@@ -95,7 +81,6 @@
     {
       "type": "title",
       "key": "│ ├󰟀",
-      "keyColor": "blue",
       "format": "{host-name}"
     },
     {
@@ -111,13 +96,6 @@
       "key": " DE"
     },
     {
-<<<<<<< HEAD
-      "type": "terminal",
-      "key": "│ ├"
-    },
-    {
-=======
->>>>>>> upstream
       "type": "packages",
       "key": "│ ├󰏖"
     },

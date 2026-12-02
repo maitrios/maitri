@@ -3,7 +3,7 @@
 # maitri-splash hook. The encrypt hook asks `plymouth --ping` whether a splash
 # is up and then hands the unlock to `plymouth ask-for-password
 # --command=...`, so those two follow Plymouth. `display-message` hands the
-# splash a text to show, such as maitri-restore's. Anything else a hook tells
+# splash a text to show. Anything else a hook tells
 # Plymouth is accepted and has nothing to do.
 #
 # This runs under the initramfs's busybox ash, like mkinitcpio's own hooks.

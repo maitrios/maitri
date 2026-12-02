@@ -107,7 +107,7 @@ maitri_kmscon_cell_size() {
 
 maitri_kmscon() {
   local log=$1 keymap=$2 language=$3 color=${4#\#}
-  local layout model variant options bright_red="247, 118, 142"
+  local layout model variant options bright_red="253, 137, 147"
   shift 4
 
   # An OEM's colour stands in for the palette's bright red.
@@ -125,7 +125,7 @@ maitri_kmscon() {
     # C.UTF-8: bash string lengths count characters, and gum's width tables
     # stay on narrow ambiguous-width glyphs, as kmscon draws them. The
     # console's size would stand in for kmscon's grid: tput reads COLUMNS and
-    # LINES first. The palette is Tokyo Night. --no-issue: kmscon would
+    # LINES first. The palette is Amethyst. --no-issue: kmscon would
     # print /etc/issue, a line naming the system, ahead of the command.
     export LANG=C.UTF-8
     unset LC_ALL COLUMNS LINES
@@ -160,24 +160,24 @@ maitri_kmscon() {
       ${variant:+--xkb-variant="$variant"} \
       ${options:+--xkb-options="$options"} \
       --palette=custom \
-      --palette-black="26, 27, 38" \
-      --palette-red="247, 118, 142" \
-      --palette-green="158, 206, 106" \
-      --palette-yellow="224, 175, 104" \
-      --palette-blue="122, 162, 247" \
-      --palette-magenta="187, 154, 247" \
-      --palette-cyan="125, 207, 255" \
-      --palette-light-grey="169, 177, 214" \
-      --palette-dark-grey="65, 72, 104" \
+      --palette-black="15, 10, 24" \
+      --palette-red="253, 137, 147" \
+      --palette-green="133, 220, 140" \
+      --palette-yellow="222, 214, 96" \
+      --palette-blue="141, 179, 255" \
+      --palette-magenta="176, 140, 255" \
+      --palette-cyan="52, 228, 205" \
+      --palette-light-grey="230, 233, 240" \
+      --palette-dark-grey="140, 126, 166" \
       --palette-light-red="$bright_red" \
-      --palette-light-green="158, 206, 106" \
-      --palette-light-yellow="224, 175, 104" \
-      --palette-light-blue="122, 162, 247" \
-      --palette-light-magenta="187, 154, 247" \
-      --palette-light-cyan="125, 207, 255" \
-      --palette-white="192, 202, 245" \
-      --palette-foreground="169, 177, 214" \
-      --palette-background="26, 27, 38" \
+      --palette-light-green="133, 220, 140" \
+      --palette-light-yellow="222, 214, 96" \
+      --palette-light-blue="141, 179, 255" \
+      --palette-light-magenta="194, 166, 254" \
+      --palette-light-cyan="52, 228, 205" \
+      --palette-white="255, 255, 255" \
+      --palette-foreground="230, 233, 240" \
+      --palette-background="15, 10, 24" \
       --login -- "$@" >>"$log" 2>&1
   ) || true
 }

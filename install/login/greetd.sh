@@ -3,4 +3,4 @@
 # maitri-system-login, since it knows whether the target is encrypted; until
 # then it offers the first person's account.
 maitri-system-login --reset
-systemctl enable greetd.service
+systemctl enable greetd.service maitri-shutdown-splash.service

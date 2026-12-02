@@ -86,7 +86,7 @@ publish() {
 }
 
 # Renders the 180x180 maitri shutdown icon via maitri-theme-set-splash-icon
-# and publishes it atomically beside the login colors so both Plymouth and
+# and publishes it atomically beside the login colors so the native splash and
 # ShutdownCover.qml display the exact same file.
 publish_shutdown_icon() {
   local accent=$1 dest=$2
@@ -97,37 +97,36 @@ publish_shutdown_icon() {
   staged=""
 }
 
-# Limine puts its UKIs on the ESP named in /etc/default/limine.
-# The default layout mounts it at /boot.
+# Limine UKIs read credentials from the ESP named by ESP_PATH.
 resolve_esp() {
-  local limine_conf=$1 esp=/boot configured
+  local limine_conf=$1 configured
   if [[ -f $limine_conf ]]; then
     configured=$(sed -n \
       -e 's/^ESP_PATH="\([^"]*\)".*/\1/p' \
       -e "s/^ESP_PATH='\([^']*\)'.*/\1/p" \
       -e 's/^ESP_PATH=\([^"'\''#[:space:]]*\).*/\1/p' \
       "$limine_conf" | tail -n 1)
-    esp=${configured:-$esp}
   fi
-  echo "$esp"
+  echo "${configured:-/boot}"
 }
 
-write_esp_credentials() {
-  local limine_conf=$1 esp
+write_esp_credential() {
+  local limine_conf=$1 backend=$2 esp
   esp=$(resolve_esp "$limine_conf")
   if [[ $(stat -f -c %T "$esp" 2>/dev/null) == "msdos" ]]; then
     if ! mkdir -p "$esp/${CREDENTIAL%/*}" || ! publish "$esp/$CREDENTIAL"; then
       echo "maitri-theme-set-splash-colors: cannot write $esp/$CREDENTIAL" >&2
       return 1
     fi
-  elif [[ -f $limine_conf ]]; then
+  elif [[ $backend == "limine" || -f $limine_conf ]]; then
     echo "maitri-theme-set-splash-colors: the ESP at $esp is not mounted" >&2
     return 1
   fi
 }
 
 failed=0
-write_esp_credentials /etc/default/limine || failed=1
+backend=$(maitri-boot-backend 2>/dev/null) || backend=none
+write_esp_credential /etc/default/limine "$backend" || failed=1
 
 install -d -m 0755 -o root -g root "$SYSTEM_DIR"
 if ! publish_shutdown_icon "$3" "$SYSTEM_DIR/shutdown.png"; then
