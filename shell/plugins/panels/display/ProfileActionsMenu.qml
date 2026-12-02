@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 
 // Render inside the layer-shell card, not Qt's separate popup overlay.
 FocusScope {

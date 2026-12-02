@@ -462,8 +462,13 @@ Item {
       required property var modelData
 
       screen: modelData
-      visible: !root.suspended
+      visible: !remapGuard.remapping && !root.suspended
       anchors { top: true; bottom: true; left: true; right: true }
+
+      ScreenMoveRemap {
+        id: remapGuard
+        window: panel
+      }
 
       color: "transparent"
       // Keep render updates enabled. The background layer has been observed to

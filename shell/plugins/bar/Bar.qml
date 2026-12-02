@@ -1955,7 +1955,13 @@ Item {
     // before it maps (see BarModel.cutoutPending), so it maps at its floor
     // instead of growing once the windows are laid out. The wait ends once, for
     // good: when the mode settles it, or after two seconds without one.
-    visible: cutoutWaitOver || !cutoutPending
+    visible: !remapGuard.remapping && (cutoutWaitOver || !cutoutPending)
+
+    ScreenMoveRemap {
+      id: remapGuard
+      window: barWindow
+    }
+
     // An explicit zone instead of Auto, so it moves with the surface's
     // thickness in the same commit (settle below).
     exclusionMode: root.barHidden ? ExclusionMode.Ignore : ExclusionMode.Normal
