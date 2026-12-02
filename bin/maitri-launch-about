@@ -152,9 +152,9 @@ write_about_config() {
 # A user's own fastfetch config runs as it is; otherwise the translated copy does.
 about_fastfetch() {
   if [[ -n $ABOUT_CONFIG && -f $ABOUT_CONFIG ]] && ! custom_fastfetch_config; then
-    fastfetch -c "$ABOUT_CONFIG" "$@"
+    fastfetch -c "$ABOUT_CONFIG" "${theme_colors[@]}" "$@"
   else
-    fastfetch "$@"
+    fastfetch "${theme_colors[@]}" "$@"
   fi
 }
 
@@ -447,9 +447,6 @@ if [[ ${1:-} == "--render" ]]; then
     LAYOUT_ROWS=""
     RENDERED_ABOUT=""
     clear
-<<<<<<< HEAD
-    about_fastfetch "${theme_colors[@]}"
-=======
     if [[ -z ${NO_COLOR:-} ]] && ! custom_fastfetch_config; then
       RENDERED_ABOUT=$(about_fastfetch --pipe false; printf X)
       RENDERED_ABOUT=${RENDERED_ABOUT%X}
@@ -457,7 +454,6 @@ if [[ ${1:-} == "--render" ]]; then
     else
       about_fastfetch
     fi
->>>>>>> upstream
     # A second pass picks up a fit that could not measure the window the first
     # time. Beyond that, a window that will not settle would be fitted again on
     # every repaint.

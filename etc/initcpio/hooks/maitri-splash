@@ -5,12 +5,6 @@
 run_hook() {
   local run=/run/maitri-splash
 
-  # The plymouth package stays installed for a systemd initramfs and draws the
-  # shutdown splash, but its boot splash would start again in the real root
-  # after the switch. Mask that for this boot: /run moves into the real root.
-  mkdir -p /run/systemd/system
-  ln -sf /dev/null /run/systemd/system/plymouth-start.service
-
   [ "$(getarg splash)" = "y" ] || return 0
   # Plymouth's switch for the text console turns the splash off too.
   case " $(cat /proc/cmdline) " in
