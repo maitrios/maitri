@@ -7,7 +7,9 @@ if maitri-pkg-missing openrazer-driver-dkms && ! pacman -Si -- openrazer-driver-
   exit 75
 fi
 
-sudo env PATH="$PATH" MAITRI_PATH="$MAITRI_PATH" MAITRI_INSTALL_USER="$USER" bash -euo pipefail -c '
+# Keep the root hardware setup on trusted system tools even from a dev checkout.
+sudo /usr/bin/env PATH=/usr/local/sbin:/usr/local/bin:/usr/bin:/usr/sbin:/bin:/sbin \
+  MAITRI_PATH="$MAITRI_PATH" MAITRI_INSTALL_USER="$USER" /bin/bash -euo pipefail -c '
   source "$MAITRI_PATH/install/hardware/razer.sh"
 '
 
