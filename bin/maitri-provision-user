@@ -121,12 +121,8 @@ if (( first_install )); then
   done
 fi
 maitri-refresh-applications
-<<<<<<< HEAD
-env -u BROWSER XDG_CURRENT_DESKTOP= xdg-settings set default-web-browser helium.desktop
-=======
-XDG_CURRENT_DESKTOP= xdg-mime default google-chrome.desktop \
+XDG_CURRENT_DESKTOP= xdg-mime default helium.desktop \
   text/html x-scheme-handler/http x-scheme-handler/https x-scheme-handler/about x-scheme-handler/unknown
->>>>>>> upstream
 
 if (( first_install )); then
   mkdir -p "$state_dir/migrations"

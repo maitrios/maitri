@@ -90,14 +90,18 @@ pass "an install in a language with its own font starts on it, headless, unless 
 eval "$(sed -n '/^configure_region() {$/,/^}$/p' "$ROOT/bin/maitri-provision-owner")"
 region_root=$scratch/region
 mkdir -p "$region_root/maitri/bin" "$region_root/maitri/install/config" "$region_root/etc/maitri"
-ln -s "$ROOT/default" "$region_root/maitri/default"
+# Regional profiles can be supplied by distribution media. Use one here to
+# exercise the owner setup's profile discovery and the shipping global rules.
+mkdir -p "$region_root/maitri/default/regions/cn"
+ln -s "$ROOT/default/regions/global" "$region_root/maitri/default/regions/global"
+printf '%s\n' Asia/Shanghai Asia/Urumqi PRC >"$region_root/maitri/default/regions/cn/timezones"
 printf '#!/bin/bash\necho "apply $*" >>"$REGION_LOG"\n' >"$region_root/maitri/bin/maitri-apply-pacman"
 chmod +x "$region_root/maitri/bin/maitri-apply-pacman"
 printf 'echo region >>"$REGION_LOG"\n' >"$region_root/maitri/install/config/region.sh"
 export MAITRI_PATH=$region_root/maitri MAITRI_FORM_DEFAULTS=$region_root/etc/maitri/form-defaults \
   MAITRI_REGION_FILE=$region_root/etc/maitri/region MAITRI_PACMAN_CONF=$region_root/etc/pacman.conf \
   MAITRI_REGION_TARGET=$region_root REGION_LOG=$region_root/log
-printf '[maitri]\nServer = https://pkgs.maitri.cn/stable/$arch\nServer = https://pkgs.omarchy.org/stable/$arch\n' >"$MAITRI_PACMAN_CONF"
+printf '[maitri]\nServer = https://pkgs.maitri.cn/stable/$arch\nServer = https://pkgs.maitri.org/stable/$arch\n' >"$MAITRI_PACMAN_CONF"
 # settle <installed region> <timezone>: the region the owner ends up with.
 settle() {
   timezone=$2
