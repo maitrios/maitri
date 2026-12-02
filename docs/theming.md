@@ -23,7 +23,7 @@ first-party themes do: `maitri-theme-switcher` falls back to the first image in
 
 Themes can also supply `keyboard.rgb` for supported keyboard backlights.
 
-The boot splash, with its drive-unlock prompt, the login screen, and the shutdown icon take the theme's `background`, `foreground`, `accent` and `red` (or optional `splash_background`, `splash_foreground`, `splash_accent` and `splash_error` overrides in `colors.toml`), not images it ships ([boot-splash.md](boot-splash.md#colors)).
+The boot splash and drive-unlock prompt, the greetd greeter, and the shutdown icon use the theme's four [splash palette roles](boot-splash.md#colors). The defaults are `background`, `foreground`, `accent` and `red`. A theme can override them in `colors.toml` with `splash_background`, `splash_foreground`, `splash_accent` and `splash_error`.
 
 The six built-in themes ship their stills under `themes/<name>/backgrounds/`. Optional packaged media can supply additional files to the installed theme directory. When staging a theme, `maitri-theme-set` imports missing media from that directory if present. A theme with no available background gets a fallback from `maitri-theme-bg-generate`, using the theme's accent and background.
 
