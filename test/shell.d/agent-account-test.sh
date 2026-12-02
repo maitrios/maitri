@@ -27,7 +27,6 @@ mkdir -p "$pkg_bin"
 printf '#!/bin/bash\necho "pkexec $*" >>"$MAITRI_TEST_PKG_LOG"\n' >"$pkg_bin/pkexec"
 printf '#!/bin/bash\necho "pkg-add $*" >>"$MAITRI_TEST_PKG_LOG"\n' >"$pkg_bin/maitri-pkg-add"
 printf '#!/bin/bash\nexit 1\n' >"$pkg_bin/maitri-pkg-present"
-printf '#!/bin/bash\nexit 0\n' >"$pkg_bin/maitri-region-global"
 chmod +x "$pkg_bin"/*
 
 # The CLIs report which home they were started in, and a login writes the
