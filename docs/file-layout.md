@@ -132,18 +132,6 @@ etc/**                         ──►  maitri-settings    /etc/**           (
 default/limine/limine.conf     ──►  maitri-settings    /usr/share/maitri/default/limine/limine.conf
 default/limine/default.conf    ──►  maitri-settings    /usr/share/maitri/default/limine/default.conf
                                                         (template; ISO substitutes @@CMDLINE@@ → /etc/default/limine)
-default/initcpio/{hooks,install}/maitri-{snapshot-overlay,restore}
-                               ──►  maitri-settings    /etc/initcpio/{hooks,install}/
-                                                        (kept out of /usr/lib/initcpio so unchanged settings upgrades skip 90-mkinitcpio-install.hook; rebuilt on content change by 91-maitri-initcpio-rebuild.hook)
-default/systemd/system/maitri-boot-{sync,confirm}.service
-                               ──►  maitri-settings    /usr/lib/systemd/system/
-default/boot/**                ──►  maitri-settings    /usr/share/maitri/default/boot/
-                                                        (loader.conf template, cmdline defaults, trial hook)
-default/boot/pacman/{90-mkinitcpio-install,60-mkinitcpio-remove}.hook
-                               ──►  maitri-boot-systemd /etc/pacman.d/hooks/
-default/boot/snapper/20-maitri-boot
-                               ──►  maitri-boot-systemd /usr/lib/snapper/plugins/
-                                                        (see docs/boot.md)
 default/snapper/root           ──►  maitri-settings    /etc/snapper/config-templates/maitri
                                                         (+ /usr/share/maitri/default/snapper/root)
 
@@ -179,6 +167,8 @@ logo.{txt,svg}, icon.{txt,png}  ──► maitri-settings    /usr/share/maitri/ 
                                                         /usr/share/icons/hicolor/256x256/apps/maitri.png
                                                         /etc/skel/.config/maitri/branding/{about,screensaver}.txt
 ```
+
+`default/libalpm/hooks/91-maitri-initcpio-rebuild.hook` checks maitri-settings initramfs inputs after a package transaction and rebuilds the Limine UKIs when those inputs change.
 
 The hardware-conditional `force-igpu` and `keyboard-backlight` sources also live under `default/systemd/system-sleep/`, but their setup commands publish root-owned copies only on machines that need them; they are not installed by `maitri-settings`.
 

@@ -166,7 +166,9 @@ Important behavior:
   `maitri-migrate` after pacman finishes.
 - A failure should leave enough output in `/tmp/maitri-update.log` and the
   terminal transcript to debug.
-- The boot check is the [lifecycle dispatch](lifecycle-dispatch.md) operation `update-verify`, a no-op on the generic x86 Limine + UKI path. Kernel package updates on that path refresh the UKIs and Limine entries through the installed package hooks. It is the last sudo-capable step, after AUR packages, so it also covers the initramfs rebuilds they trigger. When it fails, the update finishes its remaining steps, then exits non-zero without the reboot prompt: the update is not finished. A machine without its platform's boot package at all predates it: the update warns that its boot files were not verified and finishes. There is no check before the packages change: where `maitri-hw-platform` can't tell the platform, the update installs its packages, and the update then fails verification, without the reboot prompt.
+- The boot check is the [lifecycle dispatch](lifecycle-dispatch.md) operation `update-verify`, a no-op on the generic x86 Limine + UKI path. It is the last sudo-capable step, after AUR packages, so it also covers the initramfs rebuilds they trigger. When it fails, the update finishes its remaining steps, then exits non-zero without the reboot prompt: the update is not finished. A machine without its platform's boot package at all predates it: the update warns that its boot files were not verified and finishes. There is no check before the packages change: where `maitri-hw-platform` can't tell the platform, the update installs its packages, and the update then fails verification, without the reboot prompt.
+
+  On x86 and other platforms using the generic boot chain, Limine's pacman hooks rebuild UKIs during kernel upgrades. maitri-settings transactions also check for changed initramfs inputs through `91-maitri-initcpio-rebuild.hook`. See [Boot images and kernel parameters](boot.md).
 
 ## Path 2: direct `sudo pacman -Syu` attempt
 

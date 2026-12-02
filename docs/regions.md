@@ -8,7 +8,7 @@ Use **Setup > Region > Formats** or `maitri region formats <code>` to set the co
 
 ## Runtime configuration
 
-`/etc/maitri/region` stores the edition identifier. It is plain text, not executable configuration, owned by root and world-readable (`0644`), because refresh renders as the calling user. A missing file means `global`; an unsupported value is an error.
+`/etc/maitri/region` stores the edition identifier. It is plain text, not executable configuration, owned by root and world-readable (`0644`), because refresh renders as the calling user. A missing file means `global`. An older installation can still carry a retired edition marker. When that edition has no `applications` file, `maitri-refresh-applications` uses `default/regions/global/applications`.
 
 `maitri-apply-pacman <stable|edge> [target-root]` restores the selected channel's two pacman templates for this machine's platform (`install/helpers/pacman.sh`), puts the region's `maitri-<channel>.prepend` server first in the `[maitri]` section of `pacman.conf`, and puts the region's `mirrorlist-<channel>.prepend` ahead of the channel's mirrorlist. The fragments sit where the platform's templates do: x86's in the profile's `pacman/`, and an ARM platform's in `pacman/<template directory>/`, so Snapdragon, the N1x and the GB10 share `pacman/aarch64/` with every other ARM machine, and Apple Silicon has `pacman/aarch64-apple/`. An ARM platform the profile has no directory for keeps its channel templates unchanged; x86 always takes the profile's fragments, and a missing one is an error. Both files are generated before either live file is replaced. Existing files are backed up with `.bak`. Dev uses the edge pacman channel, as before.
 
@@ -18,7 +18,7 @@ Refresh renders both files as the calling user and gives root only the finished 
 
 ## Profile layout
 
-Each profile lives in `default/regions/<code>/`, and `default/regions/global/` holds the world's `applications` and `theme`, and the `timezones` that stay global on any media. A new launcher goes on each list that should have it.
+Each profile lives in `default/regions/<code>/`, and `default/regions/global/` holds the world's `applications` and `theme`, and the `timezones` that stay global on any media. The Global launcher list includes Figma, GitHub, Ghostty, DeepSeek and Qwen.
 
 - `timezones`: the timezones that select this region, one per line, with blank lines and `#` comments allowed. List tzdata's backward-compatible names too, since the installer's timezone list includes them. A timezone may belong to at most one profile.
 - `applications`: the launchers in `applications/` the region installs, by file name without `.desktop`, one per line, with blank lines and `#` comments allowed. `maitri-refresh-applications` copies exactly these. `/etc/skel` seeds every shipped launcher before the region is known, so a user's first install (`maitri-provision-user --first-install`) removes them all before that copy; later refreshes never remove a launcher, so a user who adds one back keeps it.
