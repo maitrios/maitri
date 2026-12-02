@@ -35,9 +35,8 @@ if [[ ! -f $templates/pacman-$channel.conf || ! -f $templates/mirrorlist-$channe
   exit 1
 fi
 
-# Render the channel templates plus this machine's regional additions as the
-# caller, so root only copies finished files. The scratch directory goes on
-# every exit, including a failed render, a refused sudo prompt, or a signal.
+# Render the channel templates as the caller, so root only copies finished
+# files. Clean up the scratch directory on every exit.
 rendered=$(mktemp -d)
 trap 'rm -rf "$rendered"' EXIT
 "$MAITRI_PATH/bin/maitri-apply-pacman" --render "$channel" "$rendered"

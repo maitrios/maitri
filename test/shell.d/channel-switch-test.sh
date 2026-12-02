@@ -65,6 +65,19 @@ for channel in stable edge dev; do
   pass "$channel runs the refresh hook before the transaction and hands off to one update authorization"
 done
 
+# Test the real channel-to-renderer path on installations with old markers.
+mkdir -p "${MAITRI_REGION_FILE%/*}"
+for retired_region in cn unknown; do
+  reset_boundary
+  printf '%s\n' "$retired_region" >"$MAITRI_REGION_FILE"
+  run_channel dev || fail "dev switch with region $retired_region" "$(<"$boundary_tmp/output")"
+  grep -Fxq "Package region $retired_region is no longer supported. Using Global package mirrors." "$boundary_tmp/output" ||
+    fail "dev switch explains the Global fallback for $retired_region" "$(<"$boundary_tmp/output")"
+  assert_channel_order
+done
+rm "$MAITRI_REGION_FILE"
+pass "dev switches with retired or unknown region markers using the Global mirrors"
+
 # sudo remembers a password per terminal, and script(1) opens a new one: the
 # switch starts the update's log before its first sudo, and the update stays in it.
 cat >"$SUDO_TEST_ROOT/bin/script" <<'STUB'
