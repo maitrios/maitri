@@ -4,11 +4,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.Commons
 
-// Fullscreen shutdown/reboot cover: fades straight from the desktop into the
-// exact maitri logo screen Plymouth renders (/var/lib/maitri/login/shutdown.png,
-// falling back to default/plymouth/shutdown.png), matching Plymouth's
-// device-scale and integer-scale geometry so the handoff from Hyprland to
-// Plymouth has no black gap or icon jump.
+// Fade from the desktop to the themed shutdown image before the session exits.
 Item {
   id: root
 
@@ -16,7 +12,7 @@ Item {
   readonly property string themedImageUrl: Util.fileUrl("/var/lib/maitri/login/shutdown.png")
   readonly property string fallbackImageUrl: {
     var path = Quickshell.env("MAITRI_PATH")
-    return path ? Util.fileUrl(path + "/default/plymouth/shutdown.png") : ""
+    return path ? Util.fileUrl(path + "/assets/brand/heart.svg") : ""
   }
 
   property bool active: false
@@ -24,9 +20,8 @@ Item {
   property bool useFallback: false
   property real coverOpacity: 0
 
-  // Mirror plymouth 26.134's ply_guess_device_scale / get_device_scale (libply
-  // ply-utils.c) so the icon renders at the physical pixel size Plymouth picks.
-  function plymouthDeviceScale(width, height, mmWidth, mmHeight) {
+  // Choose the physical-pixel scale for the shutdown icon.
+  function imageDeviceScale(width, height, mmWidth, mmHeight) {
     if (!(width > 0) || !(height > 0) || !(mmWidth > 0) || !(mmHeight > 0)) return 1
     if ((mmWidth === 160 && (mmHeight === 90 || mmHeight === 100)) ||
         (mmWidth === 16 && (mmHeight === 9 || mmHeight === 10))) {
@@ -47,19 +42,17 @@ Item {
     return (dpi / (diagInches < 20.0 ? 135.0 : 110.0)) > 1.625 ? 2 : 1
   }
 
-  // Mirror default/plymouth/maitri.script: native size unless the window is
-  // larger than the 4K reference canvas, in which case scale up by the smallest
-  // whole factor.
+  // Above the 4K reference canvas, scale the image by the smallest whole factor.
   function imageUnitFor(monitor, screen) {
     var info = monitor ? monitor.lastIpcObject : null
     var dpr = screen && screen.devicePixelRatio > 0 ? screen.devicePixelRatio : 1
     var physW = info && info.width > 0 ? info.width : Math.round((screen ? screen.width : 0) * dpr)
     var physH = info && info.height > 0 ? info.height : Math.round((screen ? screen.height : 0) * dpr)
     var hyprScale = monitor && monitor.scale > 0 ? monitor.scale : dpr
-    var plyScale = plymouthDeviceScale(physW, physH, info ? (info.physicalWidth || 0) : 0, info ? (info.physicalHeight || 0) : 0)
-    var scale = Math.max((physW / plyScale) / referenceCanvasSize.width, (physH / plyScale) / referenceCanvasSize.height)
+    var deviceScale = imageDeviceScale(physW, physH, info ? (info.physicalWidth || 0) : 0, info ? (info.physicalHeight || 0) : 0)
+    var scale = Math.max((physW / deviceScale) / referenceCanvasSize.width, (physH / deviceScale) / referenceCanvasSize.height)
     var imgScale = scale <= 1 ? 1 : Math.ceil(scale)
-    return (imgScale * plyScale) / hyprScale
+    return (imgScale * deviceScale) / hyprScale
   }
 
   function show() {
@@ -153,7 +146,7 @@ Item {
 
       Rectangle {
         anchors.fill: parent
-        color: "#000000"
+        color: root.useFallback ? "#0f0a18" : "#000000"
         opacity: root.coverOpacity
         clip: true
 

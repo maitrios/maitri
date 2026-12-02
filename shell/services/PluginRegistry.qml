@@ -637,8 +637,9 @@ QtObject {
       var raw = lines.slice(i + 1, i + 1 + lineCount).join("\n").trim()
       i += lineCount
       if (lines[i + 1] === "=== EOM ===") i++
-      if (kind === "firstparty" && !isWithinDir(source, registry.firstPartyDir)) {
-        console.warn("PluginRegistry: rejecting first-party manifest outside firstPartyDir: " + source)
+      if (kind === "firstparty" && !isWithinDir(source, registry.firstPartyDir)
+          && !isWithinDir(source, registry.packagedDir)) {
+        console.warn("PluginRegistry: rejecting manifest outside the first-party roots: " + source)
         continue
       }
       try {
@@ -765,37 +766,21 @@ QtObject {
     onTriggered: localPluginWatcher.running = true
   }
 
-<<<<<<< HEAD
   function scanCommand() {
     // $0 = packaged first-party dir, $1 = built-in first-party dir, $2 = third-party dir.
     // Built-in first-party plugins may be grouped one level deeper, e.g. panels/audio
-=======
-  function rescan() {
-    if (scanning) {
-      registry.rescanQueued = true
-      return
-    }
-    scanning = true
-    registry.rescanQueued = false
-    // $0 = first-party dir, $1 = third-party dir. Some bash versions need the explicit -- separator.
-    // First-party plugins may be grouped one level deeper, e.g. panels/audio
->>>>>>> upstream
     // or services/battery.
     // Built-in bar widgets can also carry sibling manifests such as
     // widgets/Clock.manifest.json so multiple widgets can live in one source
     // directory without wrapper folders.
-<<<<<<< HEAD
     // Packaged and third-party plugins stay at the top level of their root, one
     // plugin per directory.
     // Packaged plugins are scanned before the built-in ones because a later
     // manifest with the same id replaces an earlier one, and a plugin shipped
     // with maitri itself has to win over one a separate package installs.
-=======
-    // Third-party plugins stay at the top level of ~/.config/maitri/plugins.
     // Each manifest is framed by its exact line count so untrusted third-party
     // manifest contents can never inject a synthetic header (such as
     // `===firstparty::...===`) or truncate parsing early.
->>>>>>> upstream
     var script = ""
       + "emit_manifest() { local kind=\"$1\"; local manifest=\"$2\"; local sub; local -a lines=(); "
       + "  [[ -r $manifest ]] || return 0; "
@@ -807,27 +792,15 @@ QtObject {
       + "  if (( ${#lines[@]} > 0 )); then printf '%s\\n' \"${lines[@]}\"; fi; "
       + "  printf '=== EOM ===\\n'; "
       + "}; "
-<<<<<<< HEAD
       + "scan_builtin() { local dir=\"$1\"; "
-      + "  [[ -d \"$dir\" ]] || return 0; "
-      + "  while IFS= read -r manifest; do emit_manifest firstparty \"$manifest\"; done < <(find \"$dir\" -mindepth 2 -maxdepth 3 -type f \\( -name manifest.json -o -name '*.manifest.json' \\) | sort); "
-      + "}; "
-      + "scan_toplevel() { local kind=\"$1\"; local dir=\"$2\"; "
-      + "  [[ -d \"$dir\" ]] || return 0; "
-      + "  for sub in \"$dir\"/*/; do "
-      + "    [[ -f \"$sub/manifest.json\" ]] || continue; "
-      + "    emit_manifest \"$kind\" \"$sub/manifest.json\"; "
-=======
-      + "scan_firstparty() { local dir=\"$1\"; "
       + "  [[ -d $dir ]] || return 0; "
       + "  while IFS= read -r -d '' manifest; do emit_manifest firstparty \"$manifest\"; done < <(find \"$dir\" -mindepth 2 -maxdepth 3 -type f \\( -name manifest.json -o -name '*.manifest.json' \\) -print0 | sort -z); "
       + "}; "
-      + "scan_thirdparty() { local dir=\"$1\"; "
+      + "scan_toplevel() { local kind=\"$1\"; local dir=\"$2\"; "
       + "  [[ -d $dir ]] || return 0; "
       + "  for sub in \"$dir\"/*/; do "
-      + "    [[ -f ${sub}manifest.json ]] || continue; "
-      + "    emit_manifest thirdparty \"${sub}manifest.json\"; "
->>>>>>> upstream
+      + "    [[ -f \"${sub}manifest.json\" ]] || continue; "
+      + "    emit_manifest \"$kind\" \"${sub}manifest.json\"; "
       + "  done; "
       + "}; "
       + "scan_toplevel firstparty \"$0\"; "
@@ -837,8 +810,12 @@ QtObject {
   }
 
   function rescan() {
-    if (scanning) return
+    if (scanning) {
+      registry.rescanQueued = true
+      return
+    }
     scanning = true
+    registry.rescanQueued = false
     scanProcess.command = scanCommand()
     scanProcess.running = true
   }

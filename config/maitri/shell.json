@@ -66,14 +66,10 @@
           "id": "maitri.audio"
         },
         {
-<<<<<<< HEAD
-          "id": "maitri.display"
-=======
           "id": "maitri.network"
         },
         {
-          "id": "maitri.monitor"
->>>>>>> upstream
+          "id": "maitri.display"
         },
         {
           "id": "maitri.power"
@@ -85,28 +81,21 @@
     "position": "bottom",
     "background": "auto",
     "pinned": [
-<<<<<<< HEAD
-      "org.gnome.Nautilus",
-      "helium",
-      "foot",
-      "org.gnome.Calculator",
-      "YouTube"
-=======
       "folio",
-      "maitri-browser",
+      "helium",
       "maitri-terminal",
       "maitri-agent",
-      "omacalc",
-      "omawrite",
+      "org.gnome.Calculator",
+      "YouTube",
       "cliamp",
       "Game Vibes"
->>>>>>> upstream
     ]
   },
   "plugins": [],
   "disabledPlugins": [
     "maitri.menu",
     "maitri.emojis",
-    "maitri.clipboard"
+    "maitri.clipboard",
+    "maitri.local-models"
   ]
 }

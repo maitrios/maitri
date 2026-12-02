@@ -813,12 +813,8 @@ pass "clipboard open helper writes text entries to a temporary file"
 TENSAKU_OUT="$TMPDIR/tensaku" HOME="$TMPDIR/home" PATH="$TMPDIR/bin:$PATH" \
   "$ROOT/bin/maitri-clipboard-open" --history-index 2
 
-<<<<<<< HEAD
 [[ $(<"$TMPDIR/tensaku") == "$TMPDIR/image.png" ]] || fail "clipboard open helper opens image entries in Tensaku"
 pass "clipboard open helper opens image entries in Tensaku"
-=======
-[[ $(<"$TMPDIR/omasnap") == "--notify $TMPDIR/image.png" ]] || fail "clipboard open helper opens image entries in Omasnap"
-pass "clipboard open helper opens image entries in Omasnap"
 
 # History reads happen in a single jq call so a concurrent copy shifting array
 # indices between two reads cannot cause the wrong entry to be pasted or opened.
@@ -902,4 +898,3 @@ printf '[]\n' >"$sweep_hist"
 [[ ! -e $sweep_dir/kept.png && ! -e $sweep_dir/kept-kind.png ]] || fail "clipboard orphan sweep removes aged images after history is cleared"
 [[ $(<"$sweep_dir/recent.png") == "recent" ]] || fail "clipboard orphan sweep still preserves recent images on empty history"
 pass "clipboard orphan sweep cleans aged images when history is empty"
->>>>>>> upstream

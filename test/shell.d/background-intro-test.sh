@@ -208,54 +208,6 @@ pass "background intros have one global on/off control"
 # The shell asks which clip a background change would play.
 : >"$command_log"
 before_marker=$(<"$marker")
-<<<<<<< HEAD
-PATH="$command_bin:$PATH" HOME="$intro_home" COMMAND_LOG="$command_log" "$ROOT/bin/maitri-theme-bg-boot-intro" --theme-switch "$background" "$(stat -Lc '%d:%i' "$intro_state/theme")"
-grep -Fxq 'owe: refresh' "$command_log" || fail "unprepared theme switching synchronizes OWE with the selected image"
-grep -Fxq "owe: intro --start first-frame $theme_intro_dir/road.mp4" "$command_log" || fail "theme switching plays its matching intro even after boot was consumed"
-: >"$command_log"
-PATH="$command_bin:$PATH" HOME="$intro_home" COMMAND_LOG="$command_log" "$ROOT/bin/maitri-theme-bg-boot-intro" --theme-switch "$background" "$(stat -Lc '%d:%i' "$intro_state/theme")" true
-grep -Fxq "owe: intro --start first-frame --refresh $theme_intro_dir/road.mp4" "$command_log" || fail "prepared theme switching synchronizes and starts in one call"
-! grep -Fxq 'owe: refresh' "$command_log" || fail "prepared playback avoids an extra refresh call"
-cover_ready="$test_tmp/cover-ready"
-PATH="$command_bin:$PATH" HOME="$intro_home" COMMAND_LOG="$command_log" COVER_READY_FILE="$cover_ready" COVER_READY_AFTER=3 "$ROOT/bin/maitri-theme-bg-boot-intro" --theme-switch "$background" "$(stat -Lc '%d:%i' "$intro_state/theme")" true || fail "playback waits for the outgoing cover before starting"
-: >"$command_log"
-if PATH="$command_bin:$PATH" HOME="$intro_home" COMMAND_LOG="$command_log" COVER_STATUS=error "$ROOT/bin/maitri-theme-bg-boot-intro" --theme-switch "$background" "$(stat -Lc '%d:%i' "$intro_state/theme")" true; then
-  fail "a failed cover requests the still fallback"
-fi
-! grep -q '^owe: intro ' "$command_log" || fail "a failed outgoing cover cannot expose an intro"
-[[ $(<"$marker") == "$before_marker" ]] || fail "theme switching does not reopen the session marker"
-: >"$command_log"
-PATH="$command_bin:$PATH" HOME="$intro_home" COMMAND_LOG="$command_log" "$ROOT/bin/maitri-theme-bg-boot-intro" --theme-switch "$custom_background" "$(stat -Lc '%d:%i' "$intro_state/theme")"
-! grep -q '^owe: intro ' "$command_log" || fail "a superseded theme switch does not play an old intro"
-theme_id=$(stat -Lc '%d:%i' "$intro_state/theme")
-: >"$command_log"
-if PATH="$command_bin:$PATH" HOME="$intro_home" COMMAND_LOG="$command_log" ANIMATIONS=off "$ROOT/bin/maitri-theme-bg-boot-intro" --theme-switch "$background" "$theme_id"; then
-  fail "a current theme launch requests its still fallback when animations were disabled"
-fi
-! grep -q '^owe: intro ' "$command_log" || fail "a canceled theme intro does not play"
-mv "$intro_state/theme" "$intro_state/previous-theme"
-cp -r "$intro_state/previous-theme" "$intro_state/theme"
-: >"$command_log"
-PATH="$command_bin:$PATH" HOME="$intro_home" COMMAND_LOG="$command_log" "$ROOT/bin/maitri-theme-bg-boot-intro" --theme-switch "$background" "$theme_id"
-! grep -q '^owe: intro ' "$command_log" || fail "reused filenames do not let a superseded theme launch play"
-pass "theme switches can play their selected intro without resetting login startup"
-
-packaged_pairs=0
-for intro in "$ROOT"/themes/*/backgrounds/intros/*.mp4; do
-  [[ -f $intro ]] || continue
-  backgrounds=${intro%/intros/*}
-  stem=${intro##*/}
-  stem=${stem%.mp4}
-  matches=0
-  for extension in jpg jpeg png bmp webp; do
-    [[ ! -f $backgrounds/$stem.$extension ]] || ((++matches))
-  done
-  (( matches == 1 )) || fail "$intro has exactly one matching still image" "$matches"
-  ((++packaged_pairs))
-done
-# maitri's six themes ship no intro videos yet; any that are added must pair up.
-pass "theme intro filenames match their sibling background images"
-=======
 resolved=$(PATH="$command_bin:$PATH" HOME="$intro_home" "$ROOT/bin/maitri-theme-bg-boot-intro" --resolve-enabled "$background")
 [[ $resolved == "$theme_intro_dir/road.mp4" ]] || fail "a background's clip resolves while intros are on" "$resolved"
 resolved=$(PATH="$command_bin:$PATH" HOME="$intro_home" ANIMATIONS=off "$ROOT/bin/maitri-theme-bg-boot-intro" --resolve-enabled "$background")
@@ -267,7 +219,20 @@ PATH="$command_bin:$PATH" HOME="$intro_home" COMMAND_LOG="$command_log" "$ROOT/b
 ! grep -q '^owe: ' "$command_log" || fail "resolving a clip plays nothing"
 [[ $(<"$marker") == "$before_marker" ]] || fail "resolving a clip leaves login startup alone"
 pass "a background's clip resolves only while intros and animations are on"
->>>>>>> upstream
+
+for intro in "$ROOT"/themes/*/backgrounds/intros/*.mp4; do
+  [[ -f $intro ]] || continue
+  backgrounds=${intro%/intros/*}
+  stem=${intro##*/}
+  stem=${stem%.mp4}
+  matches=0
+  for extension in jpg jpeg png bmp webp; do
+    [[ ! -f $backgrounds/$stem.$extension ]] || ((++matches))
+  done
+  (( matches == 1 )) || fail "$intro has exactly one matching still image" "$matches"
+done
+# maitri's six themes ship no intro videos yet; any that are added must pair up.
+pass "theme intro filenames match their sibling background images"
 
 # Picker preparation is speculative and must not consume login startup or play.
 prepare_root="$test_tmp/prepare-repo"

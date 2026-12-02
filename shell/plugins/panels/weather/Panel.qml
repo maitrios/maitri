@@ -27,7 +27,7 @@ Panel {
   // Open-Meteo's API answers curl's default User-Agent with 403 Forbidden,
   // which leaves the forecast fetch failing and the bar widget hidden.
   // Identify the caller the way the API asks and the same query answers 200.
-  readonly property string openMeteoUserAgent: "maitri-shell (+https://github.com/omacom/omarchy)"
+  readonly property string openMeteoUserAgent: "maitri-shell (+https://github.com/maitrios/maitri)"
 
   function open() {
     openedFromHotkey = false
@@ -68,17 +68,8 @@ Panel {
   property var configuredLocationState: ({ name: "", latitude: null, longitude: null })
   readonly property string configuredLocation: configuredLocationState.name
 
-  // With nothing configured, where geo.omarchy.org places this network, in the
-  // same shape. Kept when a later lookup fails.
-  property var detectedLocationState: ({ name: "", latitude: null, longitude: null })
-  property bool detectingLocation: false
-  readonly property bool autoLocation: Model.isAutoLocation(configuredLocationState)
-  onAutoLocationChanged: if (autoLocation) detectLocation()
-
-  // The query is the wttr.in path segment (coordinates when known, else the
-  // encoded name); empty means wttr.in's own IP auto-detect, used only when
-  // geo.omarchy.org could not answer.
-  readonly property var locationState: Model.effectiveLocation(configuredLocationState, detectedLocationState)
+  // With no stored location, wttr.in places the report from the request IP.
+  readonly property var locationState: configuredLocationState
   readonly property string locationQuery: Model.wttrLocationQuery(locationState.name, locationState.latitude, locationState.longitude)
 
   // Keep the previous report visible while the new location loads. The
@@ -161,20 +152,11 @@ Panel {
     // starve retries for the rest of the session.
     forecastRetries = 0
     dailyForecastRetries = 0
-    // Until geo.omarchy.org answers there is nothing to ask for: wait for it
-    // rather than have wttr.in look this machine up. Its answer, or its
-    // failure, refreshes again.
-    if (detectingLocation && locationQuery === "") return
     if (!forecastProc.running) forecastProc.running = true
     // With coordinates this fetches open-meteo right away — no need to wait
     // for the slow wttr response. Without them it's a no-op until wttr
     // reports the area.
     refreshDailyForecast(null)
-  }
-
-  // maitri doesn't send the network's address to geo.omarchy.org: with no
-  // location stored, wttr.in's own IP lookup places the report.
-  function detectLocation() {
   }
 
   function refreshDailyForecast(sourceReport) {
@@ -478,30 +460,6 @@ Panel {
     }
   }
 
-<<<<<<< HEAD
-=======
-  // maitri's own lookup: city and coordinates from Cloudflare's view of
-  // this network, in weather.json's shape.
-  Process {
-    id: locationProc
-    command: ["curl", "-fsS", "--max-time", "4", "https://geo.omarchy.org/"]
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: {
-        root.detectingLocation = false
-        var detected = Model.parseLocationFile(text)
-        var query = Model.wttrLocationQuery(detected.name, detected.latitude, detected.longitude)
-        // A new place changes locationQuery, which refreshes. An unchanged
-        // one was already fetched; a failure keeps the last place, or with
-        // none falls back to wttr.in's own lookup.
-        if (query !== "" && query !== root.locationQuery)
-          root.detectedLocationState = detected
-        else if (root.locationQuery === "")
-          root.refresh()
-      }
-    }
-  }
-
   // Refetch the moment NetworkManager reports full internet connectivity, so a
   // slow Wi-Fi join at boot or wake doesn't leave the bar empty until the next
   // scheduled refresh. Restarting the timer fetches at once (triggeredOnStart)
@@ -509,17 +467,13 @@ Panel {
   readonly property bool online: Networking.connectivity === NetworkConnectivity.Full
   onOnlineChanged: if (online) refreshTimer.restart()
 
->>>>>>> upstream
   Timer {
     id: refreshTimer
     interval: root.refreshMinutes * 60 * 1000
     running: true
     repeat: true
     triggeredOnStart: true
-    onTriggered: {
-      if (root.autoLocation) root.detectLocation()
-      root.refresh()
-    }
+    onTriggered: root.refresh()
   }
 
   ShellIpc {

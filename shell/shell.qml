@@ -64,7 +64,8 @@ ShellRoot {
     plugins: [],
     // Vicinae is the launcher, menu, clipboard and emoji picker; the shell's
     // own surfaces stay available but off by default.
-    disabledPlugins: ["maitri.menu", "maitri.emojis", "maitri.clipboard"]
+    // Local Models also stays off until maitri ships its engine package.
+    disabledPlugins: ["maitri.menu", "maitri.emojis", "maitri.clipboard", "maitri.local-models"]
   })
 
   property var defaultsConfig: builtinShellConfig
