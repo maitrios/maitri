@@ -246,6 +246,8 @@ DELETE_LIST=(
   'default/chromium/crx'
   'default/chromium/policies/chrome-extensions.json'
   # Upstream 4.6 migrations maitri drops: they install packages maitri doesn't carry, drive the systemd-boot switch or the monitor stack, or repair state maitri never shipped (see the 4.6 sync PR).
+  # Removes the N1x Limine rescue entry maitri keeps.
+  'migrations/1794673542.sh'
   'migrations/1785543725.sh'
   'migrations/1785591762.sh'
   'migrations/1790973240.sh'
