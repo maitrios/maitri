@@ -59,7 +59,7 @@ pick() {
     FAKE_CALLS="$TMPDIR/calls" \
     FAKE_ROWS="$TMPDIR/rows" \
     FAKE_PICK="$choice" \
-    "$ROOT/bin/maitri-menu-plugin" "$verb" >/dev/null
+    "$ROOT/bin/maitri" menu plugin "$verb" >/dev/null
 
   ROWS=$(cat "$TMPDIR/rows")
   CALLS=$(cat "$TMPDIR/calls")
