@@ -4,7 +4,7 @@ description: >
   Make a new maitri theme from a look, mood, or inspiration: a colors.toml palette that every app's colors are generated from, and two to four wallpapers downloaded (never drawn), in ~/.config/maitri/themes/<slug>/, checked with maitri agent look theme and then applied. Also covers what a theme shared as a git repo may ship. Use when asked to make, create, or design a theme or color scheme. Switching to, tweaking, or forking an existing theme, backgrounds for one, and fonts belong to the maitri skill. Triggers: make a theme, new theme, custom theme, color scheme, palette, theme inspired by, publish a theme.
 ---
 
-# Making an maitri Theme
+# Making a maitri Theme
 
 A theme is a directory in `~/.config/maitri/themes/<slug>/` (the slug becomes the name: `tea-house` shows as "Tea House") with two things in it:
 
@@ -40,10 +40,12 @@ drops only what runs code: any `*.lua` (Hyprland requires a theme's
 `hyprland.lua` and `gum_env.lua` at login, Neovim loads `neovim.lua` at startup),
 the terminal configs `alacritty.toml`, `foot.ini`, `ghostty.conf` and
 `kitty.conf` (each names the program the terminal launches), and `vscode.json`
-(names a VS Code extension to install). Those are regenerated from `colors.toml`
+(names a VS Code extension to install), plus `emacs-theme.el`, `herdr.toml`,
+`glamour.json`, and browser chrome CSS (`firefox-userChrome.css` and
+`firefox-userContent.css`). Symlinks are dropped at every depth. Template-backed files are regenerated from `colors.toml`
 through `$MAITRI_PATH/default/themed/*.tpl`, and named on stderr.
 
 Everything else a cloned theme ships is kept, including `btop.theme`,
-`chromium.theme`, `helix.toml`, `keyboard.rgb` and `shell.toml`.
+`icons.theme`, `zed.json`, `jetbrains.icls`, `helix.toml`, `keyboard.rgb` and `shell.toml`.
 maitri tells a cloned theme from the user's own by the `.git` directory a clone
 leaves behind.

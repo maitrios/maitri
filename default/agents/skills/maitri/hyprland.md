@@ -101,28 +101,10 @@ hl.config({
 
 ## Display/Monitors
 
-<<<<<<< HEAD
 hyprmoncfg owns display configuration. Its daemon, `hyprmoncfgd`, applies the
 best matching saved profile on hotplug, lid open/close and resume. Never add
 another monitor writer (`hyprctl keyword monitor`, `hyprctl eval "hl.monitor(...)"`,
 or a watcher script); it fights the daemon and the screen flickers between layouts.
-=======
-Set a monitor's scale, resolution and position with the commands the monitor panel uses. They apply at once and save the choice for that physical monitor in `~/.local/state/maitri/monitors/settings`, which wins over `monitors.lua`:
-```bash
-maitri hyprland monitor scaling --monitor DP-1 1.6
-maitri hyprland monitor resolution --monitor DP-1 3840x2160@60
-maitri hyprland monitor rotate --monitor DP-1 90
-maitri-hyprland-monitor-layout eDP-1=0x0 DP-1=1280x0   # logical pixels, after scale
-maitri hyprland monitor internal [on|off|toggle]      # The laptop's own display
-maitri hyprland monitor internal mirror [on|off|toggle]  # Mirror it to every external monitor
-maitri display text size [9-20|reset]                 # Scale text in the shell, GTK apps and terminals together
-```
-
-Edit `~/.config/hypr/monitors.lua` only for what those don't cover: a mode the monitor panel doesn't offer (it already sets resolution, refresh rate and rotation), keeping a monitor off (`disabled = true`), 10-bit color, variable refresh rate, the default scale for monitors without a choice, or `GDK_SCALE`. The file ships with commented examples. If the user wants that file alone to set their monitors, overriding the monitor panel, add `maitri_monitor_panel_settings = false` to it. Format:
-```lua
-hl.monitor({ output = "DP-2", mode = "2560x1440@144", position = "auto", scale = 1.5 })
-```
->>>>>>> upstream
 
 - Arrange displays and save profiles in the TUI: `hyprmoncfg` (also Setup > Monitors,
   or the Display panel in the bar, which has brightness, text size and scale too).

@@ -15,43 +15,10 @@ maitri theme bg intro <enable|disable>  # Background intros
 maitri theme install <url>     # Install from git repo
 ```
 
-<<<<<<< HEAD
-## Making a New Theme
-
-1. Create a directory under `~/.config/maitri/themes`.
-2. See how an existing theme is done via `/usr/share/maitri/themes/ember`.
-3. Download a matching background (or several) from the internet and put them in `~/.config/maitri/themes/<name-of-new-theme>/backgrounds/`.
-4. When done with the theme, run `maitri theme set "Name of new theme"`.
-
 Additional user backgrounds for any theme (stock or custom) go in
 `~/.config/maitri/backgrounds/<theme-slug>/`.
 
-## What a Theme Installed From a Repo May Not Contain
-
-A theme the user wrote by hand in `~/.config/maitri/themes` is unrestricted, as
-are maitri's own themes. From a theme cloned by `maitri theme install`, maitri
-drops only what runs code: any `*.lua` (Hyprland requires a theme's
-`hyprland.lua` and `gum_env.lua` at login, Neovim loads `neovim.lua` at startup),
-the terminal configs `alacritty.toml`, `foot.ini`, `ghostty.conf` and
-`kitty.conf` (each names the program the terminal launches), `vscode.json`
-(names a VS Code extension to install), `emacs-theme.el` (Elisp Emacs runs
-when it loads the theme) and `glamour.json` (gh and glow print its prefixes to
-the terminal as they are). Those are regenerated from `colors.toml`
-through `$MAITRI_PATH/default/themed/*.tpl`, and named on stderr.
-
-Everything else a cloned theme ships is kept, including `btop.theme`,
-`helix.toml`, `icons.theme`, `keyboard.rgb`, `shell.toml` and the Zed and
-JetBrains themes (`zed.json`, `jetbrains.icls`), which are only colour.
-maitri tells a cloned theme from the user's own by the `.git` directory a clone
-leaves behind.
-=======
-Additional user backgrounds for any theme (stock or custom) go in
-`~/.config/maitri/backgrounds/<theme-slug>/`.
-
-A theme installed from a git repo keeps everything but what runs code: its
-`*.lua`, terminal configs, and `vscode.json` are regenerated from its
-`colors.toml` instead, and named on stderr.
->>>>>>> upstream
+For the files a cloned theme can ship, see the `maitri-make-theme` skill.
 
 To change how maitri themes an app for every theme, write the template rather
 than the theme: `~/.config/maitri/themed/<config-name>.tpl` overrides the
@@ -105,7 +72,7 @@ maitri icons install <git-repo-url>
 
 ## Branding
 
-The boot splash, its disk-unlock prompt and the login screen follow the theme's colors on their own. On Apple Silicon the disk-unlock prompt keeps maitri's default look, and nothing themes it.
+The boot splash, its disk-unlock prompt and the login screen follow the theme's colors on their own.
 
 ```bash
 maitri branding about <image|text|reset> # The logo shown by About (maitri launch about)
