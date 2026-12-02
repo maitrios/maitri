@@ -33,7 +33,6 @@ else
   set_if_changed gtk-theme "Adwaita-dark"
 fi
 
-<<<<<<< HEAD
 # GNOME only offers nine accent presets, so the theme's accent picks the one
 # nearest in hue, or slate when it is close to grey.
 accent_preset() {
@@ -79,17 +78,8 @@ accent_preset() {
 # accent-color only exists in GNOME 47's schemas and later.
 if accent=$(accent_preset "$(maitri-theme-color --file "$COLORS_FILE" accent)") &&
   gsettings range org.gnome.desktop.interface accent-color >/dev/null 2>&1; then
-  gsettings set org.gnome.desktop.interface accent-color "$accent"
+  set_if_changed accent-color "$accent"
 fi
 
-# Change gnome icon theme color
-GNOME_ICONS_THEME=$HOME/.local/state/maitri/current/theme/icons.theme
-if [[ -f $GNOME_ICONS_THEME ]]; then
-  gsettings set org.gnome.desktop.interface icon-theme "$(<$GNOME_ICONS_THEME)"
-else
-  gsettings set org.gnome.desktop.interface icon-theme "Yaru-blue"
-fi
-=======
 # Every theme uses the Adwaita icons, which GTK brings along.
 set_if_changed icon-theme "Adwaita"
->>>>>>> upstream

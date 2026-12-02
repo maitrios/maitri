@@ -1,15 +1,5 @@
 #!/bin/bash
 
-<<<<<<< HEAD
-# maitri:summary=Move swapped launcher icons to the current theme's variants
-# maitri:hidden=true
-
-[[ -s $HOME/.local/state/maitri/icons/manifest ]] || exit 0
-
-exec 9>"${XDG_RUNTIME_DIR:-/tmp}/maitri-icons.lock"
-flock 9
-maitri-icons-set >/dev/null
-=======
 # maitri:summary=Draw the current icon set in the current theme's colors
 # maitri:hidden=true
 
@@ -53,11 +43,26 @@ shopt -s nullglob
 # set's name under the same lock.
 mkdir -p "$CURRENT"
 exec 7>"$CURRENT/.icons.lock"
-flock 7
+flock 7 || exit 1
 
 SET=$(maitri-icons-current --id)
 BUILT_IN_SET="$MAITRI_PATH/icons/$SET"
 USER_SET="$HOME/.config/maitri/icons/$SET"
+legacy_state="$HOME/.local/state/maitri/icons"
+set_dirs=()
+case $SET in
+  maitri) ;;
+  original) ;;
+  *) set_dirs=("$BUILT_IN_SET" "$USER_SET") ;;
+esac
+
+# Release managed desktop overrides before rendering a named SVG set, so those
+# launchers once again resolve the icon names the SVG set provides.
+legacy_restored=0
+if [[ $SET != "maitri" && -d $legacy_state ]]; then
+  maitri-icons-restore >/dev/null || exit 1
+  legacy_restored=1
+fi
 
 scratch=$(mktemp -d "$CURRENT/.icons.XXXXXX")
 trap 'rm -rf "$scratch"' EXIT
@@ -81,7 +86,7 @@ run_batched() {
 # the other way around. A set cloned from a git repo holds whatever its author
 # pushed, so its symlinks, which point wherever they chose, are left out.
 declare -A selected=()
-for dir in "$BUILT_IN_SET" "$USER_SET"; do
+for dir in "${set_dirs[@]}"; do
   for icon in "$dir"/*.svg "$dir"/*.svg.tpl; do
     [[ -f $icon ]] || continue
     [[ -L $icon && -e $dir/.git ]] && continue
@@ -112,7 +117,7 @@ for icon in "${rendered_svgs[@]}"; do
     missing_links+=("$ICONS/$name")
   fi
 done
-links_changed=0
+links_changed=$legacy_restored
 if (( ${#missing_links[@]} > 0 )); then
   run_batched ln -sfn -t "$LINKS" -- "${missing_links[@]}"
   links_changed=1
@@ -144,5 +149,9 @@ if (( links_changed )); then
   links_rev=$draw_rev
 fi
 
+if [[ $SET == "maitri" && ( ${1:-} == "maitri" || -s $legacy_state/manifest ) ]]; then
+  maitri-theme-set-icons-legacy || exit 1
+  links_rev=$draw_rev
+fi
+
 printf '%s\t%s\n' "$draw_rev" "$links_rev" >"$CURRENT/icons.revision"
->>>>>>> upstream

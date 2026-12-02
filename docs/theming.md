@@ -6,26 +6,13 @@ maitri themes live under `themes/<name>/` in the source tree (installed at
 `colors.toml`; maitri generates the active theme files from
 `default/themed/*.tpl` when `maitri-theme-set <name>` runs.
 
-Beyond `colors.toml` and hand-written config overrides, every first-party theme
-ships:
+Beyond `colors.toml` and hand-written config overrides, a first-party theme can ship `backgrounds/` (users overlay their own via `~/.config/maitri/backgrounds/<name>/`; the active image is the `~/.local/state/maitri/current/background` symlink), `preview.png` for the theme switcher, `keyboard.rgb`, and a `light.mode` marker file.
 
-- `backgrounds/` (users overlay their own via
-  `~/.config/maitri/backgrounds/<name>/`; the active image is the
-  `~/.local/state/maitri/current/background` symlink)
-- `icons.theme`
-
-Daybreak also ships a legacy `light.mode` marker, though its `colors.toml`
-already sets `mode = "light"`, which takes precedence.
-
-A theme may ship a `preview.png` for the theme switcher, but none of the
-first-party themes do: `maitri-theme-switcher` falls back to the first image in
-`backgrounds/`.
-
-Themes can also supply `keyboard.rgb` for supported keyboard backlights.
+Daybreak ships a legacy `light.mode` marker alongside `mode = "light"` in its `colors.toml`. The palette setting takes precedence. The first-party themes use their first wallpaper as the switcher preview.
 
 The boot splash, with its drive-unlock prompt, the login screen, and the shutdown icon take the theme's `background`, `foreground`, `accent` and `red` (or optional `splash_background`, `splash_foreground`, `splash_accent` and `splash_error` overrides in `colors.toml`), not images it ships ([boot-splash.md](boot-splash.md#colors)).
 
-The six built-in themes ship their stills under `themes/<name>/backgrounds/`. Optional packaged media can supply additional files to the installed theme directory. When staging a theme, `maitri-theme-set` imports missing media from that directory if present. A theme with no available background gets a fallback from `maitri-theme-bg-generate`, using the theme's accent and background.
+The six built-in maitri themes ship wallpapers in their `backgrounds/` directories. Additional packaged stills can come from `maitri-themes-backgrounds`. `maitri-theme-set` copies that packaged `backgrounds/` (stills, intros and loops) into the theme it stages without overwriting what the theme ships, so a dev-linked checkout gets them too. A theme left with no backgrounds at all, its own or the user's, gets one drawn from its colors: `maitri-theme-bg-generate` writes `backgrounds/maitri.png`, the maitri mark in the theme's `accent` centered on its `background`.
 
 A theme can pair a still background with a silent intro video using matching filenames: `backgrounds/0-winding-road.webp` and `backgrounds/intros/0-winding-road.mp4`. The video plays automatically at login, when switching to that theme with this background selected, and when this background is chosen within the current theme (`maitri-theme-bg-set`, `maitri-theme-bg-next`, the background picker, or reselecting the theme). No registration, checksum file or manual setting is needed. Supported video extensions are `mp4`, `m4v`, `mov`, `webm`, `mkv` and `avi`. Intro videos stay inside the nested `intros/` directory so the background picker does not list them as looping wallpapers. An image selected from another directory looks for its intro in that directory's own `intros/`, so a same-named custom image cannot inherit a theme's video. A media package can install intros into these same `backgrounds/intros/` directories.
 
@@ -85,9 +72,9 @@ The helper holds the theme-switch staging lock while it reads and publishes, so 
 - `glamour.json` — gh and glow write its prefix strings to the terminal as they are, so an escape sequence in one could rewrite the clipboard
 - `firefox-userChrome.css`, `firefox-userContent.css` — browser chrome CSS can draw over the URL bar, which is enough to fake the address a page shows
 
-A theme's `gtk.css` is kept, but `maitri-theme-set-gtk` only splices it into the user's GTK config when every line is an `@define-color name #RRGGBB;`, a comment or blank; otherwise GTK apps drop back to their own look. With the `skip-gtk-theme-changes` toggle on, `maitri-theme-set-gtk` leaves GTK alone and the colours of the last theme it applied stay in place. It rewrites gtk.css by moving a new copy into place, which keeps the file's mode but not ACLs or extended attributes; a symlinked or hard-linked gtk.css is left alone with a hint instead.
+Symlinks are dropped with them, at any depth; in a cloned theme they point wherever the theme author chose. Everything a cloned theme ships that is colour is kept, including files maitri would otherwise have generated — `btop.theme`, `chromium-policy.json`, `helix.toml`, `shell.toml`, `zed.json`, `jetbrains.icls` and `keyboard.rgb` — so a theme can still say exactly how it wants each app to look. What is dropped gets generated from `default/themed/*.tpl` instead, and is named on stderr.
 
-Symlinks are dropped with them, at any depth; in a cloned theme they point wherever the theme author chose. Everything a cloned theme ships that is colour is kept, including files maitri would otherwise have generated — `btop.theme`, `helix.toml`, `shell.toml`, `zed.json`, `jetbrains.icls`, `icons.theme`, `keyboard.rgb` and the rest — so a theme can still say exactly how it wants each app to look. What is dropped gets generated from `default/themed/*.tpl` instead, and is named on stderr.
+A theme's `gtk.css` is kept, but `maitri-theme-set-gtk` only splices it into the user's GTK config when every line is an `@define-color name #RRGGBB;`, a comment or blank; otherwise GTK apps drop back to their own look. With the `skip-gtk-theme-changes` toggle on, `maitri-theme-set-gtk` leaves GTK alone and the colours of the last theme it applied stay in place. It rewrites gtk.css by moving a new copy into place, which keeps the file's mode but not ACLs or extended attributes; a symlinked or hard-linked gtk.css is left alone with a hint instead.
 
 A denylist is only right while it is maintained. Adding a template for another terminal, or for another editor whose theme file runs code (Neovim's Lua, Emacs' Elisp; Zed and JetBrains only read colours), means adding it to `INSTALLED_THEME_DENIED` in `bin/maitri-theme-set`; `test/shell.d/theme-staging-test.sh` fails on any `default/themed/*.tpl` whose output is recorded as neither code nor colour, so a new template cannot be added without that decision being made.
 
@@ -598,7 +585,7 @@ names whichever variant is in use, and `maitri-theme-set` runs
 `maitri-theme-set-icons` on every theme change, which copies the new theme's
 variants over them. It does nothing unless icons are applied.
 
-The set is opt-in, from Appearance > App Icons in the menu or the commands:
+Select this set with `maitri icons set Maitri` or with the existing no-argument `maitri icons set` command. Existing launcher swaps stay active until another set is selected or the swaps are restored.
 
 - `maitri-icons-set` walks the launchers the way the desktop resolves them: the
   user dir (`$XDG_DATA_HOME/applications`, or `~/.local/share/applications`)
@@ -615,7 +602,7 @@ The set is opt-in, from Appearance > App Icons in the menu or the commands:
   in place after its original is saved.
 - Running `maitri-icons-set` again swaps launchers installed since, and
   launchers whose icon was put back by hand or by `maitri-refresh-applications`
-  (which runs it again itself when a swap is on). It also keeps each copy in
+  (which refreshes the active set). It also keeps each copy in
   step with its system launcher: an app update refreshes the copy, and an app
   that's gone takes its copy with it. A copy you edited is left as you wrote it;
   if its app is gone, only its icon goes back. It writes the manifest after
@@ -667,7 +654,7 @@ The icon theme lives in the config rather than the theme, so `maitri-theme-set-q
 
 ## App icons
 
-The launcher and dock show an **icon set**: a directory of app icons, picked on its own with `maitri icons set <name>` or _Appearance > Icons_, which opens the picker the theme switcher uses over one large preview per set (`maitri-icons-switcher`). A set and a theme are separate choices. The set says what each icon looks like, the theme says which colors it is drawn in, and a theme ships no icons of its own.
+The launcher and dock show an **icon set**: a directory of app icons, picked on its own with `maitri icons set <name>` or _Appearance > Icons_, which opens the picker the theme switcher uses over one large preview per set (`maitri-icons-switcher`). For the SVG sets, the set defines the artwork and the active desktop theme supplies its colors. The Maitri set uses the launcher overrides and variants described above.
 
 Each file in a set is named after the `Icon=` of the desktop entry it is for, so a set may draw any app:
 
@@ -682,14 +669,15 @@ A titlebar shows the icon its window's desktop entry names in `X-maitri-Titlebar
 |-----|-------|---------------|
 | `papercraft` (the default) | `icons/papercraft/` | maitri's own apps (Files, Omacut, Omasnap, Hype, Omawrite, Omacalc, Gliff, Plain, Monologue, Signed, Fantasi, Flowtunes and Game Vibes), the launcher's Terminal, Browser, Agent and Activity Monitor (btop), the launchers signing in to an agent, installing a harness, or setting up a local model adds (Claude Code, Codex, Grok Build, every other harness, and every local model vendor, each with a `-logo` drawing for its floating titlebar), the desktop AI apps (Amp Desktop, Antigravity, ChatGPT, Claude Desktop, Grok Build, Grok Bot, Herdr's desktop app, Hermes, LM Studio, OpenClaw, OpenCode Desktop, Perplexity and T3 Code), the other apps a fresh install puts in the launcher (Image Viewer, Media Player, Media Viewer, Document Viewer, Disks, Print Settings, CUPS, Fcitx, Limine Snapper Restore, Foot, Neovim, Pinta, the full LibreOffice suite, Aether, LocalSend, Obsidian, Superwhisper, Herdr, cliamp and disktree), and the apps known by their logos: Google Chrome, Chromium, Signal, Slack, 1Password, Tailscale, Vim, the default web apps (Basecamp, HEY, Discord, WhatsApp, X, YouTube, Spotify, Netflix, Zoom, and Google Contacts, Maps, Messages and Photos, and China's Bilibili, Weibo and Amap, with Qwen and DeepSeek drawn by their harnesses' icons), and the optional installs maitri offers (Firefox, Brave, Brave Origin, Microsoft Edge, Zen Browser, Ladybird, VS Code, Zed, Sublime Text, Helix, Emacs, Alacritty, Ghostty, Kitty, Dropbox, Bitwarden, Notion, Docker, DingTalk, Microsoft 365 web apps, Kdenlive, Moonlight, OBS Studio, RAWmakase, the Spotify app, WeChat, Steam, RetroArch, Minecraft, Battle.net, Lutris, Heroic, GeForce NOW, Xbox Cloud Gaming and Windows). Herdr's desktop app and the other GUI AI apps are their marks on their own, as the terminal window is for the CLI harnesses and local models. A logo keeps its own shape and takes the theme's colors: the logo in the main color, and its details and what it leaves open pale, as the white in the logos themselves; the highlight is left to the rest of the set. The intent is that everything maitri launches with or offers to install has an icon in the set. |
 | `arcade` | `icons/arcade/` | The same apps as Papercraft, as 8-bit pixel art on a 16 by 16 grid, in the theme's colors. An example of a second look to switch to. |
-| `original` | nowhere; it is the set with nothing in it | Nothing, so every app shows the icon its package installed. |
+| `original` | `icons/original/` | Every app shows its packaged icon. |
+| `maitri` | `default/icons/` | maitri launcher overrides with variants for individual desktop themes. |
 | the user's own | `~/.config/maitri/icons/<name>/` | Whatever it holds. Written by hand, or cloned by `maitri icons install <git url>`, which names the set after the repo without a leading `maitri-` and a trailing `-icons`. |
 
 A set draws only what it holds; an app it has no file for shows its packaged icon. A user's set with the name of a built-in one is laid over it icon by icon, so `~/.config/maitri/icons/papercraft/plain.svg.tpl` redraws just Plain in the default set, and a finished `.svg` there replaces the built-in template of that name. `maitri icons list` lists the sets, `maitri icons current` names the one in use (`~/.local/state/maitri/current/icons.name`; the default until one is picked), and `maitri icons remove` deletes one of the user's, falling back to the default when it was in use. Custom sets are handled the way custom themes are: `maitri icons install` clones a git repo into `~/.config/maitri/icons/` (through a staging dir, so a clone that fails leaves the set that was there; it replaces only a set it cloned before that holds no work of the user's own (uncommitted or stashed changes, or commits no remote has, on a branch or a detached `HEAD`), and refuses one the user wrote or linked in), `maitri icons extras` lists the cloned ones, and `maitri icons update` (_Update > Extra Icons_) pulls them and draws the set in use again. The default set is not a package of its own; it ships in `icons/` with the rest of maitri.
 
-A set shows in the picker by its `preview.png` (or `.jpg`, `.jpeg`, `.webp`), 2560 by 1440 in full color for the built-in ones, as a theme's preview is, with the icons kept to the middle since the picker fills its frame and crops the sides; the user's goes ahead of the built-in set of its name. A set that came without one gets a sheet of its icons drawn in the current theme by `maitri-icons-preview`, cached under `~/.cache/maitri/icons-selector/` until an icon of the set or a color of the theme changes. The built-in previews are drawn the same way, in Tokyo Night: `maitri-icons-preview icons/<set> icons/<set>/preview.png themes/tokyo-night`. Original's shows the apps' own icons.
+A set shows in the picker by its `preview.png` (or `.jpg`, `.jpeg`, `.webp`), 2560 by 1440 in full color for the built-in ones, as a theme's preview is, with the icons kept to the middle since the picker fills its frame and crops the sides; the user's goes ahead of the built-in set of its name. A set that came without one gets a sheet of its icons drawn in the current theme by `maitri-icons-preview`, cached under `~/.cache/maitri/icons-selector/` until an icon of the set or a color of the theme changes. The built-in previews are drawn the same way, in Amethyst: `maitri-icons-preview icons/<set> icons/<set>/preview.png themes/amethyst`. Original's shows the apps' own icons.
 
-Nothing in a set is run: only its `*.svg` and `*.svg.tpl` files are read, and templates only have their color tokens filled in. A set cloned from a git repo (one with a `.git` directory, as with themes) has its symlinks left out, since they point wherever its author chose.
+SVG sets supply drawings and color templates. A set cloned from a git repo (one with a `.git` directory, as with themes) has its symlinks left out, since they point wherever its author chose.
 
 `maitri-theme-set-icons` draws the set in use. Drawing never holds up a theme switch: it runs alongside the terminal restarts once the shell has the new palette (and directly when a theme is set headless), so the dock's icons change with it, and `maitri icons set` runs it straight away. Draws run one at a time under `current/.icons.lock`, and each reads the set and theme once it holds the lock, so the last to run draws what is current; `maitri icons set` writes `icons.name` under the same lock, and `maitri icons remove` removes a set and clears a selection of it under that lock too. It renders the templates with `maitri-theme-set-templates --icons` into a scratch dir and renames each icon over its predecessor in `~/.local/state/maitri/current/icons/`, so anything reading an icon mid-switch gets the old one or the new one. Each is linked once by name into `$XDG_DATA_HOME/icons/hicolor/scalable/apps/` (`~/.local/share` by default), ahead of the icon the package installs in `/usr/share`; the links never change, so no icon cache needs rebuilding. An icon the user put there themselves is never replaced. An icon the set in use no longer draws is removed with its link, which brings the packaged icon back: after a switch to a set without it, or under a theme whose colors can't be read. Last it writes `current/icons.revision`, which the shell's app library watches: it rescans its icons and adds the revision to those icons' URLs, so the menu and dock redraw them. The dock keeps each icon until its successor has loaded and fades the new one in over the same 250ms as the bar's palette.
 

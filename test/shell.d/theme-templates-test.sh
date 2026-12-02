@@ -85,12 +85,19 @@ icon_role() {
   { "$ROOT/bin/maitri-theme-color" --file "$colors" --all; "$ROOT/bin/maitri-theme-color" --file "$colors" --raw | sed 's/^/raw_/'; } | "$ROOT/bin/maitri-theme-icon-palette" | awk -F '\t' -v role="$role" '$1 == role { print $2 }'
 }
 
-# Magenta is Tokyo Night's violet but Gruvbox's pink, which the icons pass over
-# for its amber; Kanagawa's accent is its foreground, so its blue stands in.
-[[ $(icon_role "$ROOT/themes/tokyo-night/colors.toml" icon_mark) == "#bb9af7" ]] || fail "app icons take a theme's violet for their highlight"
-[[ $(icon_role "$ROOT/themes/gruvbox/colors.toml" icon_mark) == "#d8a657" ]] || fail "app icons skip a pink magenta for the theme's amber"
-[[ $(icon_role "$ROOT/themes/kanagawa/colors.toml" icon_main) == "#7e9cd8" ]] || fail "app icons replace an accent that matches the paper with blue"
-[[ $(icon_role "$ROOT/themes/rose-pine/colors.toml" icon_paper) == "#faf4ed" ]] || fail "app icons draw paper from a light theme's background"
+[[ $(icon_role "$ROOT/themes/garnet/colors.toml" icon_mark) == "#DCB9FF" ]] || fail "app icons take a theme's violet for their highlight"
+cat >"$test_tmp/fallback.toml" <<'EOF'
+background = "#161616"
+foreground = "#eeeeee"
+bright_foreground = "#eeeeee"
+accent = "#eeeeee"
+magenta = "#f497b5"
+yellow = "#d8a657"
+blue = "#7e9cd8"
+EOF
+[[ $(icon_role "$test_tmp/fallback.toml" icon_mark) == "#d8a657" ]] || fail "app icons skip a pink magenta for the theme's amber"
+[[ $(icon_role "$test_tmp/fallback.toml" icon_main) == "#7e9cd8" ]] || fail "app icons replace an accent that matches the paper with blue"
+[[ $(icon_role "$ROOT/themes/daybreak/colors.toml" icon_paper) == "#F5F5F5" ]] || fail "app icons draw paper from a light theme's background"
 pass "app icon colors fit each theme's palette"
 
 printf 'accent = "#7aa2f7"\nbackground = "#1a1b26"\nforeground = "#a9b1d6"\nicon_mark = "#123456"\nred = "rgba(247,118,142,1)"\n' >"$test_tmp/chosen.toml"

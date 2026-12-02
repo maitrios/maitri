@@ -42,10 +42,10 @@ hex() {
 # SplashColors.qml's defaults, for any color a theme leaves out, repeated here
 # because the writer takes all four. A theme can override any of them with a
 # splash_* key while keeping its desktop palette intact.
-background=$(hex splash_background background 1a1b26)
-foreground=$(hex splash_foreground foreground c0caf5)
-accent=$(hex splash_accent accent a8cd76)
-error=$(hex splash_error red f7768e)
+background=$(hex splash_background background 0f0a18)
+foreground=$(hex splash_foreground foreground e6e9f0)
+accent=$(hex splash_accent accent b08cff)
+error=$(hex splash_error red fd8993)
 
 # Skip the privileged write when the colors and shutdown icon are already in
 # place: this must match what the writer writes (maitri-theme-set-splash-colors),

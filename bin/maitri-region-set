@@ -1,8 +1,8 @@
 #!/bin/bash
 
-# maitri:summary=Set this machine's edition: China or global (docs/regions.md)
-# maitri:args=<cn|global>
-# maitri:examples=maitri region set cn | maitri region set global
+# maitri:summary=Set this machine's edition (docs/regions.md)
+# maitri:args=<global>
+# maitri:examples=maitri region set global
 # maitri:requires-sudo=true
 
 set -euo pipefail
@@ -12,8 +12,8 @@ trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-if (( $# != 1 )) || [[ $1 != "cn" && $1 != "global" ]]; then
-  echo "Usage: maitri-region-set <cn|global>" >&2
+if (( $# != 1 )) || [[ $1 != "global" ]]; then
+  echo "Usage: maitri-region-set <global>" >&2
   exit 1
 fi
 region=$1

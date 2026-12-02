@@ -33,8 +33,8 @@ SET_PATH="$SETS_DIR/$SET_NAME"
 # it is held to the characters a set name needs: a repo called `..` would take
 # ~/.config/maitri with it. The locale is pinned so the bracket
 # ranges are the ASCII ones written here. A set may not take the name of
-# `original`, which always means no icon set at all.
-if ! (LC_ALL=C; [[ $SET_NAME =~ ^[a-z0-9_][a-z0-9._+-]*$ ]]) || [[ $SET_NAME == "original" ]]; then
+# `original` or `maitri`, which are built-in choices.
+if ! (LC_ALL=C; [[ $SET_NAME =~ ^[a-z0-9_][a-z0-9._+-]*$ ]]) || [[ $SET_NAME == "original" || $SET_NAME == "maitri" ]]; then
   echo "Error: '$REPO_URL' does not give a usable icon set name."
   exit 1
 fi

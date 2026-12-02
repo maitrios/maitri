@@ -350,15 +350,15 @@ resolve_theme_colors() {
   local tint="${THEME_COLORS[accent]:-${THEME_COLORS[blue]}}"
   if [[ -z ${THEME_COLORS[selection]} && -z ${THEME_COLORS[selection_background]} ]] &&
     is_hex_color "${THEME_COLORS[background]}" && is_hex_color "$tint"; then
-    THEME_COLORS[selection]=$(mix_color "${THEME_COLORS[background]}" "$tint" 26%)
+    mix_color "${THEME_COLORS[background]}" "$tint" 26%
+    THEME_COLORS[selection]="$REPLY"
     THEME_COLORS[selection]=$(lift_color "${THEME_COLORS[selection]}" "$tint" "${THEME_COLORS[background]}" 1.5)
   fi
   [[ ${THEME_COLORS[selection]} ]]            || THEME_COLORS[selection]="${THEME_COLORS[selection_background]:-${THEME_COLORS[color8]:-${THEME_COLORS[color0]:-${THEME_COLORS[background]}}}}"
   [[ ${THEME_COLORS[selection_background]} ]] || THEME_COLORS[selection_background]="${THEME_COLORS[selection]}"
   [[ ${THEME_COLORS[selection_foreground]} ]] || THEME_COLORS[selection_foreground]="${THEME_COLORS[bright_foreground]}"
   [[ ${THEME_COLORS[orange]} ]]               || THEME_COLORS[orange]="${THEME_COLORS[yellow]}"
-<<<<<<< HEAD
-  [[ ${THEME_COLORS[brown]} ]]      || THEME_COLORS[brown]=$(mix_color "${THEME_COLORS[orange]}" "#000000" 50%)
+  if [[ -z ${THEME_COLORS[brown]} ]]; then mix_color "${THEME_COLORS[orange]}" "#000000" 50%; THEME_COLORS[brown]="$REPLY"; fi
   if [[ -z ${THEME_COLORS[comment]} ]]; then
     THEME_COLORS[comment]="${THEME_COLORS[dark_foreground]}"
     if is_hex_color "${THEME_COLORS[comment]}" && is_hex_color "${THEME_COLORS[foreground]}" && is_hex_color "${THEME_COLORS[background]}"; then
@@ -374,7 +374,8 @@ resolve_theme_colors() {
   if [[ -z ${THEME_COLORS[border_focus]} ]]; then
     THEME_COLORS[border_focus]="${THEME_COLORS[accent]:-${THEME_COLORS[blue]}}"
     if is_hex_color "${THEME_COLORS[accent]}" && is_hex_color "${THEME_COLORS[foreground]}" && is_hex_color "${THEME_COLORS[background]}"; then
-      THEME_COLORS[border_focus]=$(mix_color "${THEME_COLORS[background]}" "${THEME_COLORS[accent]}" 60%)
+      mix_color "${THEME_COLORS[background]}" "${THEME_COLORS[accent]}" 60%
+      THEME_COLORS[border_focus]="$REPLY"
       THEME_COLORS[border_focus]=$(lift_color "${THEME_COLORS[border_focus]}" "${THEME_COLORS[accent]}" "${THEME_COLORS[background]}" 3)
       if contrast_below "${THEME_COLORS[border_focus]}" "${THEME_COLORS[accent]}" 1.3; then
         local away="#000000"
@@ -387,9 +388,13 @@ resolve_theme_colors() {
   if [[ -z ${THEME_COLORS[link]} ]]; then
     THEME_COLORS[link]="${THEME_COLORS[blue]}"
     if is_hex_color "${THEME_COLORS[accent]}"; then
-      local candidate
+      local candidate mixed=""
+      if is_hex_color "${THEME_COLORS[magenta]}" && is_hex_color "${THEME_COLORS[red]}"; then
+        mix_color "${THEME_COLORS[magenta]}" "${THEME_COLORS[red]}" 50%
+        mixed="$REPLY"
+      fi
       for candidate in "${THEME_COLORS[blue]}" "${THEME_COLORS[magenta]}" \
-        "$(is_hex_color "${THEME_COLORS[magenta]}" && is_hex_color "${THEME_COLORS[red]}" && mix_color "${THEME_COLORS[magenta]}" "${THEME_COLORS[red]}" 50%)" \
+        "$mixed" \
         "${THEME_COLORS[orange]}"; do
         if is_hex_color "$candidate" && (( $(hue_distance "$candidate" "${THEME_COLORS[accent]}") >= 60 )); then
           THEME_COLORS[link]="$candidate"
@@ -401,9 +406,6 @@ resolve_theme_colors() {
       THEME_COLORS[link]=$(lift_color "${THEME_COLORS[link]}" "${THEME_COLORS[foreground]}" "${THEME_COLORS[background]}" 4.5)
     fi
   fi
-=======
-  if [[ -z ${THEME_COLORS[brown]} ]]; then mix_color "${THEME_COLORS[orange]}" "#000000" 50%; THEME_COLORS[brown]="$REPLY"; fi
->>>>>>> upstream
 
   # Auto-derive shades from base accents when not defined and not aliased from colorN
   if [[ -z ${THEME_COLORS[dark_background]} ]]; then mix_color "${THEME_COLORS[background]}" "#000000" 25%; THEME_COLORS[dark_background]="$REPLY"; fi

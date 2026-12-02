@@ -239,10 +239,10 @@ pass "a theme switch to a still without an intro while one plays keeps its cover
 # The built-in intros ship only in the maitri-themes-intros package, so a
 # theme staged from a checkout without them takes them from the installed tree.
 packaged="$test_tmp/packaged"
-mkdir -p "$packaged/solitude/backgrounds/intros" "$packaged/solitude/backgrounds/loops"
-printf 'intro\n' >"$packaged/solitude/backgrounds/intros/1-on-pole.mp4"
-printf 'loop\n' >"$packaged/solitude/backgrounds/loops/1-on-pole.mp4"
-MAITRI_PACKAGED_THEMES_PATH="$packaged" set_theme solitude
+mkdir -p "$packaged/amethyst/backgrounds/intros" "$packaged/amethyst/backgrounds/loops"
+printf 'intro\n' >"$packaged/amethyst/backgrounds/intros/1-on-pole.mp4"
+printf 'loop\n' >"$packaged/amethyst/backgrounds/loops/1-on-pole.mp4"
+MAITRI_PACKAGED_THEMES_PATH="$packaged" set_theme amethyst
 [[ -f $state/theme/backgrounds/intros/1-on-pole.mp4 ]] || fail "a checkout's theme stages the packaged intro"
 [[ -f $state/theme/backgrounds/loops/1-on-pole.mp4 ]] || fail "a checkout's theme stages the packaged loop"
 pass "themes staged from a checkout take their intros and loops from the package"

@@ -6,5 +6,5 @@
 {
   find ~/.config/maitri/icons/ -mindepth 1 -maxdepth 1 \( -type d -o -type l \) -printf '%f\n' 2>/dev/null
   find "$MAITRI_PATH/icons/" -mindepth 1 -maxdepth 1 -type d -printf '%f\n'
-  echo original
+  printf '%s\n' maitri original
 } | sort -u | sed -E 's/(^|-)([a-z])/\1\u\2/g; s/-/ /g'

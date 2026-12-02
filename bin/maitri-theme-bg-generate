@@ -19,5 +19,5 @@ fi
 
 mkdir -p "$theme/backgrounds"
 magick -size 3840x2160 "xc:$background" \
-  -font maitri -pointsize 432 -fill "$accent" -gravity center -annotate +0+0 $'' \
+  -font "$MAITRI_PATH/default/fonts/maitri/maitri.ttf" -pointsize 432 -fill "$accent" -gravity center -annotate +0+0 $'\uE900' \
   "$theme/backgrounds/maitri.png"

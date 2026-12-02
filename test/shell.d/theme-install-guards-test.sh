@@ -218,10 +218,10 @@ remove_theme "Walk Handmade Theme" || fail "maitri-theme-remove removes a folder
 [[ ! -e $test_tmp/home/.config/maitri/themes/my-theme && ! -e "$test_tmp/home/.config/maitri/themes/Walk Handmade Theme" ]] ||
   fail "maitri-theme-remove deletes the folders it named"
 
-if remove_theme "Tokyo Night"; then
+if remove_theme "Amethyst"; then
   fail "maitri-theme-remove refuses a bundled theme"
 fi
 grep -Fq "comes with maitri" "$test_tmp/out" || fail "maitri-theme-remove says a bundled theme cannot be removed" "$(cat "$test_tmp/out")"
-[[ -d $ROOT/themes/tokyo-night ]] || fail "maitri-theme-remove leaves the bundled theme alone"
+[[ -d $ROOT/themes/amethyst ]] || fail "maitri-theme-remove leaves the bundled theme alone"
 
 pass "a theme is removed by the name maitri-theme-list shows"

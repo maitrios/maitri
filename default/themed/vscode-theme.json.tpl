@@ -133,25 +133,10 @@
         "badge.background": "{{ accent }}",
         "badge.foreground": "{{ background }}",
         "progressBar.background": "{{ accent }}",
-<<<<<<< HEAD
         "list.activeSelectionBackground": "{{ mix dark_background accent 30% }}",
         "list.activeSelectionForeground": "{{ bright_foreground }}",
         "list.activeSelectionIconForeground": "{{ bright_foreground }}",
         "list.inactiveSelectionBackground": "{{ mix dark_background accent 16% }}",
-=======
-
-        "list.activeSelectionBackground": "{{ accent }}30",
-        "list.activeSelectionForeground": "{{ foreground }}",
-        "list.activeSelectionIconForeground": "{{ foreground }}",
-        "list.dropBackground": "{{ accent }}20",
-        "list.focusBackground": "{{ accent }}20",
-        "list.focusForeground": "{{ foreground }}",
-        "list.focusOutline": "{{ accent }}60",
-        "list.highlightForeground": "{{ accent }}",
-        "list.hoverBackground": "{{ accent }}20",
-        "list.hoverForeground": "{{ foreground }}",
-        "list.inactiveSelectionBackground": "{{ muted }}40",
->>>>>>> upstream
         "list.inactiveSelectionForeground": "{{ foreground }}",
         "list.inactiveSelectionIconForeground": "{{ foreground }}",
         "list.focusBackground": "{{ mix dark_background accent 30% }}",
