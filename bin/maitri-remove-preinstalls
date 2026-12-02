@@ -16,16 +16,7 @@ if gum confirm --affirmative "$(maitri-i18n common.yes)" --negative "$(maitri-i1
     libreoffice-fresh \
     pinta \
     obsidian \
-<<<<<<< HEAD
-    moonlight-qt
-=======
-    omacut \
-    monologue \
-    omacalc \
-    omawrite \
-    hype \
-    signed \
+    moonlight-qt \
     fantasi \
     flowtunes
->>>>>>> upstream
 fi

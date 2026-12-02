@@ -104,14 +104,8 @@ browser_policy_install_defaults() {
 
   as_root install -m 644 -o root -g root -T "$policies" "$policy_dir/maitri.json"
 
-  # Google Chrome ignores --load-extension, so its policy installs the bundled
-  # extensions from the CRXs maitri ships instead.
-  if [[ $policy_dir == "/etc/opt/chrome/policies/managed" ]]; then
-    as_root install -m 644 -o root -g root -T "$MAITRI_PATH/default/chromium/policies/chrome-extensions.json" "$policy_dir/maitri-extensions.json"
-  fi
-
   # On <=8 GiB machines, enforce Memory Saver in Balanced mode for Chrome,
-  # Chromium, and Brave (Edge ignores these keys). Upstream Chromium marks
+  # Chromium, Helium, and Brave (Edge ignores these keys). Upstream Chromium marks
   # HighEfficiencyModeEnabled and MemorySaverModeSavings mandatory-only, so
   # policies/recommended/ ignores them; per-site exceptions stay editable.
   if browser_policy_low_memory; then

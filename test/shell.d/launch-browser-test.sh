@@ -218,9 +218,7 @@ grep -F "No default browser found" "$notify_log" >/dev/null ||
   fail "browser launcher says no default browser was found" "$(cat "$notify_log" 2>/dev/null)"
 pass "browser launcher fails visibly instead of handing uwsm-app an empty command"
 
-# A web app reaches the same empty command through its Chrome or Chromium
-# fallback when the default is not Chromium-based, so it needs its own guard
-# and message.
+# Web apps need a Chromium-family browser even when the selected default is Firefox.
 cat >"$XDG_DATA_DIRS/applications/firefox.desktop" <<'EOF'
 [Desktop Entry]
 Exec=firefox %u
@@ -246,8 +244,7 @@ grep -F "Web apps need a Chromium-based browser" "$notify_log" >/dev/null ||
   fail "web app launcher asks for a Chromium-based browser" "$(cat "$notify_log" 2>/dev/null)"
 pass "web app launcher fails visibly instead of handing uwsm-app an empty command"
 
-# Installs from before Chrome became the default may only have Chromium, and
-# their web apps have to keep opening there. Chrome wins once both are present.
+# Web apps prefer Helium and can still open in other Chromium-family browsers.
 launch_webapp() {
   rm -f "$launch_log"
   HOME="$test_home" PATH="$mock_bin:$ROOT/bin:$PATH" MAITRI_PATH="$ROOT" \
@@ -266,11 +263,20 @@ cat >"$XDG_DATA_DIRS/applications/google-chrome.desktop" <<'EOF'
 [Desktop Entry]
 Exec=google-chrome-stable %U
 EOF
+cat >"$XDG_DATA_DIRS/applications/helium.desktop" <<'EOF'
+[Desktop Entry]
+Exec=helium-browser %U
+EOF
+# A launcher can outlive its browser. The remaining fallback is still usable.
 cp "$mock_bin/chromium" "$mock_bin/google-chrome-stable"
 launch_webapp
 grep -F -- '-- google-chrome-stable --app=https://example.test/app' "$launch_log" >/dev/null ||
   fail "a web app falls back to Chrome over Chromium" "$(cat "$launch_log" 2>/dev/null)"
-pass "web app launcher falls back to Chrome, then Chromium, when the default is not Chromium-based"
+cp "$mock_bin/chromium" "$mock_bin/helium-browser"
+launch_webapp
+grep -F -- '-- helium-browser --app=https://example.test/app' "$launch_log" >/dev/null ||
+  fail "a web app prefers Helium when the default is Firefox" "$(cat "$launch_log" 2>/dev/null)"
+pass "web apps prefer Helium, then Chrome, then Chromium when Firefox is selected"
 
 # An update restarts the hidden browser only while none of its windows, web
 # apps included, are open, and leaves it alone when they can't be listed.

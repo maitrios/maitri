@@ -42,45 +42,6 @@ for manifest in "$ROOT"/default/chromium/extensions/*/manifest.json; do
 done
 pass "each bundled Chromium extension pins its id and ships the files its manifest loads"
 
-# --- Google Chrome CRXs ---
-
-# Chrome ignores --load-extension, so policy installs each extension from a
-# signed CRX under its own id. A CRX left behind its source would give Chrome
-# users the old extension, and one whose version didn't move would never update.
-require_command bsdtar
-crx_dir=$ROOT/default/chromium/crx
-crx_policy=$ROOT/default/chromium/policies/chrome-extensions.json
-for extension_dir in "$ROOT"/default/chromium/extensions/*/; do
-  name=$(basename "$extension_dir")
-  crx=$crx_dir/$name.crx
-  [[ -f $crx ]] || fail "the $name extension ships a CRX for Chrome" "run maitri-dev-pack-chrome-extensions"
-
-  expected=$test_tmp/crx-expected/$name
-  shipped=$test_tmp/crx-shipped/$name
-  mkdir -p "$(dirname "$expected")" "$shipped"
-  cp -rL "$extension_dir" "$expected"
-  jq 'del(.key)' "$extension_dir/manifest.json" >"$expected/manifest.json"
-  # A CRX is a signed header and then a zip, which bsdtar finds from the
-  # central directory at its end. Streamed through a pipe, libarchive 3.8.10
-  # fails on the zip instead.
-  bsdtar -xf "$crx" -C "$shipped"
-  diff -r "$expected" "$shipped" >/dev/null ||
-    fail "$name.crx matches its source" "run maitri-dev-pack-chrome-extensions after bumping the version in $name/manifest.json"
-
-  app=$(grep -F "/$name.crx'" "$crx_dir/updates.xml") || fail "updates.xml offers $name.crx"
-  [[ $app =~ appid=\'([a-p]{32})\'.*codebase=\'file:///usr/share/maitri/default/chromium/crx/$name\.crx\'\ version=\'([^\']+)\' ]] ||
-    fail "updates.xml offers $name.crx from the installed maitri tree" "$app"
-  id=${BASH_REMATCH[1]}
-  [[ ${BASH_REMATCH[2]} == "$(jq -r .version "$expected/manifest.json")" ]] ||
-    fail "updates.xml offers $name at its manifest version"
-  jq -e --arg id "$id" '.ExtensionSettings[$id] | .installation_mode == "force_installed" and .update_url == "file:///usr/share/maitri/default/chromium/crx/updates.xml"' "$crx_policy" >/dev/null ||
-    fail "Chrome's policy installs $name from updates.xml"
-  extension_manifest[$id]=$extension_dir/manifest.json
-done
-[[ $(jq '.ExtensionSettings | length' "$crx_policy") == "$(ls "$ROOT"/default/chromium/extensions | wc -l)" ]] ||
-  fail "Chrome's policy installs only the bundled extensions"
-pass "each bundled extension ships as a current CRX that Chrome's policy installs"
-
 # --- Native messaging hosts ---
 
 # Each host admits exactly the bundled extensions whose scripts message it, and
@@ -116,7 +77,7 @@ for id in "${!extension_manifest[@]}"; do
 done
 pass "each native messaging host admits exactly the bundled extension that talks to it"
 
-# Chromium ships in the base packages, so fresh installs do not go through
+# Helium ships in the base packages, so fresh installs do not go through
 # maitri-install-browser and mark every migration as already applied. The user
 # install has to register the hosts itself.
 home="$test_tmp/home"
@@ -126,7 +87,7 @@ HOME="$home" XDG_CONFIG_HOME="$home/.config" MAITRI_PATH="$ROOT" PATH="$ROOT/bin
 
 for template in "$ROOT"/default/chromium/native-messaging-hosts/*.json; do
   host=$(basename "$template" .json)
-  for profile in chromium BraveSoftware/Brave-Origin; do
+  for profile in net.imput.helium chromium BraveSoftware/Brave-Origin; do
     installed="$home/.config/$profile/NativeMessagingHosts/$host.json"
     [[ -f $installed ]] || fail "a fresh install registers native host $host for $profile"
     path=$(jq -r .path "$installed")
@@ -136,15 +97,17 @@ for template in "$ROOT"/default/chromium/native-messaging-hosts/*.json; do
       fail "native host $host for $profile admits the bundled extension"
   done
 done
-pass "a fresh install registers every native messaging host for Chromium and Brave Origin"
-<<<<<<< HEAD
-=======
+pass "a fresh install registers every native messaging host for Helium, Chromium, and Brave Origin"
 
-# Chrome has no profile on a fresh install, and would make its first on a frame
+# Helium has no profile on a fresh install, and would make its first on a frame
 # of its own, so the user install gives it one on the system title bar.
-jq -e '.browser.custom_chrome_frame == false' "$home/.config/google-chrome/Default/Preferences" >/dev/null ||
-  fail "a fresh install starts Chrome on the system title bar"
+jq -e '.browser.custom_chrome_frame == false' "$home/.config/net.imput.helium/Default/Preferences" >/dev/null ||
+  fail "a fresh install starts Helium on the system title bar"
 pass "a fresh install starts a browser that has no profile yet on the system title bar"
+
+HOME="$home" XDG_CONFIG_HOME="$home/.config" MAITRI_PATH="$ROOT" PATH="$ROOT/bin:$PATH" \
+  "$ROOT/bin/maitri-install-browser-extensions" --check helium ||
+  fail "user setup gives Helium the bundled extension flags and native hosts it checks on selection"
 
 # Switching to a browser repairs its copies of the bundled extensions: the
 # flags file gains the extensions it lacks without losing the user's own flags
@@ -183,34 +146,6 @@ repair brave-origin || fail "a commented-out --load-extension switch can be repa
 [[ $(sed -n 2p "$flags_file") == "--load-extension=$(sed -n 's/^--load-extension=//p' "$ROOT/config/chromium-flags.conf")" ]] ||
   fail "the repair adds a live --load-extension switch" "$(<"$flags_file")"
 pass "switching to a browser repairs the bundled extensions it lacks and keeps the user's own"
-
-# --- WhatsApp Slim ---
-
-# The content script switches WhatsApp Web to its system theme mode, which it
-# only reads at startup, so it reloads once; with the mode already set it must
-# not reload again, or the page would never finish loading.
-if command -v node >/dev/null; then
-  reloads=$(node - "$ROOT/default/chromium/extensions/whatsapp-slim/system-theme.js" <<'JS'
-const fs = require("fs")
-const source = fs.readFileSync(process.argv[2], "utf8")
-const values = new Map()
-const reloads = []
-global.localStorage = {
-  getItem: key => values.get(key),
-  setItem: (key, value) => values.set(key, value),
-}
-for (const run of [1, 2]) {
-  global.location = { reload: () => reloads.push(run) }
-  eval(source)
-}
-process.stdout.write(`${values.get("system-theme-mode")}:${reloads.join(",")}`)
-JS
-  )
-  [[ $reloads == "true:1" ]] || fail "WhatsApp selects its system theme mode and reloads only once" "$reloads"
-  pass "WhatsApp follows the system theme through its slim extension"
-else
-  skip "node is not installed; skipping the WhatsApp Slim content script check"
-fi
 
 # --- System title bar for profiles that already exist ---
 
@@ -255,4 +190,3 @@ set_title_bar >/dev/null || fail "with every browser closed nothing is left to r
 jq -e '.browser.custom_chrome_frame == false' "$brave/Default/Preferences" >/dev/null ||
   fail "the browser is switched once it is closed" "$(cat "$brave/Default/Preferences")"
 pass "existing Chromium profiles that never chose a frame get the system title bar"
->>>>>>> upstream

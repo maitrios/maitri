@@ -4,6 +4,9 @@ set -euo pipefail
 
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/base-test.sh"
 
+export MAITRI_PATH="$ROOT"
+export PATH="$ROOT/bin:$PATH"
+
 tmp_dir=$(mktemp -d)
 trap 'rm -rf "$tmp_dir"' EXIT
 mkdir -p "$tmp_dir/bin" "$tmp_dir/home"
@@ -208,7 +211,4 @@ zoom_ok=$(PATH="$tmp_dir/bin:$PATH" "$ROOT/bin/maitri-webapp-handler-zoom" "zoom
 [[ $zoom_ok == "https://app.zoom.us/wc/join/123456789?pwd=ab%2Fc%3D" ]] ||
   fail "zoom handler joins valid meeting and preserves percent escapes in pwd" "$zoom_ok"
 
-hey_ok=$(PATH="$tmp_dir/bin:$PATH" "$ROOT/bin/maitri-webapp-handler-hey" "MAILTO:user+tag%40example.com?subject=hi&x=1")
-[[ $hey_ok == "https://app.hey.com/messages/new?to=user%2Btag%40example.com" ]] ||
-  fail "hey handler strips mailto case-insensitively and preserves percent escapes without query injection" "$hey_ok"
-pass "zoom and hey protocol handlers validate and encode URL parameters"
+pass "Zoom validates and encodes URL parameters"

@@ -7,7 +7,7 @@
 # a running browser over its singleton socket in tens of milliseconds, where
 # starting one takes hundreds.
 
-default_browser=$(maitri-cmd-default-browser)
+default_browser=$(maitri-cmd-default-browser) || exit 0
 
 # Read Exec= the way maitri-launch-browser does, so this is the browser the
 # launchers would start.
@@ -30,7 +30,7 @@ done
 # Only a Chromium-based browser stays up this way, and only the browser itself:
 # a wrapper in its place may pick a profile the launchers would never reach.
 case $(type -P "$browser") in
-/usr/bin/chromium | /usr/bin/google-chrome-stable | /usr/bin/brave | /usr/bin/brave-origin | /usr/bin/microsoft-edge-stable) ;;
+/usr/bin/helium-browser | /usr/bin/chromium | /usr/bin/google-chrome-stable | /usr/bin/brave | /usr/bin/brave-origin | /usr/bin/microsoft-edge-stable) ;;
 *) exit 0 ;;
 esac
 

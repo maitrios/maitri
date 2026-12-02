@@ -71,6 +71,7 @@ maitri-pkg-add|maitri-pkg-aur-add)
   package=$1
   printf 'pkg:%s\n' "$package" >>"$MAITRI_TEST_INSTALL_LOG"
   case $package in
+  helium-browser-bin) command=helium-browser ;;
   chromium) command=chromium ;;
   firefox) command=firefox ;;
   zen-browser-bin) command=zen-browser ;;
@@ -85,6 +86,7 @@ maitri-install-browser)
   selection=$1
   printf 'browser:%s\n' "$selection" >>"$MAITRI_TEST_INSTALL_LOG"
   case $selection in
+  helium) command=helium-browser ;;
   chromium) command=chromium ;;
   chrome) command=google-chrome-stable ;;
   brave) command=brave ;;
@@ -177,6 +179,7 @@ assert_missing_opens_installer() {
 }
 
 browser_cases=(
+  'helium helium-browser browser:helium'
   'chromium chromium browser:chromium'
   'chrome google-chrome-stable browser:chrome'
   'brave brave browser:brave'
@@ -238,27 +241,12 @@ MAITRI_TEST_REAL_BROWSER_INSTALL=true maitri-default-browser --install chromium 
 [[ $(maitri-default-browser) == "chromium" ]] || fail "Chromium becomes the default after its full installer succeeds"
 cmp -s "$ROOT/config/chromium-flags.conf" "$test_home/.config/chromium-flags.conf" ||
   fail "Chromium browser installer copies the default flags"
-<<<<<<< HEAD
 # maitri doesn't force a theme color on Chromium, so it writes no managed
 # policy and runs no browser retint.
-if grep -E '/etc/chromium|groupadd|usermod|maitri-browser-policy|maitri-theme-set-browser' "$setup_log" >/dev/null; then
-  fail "Chromium browser installer leaves Chromium's policy and theme alone" "$(cat "$setup_log")"
-=======
-# Chrome's installer copies these same flags, and /etc/skel seeds new installs
-# with Chrome's own copy from config/, so the two must not drift apart.
-cmp -s "$ROOT/config/chromium-flags.conf" "$ROOT/config/chrome-flags.conf" ||
-  fail "new installs seed Chrome with the flags Chromium ships"
-grep -Fxq 'sudo:install -d -m 0755 -o root -g root /etc/chromium' "$setup_log" ||
-  fail "Chromium browser installer creates a root-owned Chromium policy parent"
-grep -Fxq 'sudo:install -d -m 0755 -o root -g root /etc/chromium/policies' "$setup_log" ||
-  fail "Chromium browser installer creates a root-owned Chromium policies parent"
 grep -Fxq 'sudo:install -d -m 0755 -o root -g root /etc/chromium/policies/managed' "$setup_log" ||
-  fail "Chromium browser installer creates a root-owned managed policy directory"
-grep -Fxq 'sudo:find /etc/chromium/policies/managed -mindepth 1 -maxdepth 1 ! -user root -exec rm -rf -- {} +' "$setup_log" ||
-  fail "Chromium browser installer drops non-root files from its policy directory"
-if grep -E 'groupadd|usermod|maitri-browser-policy' "$setup_log" >/dev/null; then
-  fail "Chromium browser installer does not create a browser-policy group" "$(cat "$setup_log")"
->>>>>>> upstream
+  fail "Chromium and Helium share the Chromium policy directory"
+if grep -E 'groupadd|usermod|maitri-browser-policy|maitri-theme-set-browser' "$setup_log" >/dev/null; then
+  fail "Chromium browser policy setup leaves group membership and theme alone" "$(cat "$setup_log")"
 fi
 grep -Fxq 'maitri-install-chromium-copy-url:' "$setup_log" ||
   fail "Chromium browser installer registers the Copy URL host"
@@ -344,30 +332,22 @@ maitri-default-editor nvim
 [[ ! -s $install_log && ! -s $terminal_log ]] || fail "installed defaults skip installation"
 pass "installed defaults are selected immediately"
 
-# The bundled extensions reach each browser through copies taken at setup that
-# go stale when an extension or its id changes. Picking an installed Chrome
-# repairs its root-owned policy in a terminal where sudo can prompt; the other
-# browsers repair their own files on the spot; current ones are left alone.
-touch "$installed_dir/google-chrome-stable" "$installed_dir/chromium"
+# Supported browsers repair stale unpacked extensions on selection. Chrome
+# needs signed builds of the extensions and skips unpacked extension repair.
+touch "$installed_dir/google-chrome-stable" "$installed_dir/helium-browser"
 : >"$terminal_log"
 : >"$setup_log"
 MAITRI_TEST_BROWSER_EXTENSIONS_STALE=true maitri-default-browser chrome
-mapfile -d '' -t terminal_args <"$terminal_log"
-[[ ${terminal_args[*]} == "maitri-default-browser --install chrome" ]] ||
-  fail "an installed Chrome with stale extensions opens its repair in a terminal"
-MAITRI_TEST_BROWSER_EXTENSIONS_STALE=true maitri-default-browser --install chrome
-grep -Fxq 'maitri-install-browser-extensions:chrome' "$setup_log" ||
-  fail "an installed Chrome with stale extensions reinstalls them"
-[[ $(maitri-default-browser) == "chrome" ]] || fail "Chrome becomes the default after its extensions are repaired"
-: >"$terminal_log"
+[[ $(maitri-default-browser) == "chrome" ]] || fail "Chrome can be selected without unpacked extensions"
+[[ ! -s $terminal_log ]] || fail "selecting Chrome does not open an extension repair terminal"
+
+MAITRI_TEST_BROWSER_EXTENSIONS_STALE=true maitri-default-browser helium
+[[ ! -s $terminal_log ]] || fail "an installed Helium with stale extensions repairs them without a terminal"
+grep -Fxq 'maitri-install-browser-extensions:helium' "$setup_log" ||
+  fail "an installed Helium with stale extensions reinstalls them"
+[[ $(maitri-default-browser) == "helium" ]] || fail "Helium becomes the default after its extensions are repaired"
 : >"$setup_log"
-MAITRI_TEST_BROWSER_EXTENSIONS_STALE=true maitri-default-browser chromium
-[[ ! -s $terminal_log ]] || fail "an installed Chromium with stale extensions repairs them without a terminal"
-grep -Fxq 'maitri-install-browser-extensions:chromium' "$setup_log" ||
-  fail "an installed Chromium with stale extensions reinstalls them"
-[[ $(maitri-default-browser) == "chromium" ]] || fail "Chromium becomes the default after its extensions are repaired"
-: >"$setup_log"
-maitri-default-browser chrome
+maitri-default-browser helium
 [[ ! -s $terminal_log && ! -s $setup_log ]] || fail "an installed browser with current extensions is selected immediately"
 pass "picking a Chromium-based browser repairs its bundled extensions when they are stale"
 

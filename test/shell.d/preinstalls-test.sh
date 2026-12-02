@@ -152,29 +152,22 @@ mkdir -p "$refresh_bin"
 printf '#!/bin/bash\nexit 0\n' >"$refresh_bin/update-desktop-database"
 printf '#!/bin/bash\nexit 1\n' >"$refresh_bin/maitri-cmd-present"
 chmod +x "$refresh_bin"/*
+# An upgraded system can still have the old China edition marker. The real
+# global list is used on that system too.
 echo cn >"$test_tmp/region"
 region_home="$test_tmp/region-home"
 launchers="$region_home/.local/share/applications"
 mkdir -p "$launchers"
-cp "$ROOT/applications/YouTube.desktop" "$launchers/" # as /etc/skel seeds it
-refresh_region() {
-  HOME="$region_home" PATH="$refresh_bin:$PATH" MAITRI_PATH="$ROOT" MAITRI_REGION_FILE="$test_tmp/region" "$ROOT/bin/maitri-refresh-applications" "$@"
-}
-refresh_region
-[[ -f "$launchers/Bilibili.desktop" && -f "$launchers/Zoom.desktop" ]] || fail "a region installs the launchers on its list"
-for missing in X "Google Maps" Spotify HEY; do
-  [[ ! -e "$launchers/$missing.desktop" ]] || fail "a region installs no launcher its list leaves off" "$missing"
-done
-[[ -f "$launchers/YouTube.desktop" ]] || fail "a region refresh keeps launchers an existing home already has"
-pass "a region installs exactly the launchers on its list"
+printf 'my launcher\n' >"$launchers/My Tool.desktop"
+HOME="$region_home" PATH="$refresh_bin:$PATH" MAITRI_PATH="$ROOT" MAITRI_REGION_FILE="$test_tmp/region" \
+  "$ROOT/bin/maitri-refresh-applications" ||
+  fail "a legacy edition marker does not prevent restoring applications"
 
-# Every shipped launcher is on some region's list, and every list names only
-# shipped launchers, so a new launcher can't silently never install.
-shipped=$(cd "$ROOT/applications" && ls -- *.desktop | sed 's/\.desktop$//' | sort)
-listed() { sed -e 's/[[:space:]]*#.*//' -e '/^[[:space:]]*$/d' "$1" | sort; }
-[[ $(cat "$ROOT"/default/regions/*/applications | listed /dev/stdin | uniq) == "$shipped" ]] || fail "every shipped launcher is on some region's list"
-for list in "$ROOT"/default/regions/*/applications; do
-  unknown=$(comm -13 <(echo "$shipped") <(listed "$list"))
-  [[ -z $unknown ]] || fail "a regional launcher list names only shipped launchers" "$list: $unknown"
+for app in "Game Vibes" DeepSeek Qwen Zoom; do
+  [[ -f "$launchers/$app.desktop" ]] || fail "restoring preinstalls includes $app"
 done
-pass "launcher lists match the shipped launchers"
+for app in Amap Basecamp Bilibili "Google Maps" HEY WhatsApp Weibo X; do
+  [[ ! -e "$launchers/$app.desktop" ]] || fail "restoring preinstalls does not revive $app"
+done
+[[ $(<"$launchers/My Tool.desktop") == "my launcher" ]] || fail "refresh keeps a user's launcher"
+pass "a retired profile uses the global list and preserves user launchers"
