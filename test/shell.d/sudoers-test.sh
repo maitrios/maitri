@@ -17,7 +17,7 @@ trap 'rm -rf "$test_tmp"' EXIT
 # drop-in needs a row: the grant it carries is reviewed here or nowhere.
 declare -A expected=(
   [maitri-chromium-claude]='%wheel ALL=(root) NOPASSWD: /usr/bin/maitri-install-chromium-claude ""'
-  [maitri-dns]='%wheel ALL=(root) NOPASSWD: /usr/bin/maitri-dns Cloudflare, /usr/bin/maitri-dns Google, /usr/bin/maitri-dns AliDNS, /usr/bin/maitri-dns DHCP'
+  [maitri-dns]='%wheel ALL=(root) NOPASSWD: /usr/bin/maitri-dns Cloudflare, /usr/bin/maitri-dns Google, /usr/bin/maitri-dns DHCP'
   [maitri-locale-generate]="%wheel ALL=(root) NOPASSWD: $(jq -rs 'add | keys | map("/usr/bin/maitri-locale-generate " + .) | join(", ")' "$registry" "$ROOT/default/i18n/regions.json")"
   [maitri-passwd-tries]='Defaults passwd_tries=10'
   [maitri-sudo-no-lecture]='Defaults lecture=never'
@@ -275,7 +275,6 @@ while IFS='|' read -r dropin command arg want; do
 done <<'ROWS'
 maitri-dns|maitri-dns|Cloudflare|sudo /usr/bin/maitri-dns Cloudflare
 maitri-dns|maitri-dns|Google|sudo /usr/bin/maitri-dns Google
-maitri-dns|maitri-dns|AliDNS|sudo /usr/bin/maitri-dns AliDNS
 maitri-dns|maitri-dns|DHCP|sudo /usr/bin/maitri-dns DHCP
 maitri-dns|maitri-dns|cloudflare|sudo /usr/bin/maitri-dns Cloudflare
 maitri-dns|maitri-dns|Custom|pkexec /usr/bin/maitri-dns Custom
@@ -315,7 +314,7 @@ expect_rejected() {
   [[ -z $got ]] || fail "$2 rejects '${*:3}' before elevating" "got: $got"
 }
 
-for bad in Quad9 "Cloudflare;id" "Cloudflare Google"; do
+for bad in AliDNS Quad9 "Cloudflare;id" "Cloudflare Google"; do
   expect_rejected maitri-dns maitri-dns "$bad"
 done
 expect_rejected maitri-dns maitri-dns Cloudflare Google
