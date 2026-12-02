@@ -59,7 +59,6 @@ mkdir -p "$(dirname "$SNAPPER_CONF_PATH")"
 printf 'SNAPPER_CONFIGS="%s"\n' "$snapper_configs" >"$SNAPPER_CONF_PATH"
 chmod 0644 "$SNAPPER_CONF_PATH"
 
-<<<<<<< HEAD
 # The root config keeps TIMELINE_CREATE="no", so the timeline timer only ever
 # snapshots /home; without a home config there is nothing for it to do.
 if [[ $snapper_configs == *home* ]]; then
@@ -68,13 +67,3 @@ else
   systemctl disable --now snapper-timeline.timer >/dev/null 2>&1 || true
 fi
 systemctl enable --now snapper-cleanup.timer limine-snapper-sync.service >/dev/null 2>&1 || true
-=======
-systemctl disable --now snapper-timeline.timer >/dev/null 2>&1 || true
-# Limine lists snapshots through limine-snapper-sync. systemd-boot's snapshot
-# entries come from maitri-boot-sync instead.
-units=(snapper-cleanup.timer)
-if [[ $(maitri-boot-backend) != systemd-boot ]]; then
-  units+=(limine-snapper-sync.service)
-fi
-systemctl enable --now "${units[@]}" >/dev/null 2>&1 || true
->>>>>>> upstream

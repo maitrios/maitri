@@ -2,41 +2,13 @@
 
 # maitri:summary=Print the active maitri package channel
 
-<<<<<<< HEAD
 # Arch packages always come from the official mirrors, so the channel is
 # decided by which [maitri] repository pacman.conf points at: a GitHub
 # Release per channel on maitrios/maitri-pkgs.
-if grep -q "maitrios/maitri-pkgs/releases/download/stable" /etc/pacman.conf; then
+if grep -Eq '^[[:space:]]*Server[[:space:]]*=[[:space:]]*https://github\.com/maitrios/maitri-pkgs/releases/download/stable[[:space:]]*$' /etc/pacman.conf; then
   echo stable
-elif grep -q "maitrios/maitri-pkgs/releases/download/edge" /etc/pacman.conf; then
+elif grep -Eq '^[[:space:]]*Server[[:space:]]*=[[:space:]]*https://github\.com/maitrios/maitri-pkgs/releases/download/edge[[:space:]]*$' /etc/pacman.conf; then
   echo edge
 else
   echo unknown
-=======
-# Arch Linux ARM's mirrors are the same hosts with an arm- prefix.
-if grep -Eq '^[[:space:]]*Server[[:space:]]*=[[:space:]]*https://(arm-)?stable-mirror\.maitri\.org/' /etc/pacman.d/mirrorlist; then
-  mirror="stable"
-elif grep -Eq '^[[:space:]]*Server[[:space:]]*=[[:space:]]*https://(arm-)?rc-mirror\.maitri\.org/' /etc/pacman.d/mirrorlist; then
-  mirror="rc"
-elif grep -Eq '^[[:space:]]*Server[[:space:]]*=[[:space:]]*https://(arm-)?mirror\.maitri\.org/' /etc/pacman.d/mirrorlist; then
-  mirror="edge"
-else
-  mirror="unknown"
-fi
-
-if grep -Eq '^[[:space:]]*Server[[:space:]]*=[[:space:]]*https://pkgs\.maitri\.org/stable/' /etc/pacman.conf; then
-  pkgs="stable"
-elif grep -Eq '^[[:space:]]*Server[[:space:]]*=[[:space:]]*https://pkgs\.maitri\.org/rc/' /etc/pacman.conf; then
-  pkgs="rc"
-elif grep -Eq '^[[:space:]]*Server[[:space:]]*=[[:space:]]*https://pkgs\.maitri\.org/edge/' /etc/pacman.conf; then
-  pkgs="edge"
-else
-  pkgs="unknown"
-fi
-
-if [[ $mirror == $pkgs ]]; then
-  echo $mirror
-else
-  echo "$mirror / $pkgs"
->>>>>>> upstream
 fi

@@ -14,13 +14,9 @@ mkdir -p "$stub_bin"
 # Behavior is driven by env vars so each case can pick its failure point:
 # KEYRING_TEST_PKG_MISSING     exit status of maitri-pkg-missing (default 1: installed)
 # KEYRING_TEST_LIST_FAIL_ON    which --list-keys call fails, counted per run (default: none)
-<<<<<<< HEAD
 # KEYRING_TEST_MAITRI_TRUST    L when maitri's key carries a local signature (default), empty when not
 # KEYRING_TEST_MAITRI_LSIGN    what --lsign-key leaves on maitri's key (default L)
 # KEYRING_TEST_FETCH_STATUS    exit status of curl fetching maitri's key (default 0)
-=======
-# KEYRING_TEST_WKD_STATUS      exit status of the WKD lookup of maitri's key (default 0)
->>>>>>> upstream
 # KEYRING_TEST_REINSTALL_STATUS exit status of the archlinux-keyring refresh (default 0)
 # KEYRING_TEST_WARN=1          pacman prints --needed's notice and another warning
 # KEYRING_TEST_ALARM_TRUST     starting validity of the Arch Linux ARM key: f (trusted),
@@ -106,12 +102,6 @@ if [[ $1 == "pacman-key" && $2 == "--list-keys" ]]; then
   exit 0
 fi
 
-<<<<<<< HEAD
-=======
-if [[ $1 == "pacman-key" && $2 == "--add" ]]; then
-  exit 0
-fi
->>>>>>> upstream
 
 if [[ $1 == "pacman-key" && $2 == "--lsign-key" ]]; then
   exit 0
@@ -192,27 +182,8 @@ exit 0
 SH
 chmod +x "$stub_bin/maitri-pkg-add"
 
-<<<<<<< HEAD
 # The platform's keyrings list and maitri-keyring's copy of the key are read
 # at fixed paths; the test runs a copy rewritten to read fixtures there.
-=======
-# maitri's key comes from its WKD, looked up by an unprivileged gpg.
-cat >"$stub_bin/gpg" <<'SH'
-#!/bin/bash
-
-if [[ " $* " == *" --locate-external-keys "* ]]; then
-  printf 'wkd\t%s\n' "${*: -1}" >>"$KEYRING_TEST_LOG"
-  exit "${KEYRING_TEST_WKD_STATUS:-0}"
-fi
-[[ " $* " != *" --export "* ]] || echo "key"
-exit 0
-SH
-printf '#!/bin/bash\nexit "${KEYRING_TEST_GPGCONF_STATUS:-0}"\n' >"$stub_bin/gpgconf"
-chmod +x "$stub_bin/gpg" "$stub_bin/gpgconf"
-
-# The platform's keyrings list is read at a fixed path; the test runs a copy
-# rewritten to read a fixture there.
->>>>>>> upstream
 platform_keyrings="$test_tmp/platform-keyrings"
 packaged_key="$test_tmp/maitri.gpg"
 sed -e "s|/usr/share/maitri-platform/keyrings|$platform_keyrings|" \
@@ -222,15 +193,12 @@ chmod +x "$test_tmp/maitri-update-keyring"
 
 run_keyring() {
   printf '%s\n' "${KEYRING_TEST_ALARM_TRUST-f}" >"$test_tmp/alarm-trust"
-<<<<<<< HEAD
   printf '%s\n' "${KEYRING_TEST_MAITRI_TRUST-L}" >"$test_tmp/maitri-trust"
-=======
   rm -f "$test_tmp/synced"
->>>>>>> upstream
   KEYRING_TEST_LOG="$log_file" \
     KEYRING_TEST_DIR="$test_tmp" \
     MAITRI_PATH="$ROOT" \
-    PATH="$stub_bin:$PATH" \
+    PATH="$stub_bin:$ROOT/bin:$PATH" \
     "$test_tmp/maitri-update-keyring" "$@"
 }
 
@@ -297,17 +265,6 @@ for listed in 'example-keyring;reboot' '../example-keyring' 'example' '-Syu-keyr
 done
 pass "update-keyring skips a platform list line naming anything but a keyring package, with a warning"
 
-<<<<<<< HEAD
-# Key and package missing: the key is fetched from maitri-pkgs, signed, and
-# verified at the end.
-: >"$log_file"
-rm -f "$test_tmp/list-calls"
-KEYRING_TEST_PKG_MISSING=0 KEYRING_TEST_MAITRI_TRUST= KEYRING_TEST_LIST_FAIL_ON=1 run_keyring >"$test_tmp/populate.out"
-
-grep -F "Keys are correct" "$test_tmp/populate.out" >/dev/null ||
-  fail "update-keyring bootstraps a missing keyring and reports success" "$(cat "$test_tmp/populate.out")"
-for expected in $'^curl\thttps://raw.githubusercontent.com/maitrios/maitri-pkgs/' $'pacman-key\t--add\t' $'lsign-key\tB15B4ED7BC9470F1710484ABB9562AC7D0D9EA1F' $'pkg-add\tmaitri-keyring'; do
-=======
 # A pacman.conf that dropped a platform repository before the platform package
 # caught up leaves its installed keyring with nothing to install it from.
 printf '%s\n' retired-keyring example-keyring >"$platform_keyrings"
@@ -351,23 +308,20 @@ fi
 rm -f "$platform_keyrings"
 pass "update-keyring skips an installed platform keyring no configured repository carries, with a warning"
 
-# Key and package missing: the full populate path runs and verifies at the end,
-# even when stopping the lookup's gpg daemons fails.
+# Key and package missing: the key is fetched from maitri-pkgs, signed, and
+# verified at the end.
 : >"$log_file"
 rm -f "$test_tmp/list-calls"
-KEYRING_TEST_PKG_MISSING=0 KEYRING_TEST_GPGCONF_STATUS=1 run_keyring >"$test_tmp/populate.out" 2>&1 ||
-  fail "update-keyring populates a missing keyring even when stopping gpg's daemons fails" "$(cat "$test_tmp/populate.out")"
+KEYRING_TEST_PKG_MISSING=0 KEYRING_TEST_MAITRI_TRUST= KEYRING_TEST_LIST_FAIL_ON=1 run_keyring >"$test_tmp/populate.out"
 
 grep -F "Keys are correct" "$test_tmp/populate.out" >/dev/null ||
-  fail "update-keyring populates a missing keyring and reports success" "$(cat "$test_tmp/populate.out")"
-for expected in $'^wkd\tpkgs@omarchy.org$' $'pacman-key\t--add' 'lsign-key' $'pkg-add\tmaitri-keyring'; do
->>>>>>> upstream
+  fail "update-keyring bootstraps a missing keyring and reports success" "$(cat "$test_tmp/populate.out")"
+for expected in $'^curl\thttps://raw.githubusercontent.com/maitrios/maitri-pkgs/' $'pacman-key\t--add\t' $'lsign-key\tB15B4ED7BC9470F1710484ABB9562AC7D0D9EA1F' $'pkg-add\tmaitri-keyring'; do
   grep -Eq "$expected" "$log_file" ||
     fail "update-keyring bootstraps a missing keyring and reports success" "$(cat "$log_file")"
 done
 pass "update-keyring bootstraps a missing keyring from maitri-pkgs and reports success"
 
-<<<<<<< HEAD
 # A key that is present but never locally signed is untrusted: maitri-keyring's
 # own copy is populated, and nothing is fetched.
 : >"$log_file"
@@ -384,36 +338,20 @@ pass "update-keyring populates a present but unsigned key from maitri-keyring"
 # A failed fetch must stop the script, not end in "Keys are correct".
 : >"$log_file"
 rm -f "$test_tmp/list-calls"
-if KEYRING_TEST_PKG_MISSING=0 KEYRING_TEST_MAITRI_TRUST= KEYRING_TEST_LIST_FAIL_ON=1 KEYRING_TEST_FETCH_STATUS=22 \
+mkdir "$test_tmp/scratch"
+if TMPDIR="$test_tmp/scratch" KEYRING_TEST_PKG_MISSING=0 KEYRING_TEST_MAITRI_TRUST= KEYRING_TEST_LIST_FAIL_ON=1 KEYRING_TEST_FETCH_STATUS=22 \
   run_keyring >"$test_tmp/recv.out" 2>&1; then
   fail "update-keyring fails when the key cannot be fetched"
-=======
-# A failed WKD lookup must stop the script, not end in "Keys are correct".
-: >"$log_file"
-rm -f "$test_tmp/list-calls"
-mkdir -p "$test_tmp/scratch"
-if KEYRING_TEST_PKG_MISSING=0 KEYRING_TEST_WKD_STATUS=1 KEYRING_TEST_GPGCONF_STATUS=1 TMPDIR="$test_tmp/scratch" run_keyring >"$test_tmp/recv.out" 2>&1; then
-  fail "update-keyring fails when the WKD lookup fails"
->>>>>>> upstream
 fi
 [[ -z $(ls -A "$test_tmp/scratch") ]] ||
-  fail "update-keyring removes its temporary keyring when the WKD lookup fails" "$(ls -A "$test_tmp/scratch")"
+  fail "update-keyring removes the temporary key file when the fetch fails" "$(ls -A "$test_tmp/scratch")"
 if grep -F "Keys are correct" "$test_tmp/recv.out" >/dev/null; then
-<<<<<<< HEAD
   fail "update-keyring fails when the key cannot be fetched" "$(cat "$test_tmp/recv.out")"
 fi
 if grep -q 'lsign-key' "$log_file"; then
   fail "update-keyring stops at the failed fetch instead of signing anyway" "$(cat "$log_file")"
 fi
 pass "update-keyring fails when the key cannot be fetched"
-=======
-  fail "update-keyring fails when the WKD lookup fails" "$(cat "$test_tmp/recv.out")"
-fi
-if grep -q 'lsign-key' "$log_file"; then
-  fail "update-keyring stops at the failed lookup instead of signing anyway" "$(cat "$log_file")"
-fi
-pass "update-keyring fails when the WKD lookup fails"
->>>>>>> upstream
 
 # A failed archlinux-keyring reinstall must not end in success either.
 : >"$log_file"

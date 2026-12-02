@@ -14,8 +14,13 @@ systemctl enable \
   systemd-resolved.service \
   NetworkManager.service \
   power-profiles-daemon.service \
-  systemd-oomd.service \
-  maitri-shutdown-ramfs.timer
+  systemd-oomd.service
+
+# The timer arrives with maitri-settings. Existing machines enable it through
+# migration 1795441583 once the package ships the unit.
+if [[ -f /etc/systemd/system/maitri-shutdown-ramfs.timer ]]; then
+  systemctl enable maitri-shutdown-ramfs.timer
+fi
 
 # Don't let network-online.target hold up graphical.target waiting for
 # DHCP/Wi-Fi association. Nothing in the session needs to block on the network.

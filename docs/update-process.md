@@ -129,15 +129,20 @@ maitri-update
   │  installed but unconfigured fails the snapshot loudly, pointing at
   │  install/config/snapper.sh, and the update continues without one)
   ├─ maitri-update-stay-awake start
+  ├─ fast-forward a linked dev checkout
+  ├─ refresh the signing keyrings
   ├─ run system-package updates
   ├─ restart the shell when migrations are pending, so they reach current code
   ├─ run migrations
-  ├─ automatically remove orphan packages and run log analysis
+  ├─ automatically remove orphan packages, repair bat’s theme cache,
+  │  report pending package configs, and refresh the wallpaper manifest
+  ├─ analyze the update log starting after any channel switch output
   ├─ clear the shell update indicator: the update just installed what it showed
   ├─ restart marked services and the shell
   ├─ run the post-update hook, then update mise tools (a failed tool update
   │  warns and the update continues)
   ├─ update AUR packages (a failed AUR update warns and the update continues)
+  ├─ quietly restart the browser
   ├─ maitri-update-boot, then stop the keepalive
   │    └─ the platform's boot package proves the boot files boot the updated system
   ├─ maitri-update-stay-awake stop
@@ -252,12 +257,12 @@ update icon launches `maitri-update` in a floating terminal.
 ## Channels and versions
 
 Updates install whatever the active channel points at. `maitri-channel-set
-<stable|edge|dev>` switches channels: the two package channels select
-which pacman repo the mirrorlist points at (and swap between the `maitri` and
+<stable|edge|dev>` switches channels: Stable and Edge select which GitHub
+Release supplies the `[maitri]` pacman repository (and swap between the `maitri` and
 `maitri-dev` packages through a guard-allowed pacman run), while `dev` links
 the runtime to a git checkout via the dev-link mechanism, after which
 `maitri update` fast-forwards that checkout instead of upgrading a package.
-The refresh before that swap ignores `maitri-dev` and `maitri-settings-dev` on stable, so an old build of them still listed in those repositories can't replace an edge machine's tree before the swap installs the release.
+The refresh before that swap ignores `maitri-dev` and `maitri-settings-dev` on Stable, so an old build of them still listed in that repository can't replace an edge machine's tree before the swap installs the release.
 Channel switching runs the `pre-refresh-pacman` hook once, during its refresh
 step, after the package config is re-synced and before the refresh transaction. It does not run if the switch fails earlier.
 
@@ -265,8 +270,8 @@ x86_64 has a pacman.conf and mirrorlist for each channel, `default/pacman/pacman
 
 There is no version file at runtime. `maitri-version` derives the version from
 `pacman -Q` on whichever package is installed, or reports `dev (<hash>)` for a
-linked checkout, and `maitri-version-channel` sniffs the mirrorlist and
-pacman.conf to answer which channel is active.
+linked checkout. `maitri-version-channel` reads the active maitri repository
+URL in pacman.conf to identify the package channel.
 
 ## Update-related binaries
 

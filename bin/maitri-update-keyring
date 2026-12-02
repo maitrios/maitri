@@ -3,7 +3,6 @@
 # maitri:summary=Ensure the maitri, Arch and (on aarch64) Arch Linux ARM keyring packages are installed and populated
 # maitri:requires-sudo=true
 
-<<<<<<< HEAD
 # maitri-update runs this under set -e as a trusted pre-step, so a failed fetch
 # or a broken keyring has to stop this script here, not surface later as
 # signature errors in the middle of the main transaction.
@@ -27,38 +26,14 @@ if maitri-pkg-missing maitri-keyring || ! maitri_key_trusted; then
   if [[ -f /usr/share/pacman/keyrings/maitri.gpg ]]; then
     sudo pacman-key --populate maitri
   elif ! sudo pacman-key --list-keys "$MAITRI_KEY_FINGERPRINT" &>/dev/null; then
-    keyfile=$(mktemp)
-    curl -fsSL "$MAITRI_KEY_URL" -o "$keyfile"
-    sudo pacman-key --add "$keyfile"
-    rm -f "$keyfile"
+    (
+      keyfile=$(mktemp)
+      trap 'rm -f "$keyfile"' EXIT
+      curl -fsSL "$MAITRI_KEY_URL" -o "$keyfile"
+      sudo pacman-key --add "$keyfile"
+    )
   fi
   sudo pacman-key --lsign-key "$MAITRI_KEY_FINGERPRINT"
-=======
-# maitri-update runs this under set -e as a trusted pre-step, so a failed key
-# lookup or a broken keyring has to stop this script here, not surface later as
-# signature errors in the middle of the main transaction.
-set -euo pipefail
-
-# maitri's packaging key comes from maitri's own Web Key Directory for
-# pkgs@omarchy.org, never a public keyserver, so it is always the current key
-# with its current subkeys. Only the pinned fingerprint is added: a different
-# key there fails the lsign below instead of being trusted.
-# A subshell, so its trap cleans up the temporary keyring and its gpg daemons
-# however a step fails under set -e. A failed daemon kill must neither skip
-# the removal nor replace the subshell's own exit status.
-add_maitri_key() (
-  GNUPGHOME=$(mktemp -d)
-  export GNUPGHOME
-  trap 'gpgconf --kill all 2>/dev/null || true; rm -rf "$GNUPGHOME"' EXIT
-  gpg --batch --quiet --auto-key-locate clear,nodefault,wkd --locate-external-keys pkgs@omarchy.org
-  gpg --batch --export 40DFB630FF42BCFFB047046CF0134EE680CAC571 >"$GNUPGHOME/maitri.gpg"
-  sudo pacman-key --add "$GNUPGHOME/maitri.gpg"
-)
-
-if maitri-pkg-missing maitri-keyring || ! sudo pacman-key --list-keys 40DFB630FF42BCFFB047046CF0134EE680CAC571 &>/dev/null; then
-  add_maitri_key
-  sudo pacman-key --lsign-key 40DFB630FF42BCFFB047046CF0134EE680CAC571
->>>>>>> upstream
 
   # This is generally not a good idea, but this is a special case because we're going to be updating
   # the full set of packages in maitri-update-system-pkgs right after this (and it needs latest keyring)!
@@ -147,17 +122,10 @@ if maitri-hw-aarch64 && ! alarm_key_trusted; then
   exit 1
 fi
 
-<<<<<<< HEAD
 # Say "correct" only once the key verifiably is trusted: before the failure
 # checks above, a failed fetch or reinstall still ended here with exit 0.
 if ! maitri_key_trusted; then
   echo "maitri's signing key $MAITRI_KEY_FINGERPRINT is still not trusted" >&2
   exit 1
 fi
-echo "Keys are correct"
-=======
-# Say "correct" only once the key verifiably is: before the failure checks
-# above, a failed recv or reinstall still ended here with exit 0.
-sudo pacman-key --list-keys 40DFB630FF42BCFFB047046CF0134EE680CAC571 >/dev/null
 echo "$(maitri-i18n update.keysCorrect)"
->>>>>>> upstream

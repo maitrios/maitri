@@ -30,6 +30,8 @@ steps=(
   maitri-restart-browser
   maitri-update-mise
   maitri-update-orphan-pkgs
+  maitri-update-bat-cache
+  maitri-update-pacnew
   maitri-update-wallpapers
   maitri-update-analyze-logs
   maitri-done
@@ -96,6 +98,8 @@ expected_steps() {
     ${2-maitri-restart-shell} \
     maitri-migrate \
     maitri-update-orphan-pkgs \
+    maitri-update-bat-cache \
+    maitri-update-pacnew \
     maitri-update-wallpapers \
     maitri-update-analyze-logs \
     maitri-done \

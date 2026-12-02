@@ -85,11 +85,10 @@ for platform in x86; do
 done
 pass "maitri-version-channel names the channel of the x86 templates"
 
-printf '# Server = https://stable-mirror.omarchy.org/$repo/os/$arch\nServer = https://mirror.omarchy.org/$repo/os/$arch\n' >"$work/mirrorlist"
-printf '[maitri]\n# Server = https://pkgs.omarchy.org/stable/$arch\nServer = https://pkgs.omarchy.org/edge/$arch\n' >"$work/pacman.conf"
+printf '[maitri]\n# Server = https://github.com/maitrios/maitri-pkgs/releases/download/stable\nServer = https://github.com/maitrios/maitri-pkgs/releases/download/edge\n' >"$work/pacman.conf"
 said=$(bash "$work/version-channel")
-[[ $said == "edge" ]] || fail "maitri-version-channel ignores commented-out mirror and repo lines" "$said"
-pass "maitri-version-channel ignores commented-out mirror and repo lines"
+[[ $said == "edge" ]] || fail "maitri-version-channel ignores commented-out repository lines" "$said"
+pass "maitri-version-channel ignores commented-out repository lines"
 
 # ── install finalization ─────────────────────────────────────────────────────
 
