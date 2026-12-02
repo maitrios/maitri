@@ -129,15 +129,20 @@ maitri-update
   │  installed but unconfigured fails the snapshot loudly, pointing at
   │  install/config/snapper.sh, and the update continues without one)
   ├─ maitri-update-stay-awake start
+  ├─ fast-forward a linked dev checkout
+  ├─ refresh the signing keyrings
   ├─ run system-package updates
   ├─ restart the shell when migrations are pending, so they reach current code
   ├─ run migrations
-  ├─ automatically remove orphan packages and run log analysis
+  ├─ automatically remove orphan packages, repair bat’s theme cache,
+  │  report pending package configs, and refresh the wallpaper manifest
+  ├─ analyze the update log starting after any channel switch output
   ├─ clear the shell update indicator: the update just installed what it showed
   ├─ restart marked services and the shell
   ├─ run the post-update hook, then update mise tools (a failed tool update
   │  warns and the update continues)
   ├─ update AUR packages (a failed AUR update warns and the update continues)
+  ├─ quietly restart the browser
   ├─ maitri-update-boot, then stop the keepalive
   │    └─ the platform's boot package proves the boot files boot the updated system
   ├─ maitri-update-stay-awake stop
@@ -252,25 +257,21 @@ update icon launches `maitri-update` in a floating terminal.
 ## Channels and versions
 
 Updates install whatever the active channel points at. `maitri-channel-set
-<stable|rc|edge|dev>` switches channels: the three package channels select
-which pacman repo the mirrorlist points at (and swap between the `maitri` and
+<stable|edge|dev>` switches channels: Stable and Edge select which GitHub
+Release supplies the `[maitri]` pacman repository (and swap between the `maitri` and
 `maitri-dev` packages through a guard-allowed pacman run), while `dev` links
 the runtime to a git checkout via the dev-link mechanism, after which
 `maitri update` fast-forwards that checkout instead of upgrading a package.
-The refresh before that swap ignores `maitri-dev` and `maitri-settings-dev` on stable and rc, so an old build of them still listed in those repositories can't replace an edge machine's tree before the swap installs the release.
+The refresh before that swap ignores `maitri-dev` and `maitri-settings-dev` on Stable, so an old build of them still listed in that repository can't replace an edge machine's tree before the swap installs the release.
 Channel switching runs the `pre-refresh-pacman` hook once, during its refresh
 step, after the package config is re-synced and before the refresh transaction. It does not run if the switch fails earlier.
 
-<<<<<<< HEAD
 x86_64 has a pacman.conf and mirrorlist for each channel, `default/pacman/pacman-<channel>.conf` and `mirrorlist-<channel>` (stable and edge), and a channel change or install finalization copies them into place whole (`install/helpers/pacman.sh`); a channel change backs up the old pair first. maitri builds no ARM packages yet (maitrios/maitri#7), so ARM platforms have no templates and are refused before anything changes. A channel change refuses a channel without both files before anything changes. `maitri-reinstall-pkgs` resets to the default channel (`maitri_pacman_default_channel`: stable) and installs the default packages; install finalization does the same when the install's channel has no templates.
-=======
-Every platform has its own pacman.conf and mirrorlist for each channel it offers (x86_64 and aarch64 stable, rc and edge; Apple Silicon too, below), and a channel change or install finalization copies them into place whole, the same way on every platform (`install/helpers/pacman.sh`); a channel change backs up the old pair first. x86_64's are `default/pacman/pacman-<channel>.conf` and `mirrorlist-<channel>`; Snapdragon and other aarch64 machines use `default/pacman/aarch64/`, the same files with Arch Linux ARM's repositories and maitri's mirror of them for that channel (`arm-mirror.omarchy.org`, `arm-rc-mirror.omarchy.org`, `arm-stable-mirror.omarchy.org`), maitri's repository ahead of Arch Linux ARM's, as x86_64 puts it ahead of Arch's (migration 1791403252 reorders existing machines the same way, and a refresh can then move a package maitri also publishes to maitri's build, downgrading it if that build is older); Apple Silicon uses `default/pacman/aarch64-apple/`, which puts maitri ahead of Arch Linux ARM. Apple Silicon has stable, rc and edge templates (its rc and stable use `pkgs.omarchy.org/<channel>` and `arm-<channel>-mirror.omarchy.org`); its packages reach rc by promotion from edge, and stable by promotion from rc. A channel change refuses a channel without both files for the platform before anything changes. On aarch64, `maitri-channel-set` refuses to link a dev checkout without `bin/maitri-hw-platform` and `install/helpers/pacman.sh`, whose own refresh would write the x86_64 templates. `maitri-reinstall-pkgs` resets to the platform's default channel (`maitri_pacman_default_channel`: stable, or edge on Apple Silicon) and installs its default packages; install finalization does the same when the install's channel has no templates for the platform.
->>>>>>> upstream
 
 There is no version file at runtime. `maitri-version` derives the version from
 `pacman -Q` on whichever package is installed, or reports `dev (<hash>)` for a
-linked checkout, and `maitri-version-channel` sniffs the mirrorlist and
-pacman.conf to answer which channel is active.
+linked checkout. `maitri-version-channel` reads the active maitri repository
+URL in pacman.conf to identify the package channel.
 
 ## Update-related binaries
 

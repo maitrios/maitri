@@ -22,11 +22,7 @@ declare -A expected=(
   [maitri-passwd-tries]='Defaults passwd_tries=10'
   [maitri-sudo-no-lecture]='Defaults lecture=never'
   [maitri-sudo-timeout]='Defaults timestamp_timeout=10'
-<<<<<<< HEAD
-=======
-  [maitri-theme-browser]='%wheel ALL=(root) NOPASSWD: /usr/bin/maitri-theme-set-browser-policy [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'
   [maitri-theme-splash]='%wheel ALL=(root) NOPASSWD: /usr/bin/maitri-theme-set-splash-colors [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f] [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f] [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f] [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'
->>>>>>> upstream
   [maitri-tzupdate]='%wheel ALL=(root) NOPASSWD: /usr/bin/timedatectl ^set-timezone [A-Za-z0-9_+][A-Za-z0-9_+.-]*(/[A-Za-z0-9_+][A-Za-z0-9_+.-]*)*$'
 )
 

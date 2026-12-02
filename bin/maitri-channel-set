@@ -57,13 +57,8 @@ validate_dev_region() {
 
   # The refresh after linking needs a runnable helper and every fragment, not
   # just a directory with the region's name: dev refreshes edge, and leaving
-<<<<<<< HEAD
   # dev later refreshes stable with this checkout's tools.
-  local profile="$checkout/default/regions/$region/pacman" fragment supported=true
-=======
-  # dev later refreshes stable or rc with this checkout's tools.
   local profile="$checkout/default/regions/$region/pacman$suffix" fragment supported=true
->>>>>>> upstream
   [[ -x $checkout/bin/maitri-apply-pacman ]] || supported=false
   for fragment in maitri-{stable,edge}.prepend mirrorlist-{stable,edge}.prepend; do
     [[ -r $profile/$fragment ]] || supported=false
