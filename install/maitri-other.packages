@@ -39,7 +39,6 @@ pipewire-alsa
 pipewire-jack
 pipewire-libcamera
 pipewire-pulse
-qt6-wayland
 snapper
 sof-firmware
 thermald
