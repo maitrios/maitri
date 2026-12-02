@@ -1453,7 +1453,7 @@ import fcntl, math, mmap, os, struct, sys, time, zlib
 
 tty, icon_file, go, mask = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
 KDSETMODE, KDGETMODE, KD_TEXT, KD_GRAPHICS = 0x4B3A, 0x4B3B, 0, 1
-background, color = bytes.fromhex("1a1b26"), bytes.fromhex("9ece6a")
+background, color = bytes.fromhex("0f0a18"), bytes.fromhex("b08cff")
 
 # Setup's finished icon, which comes only once it has finished.
 while not os.path.exists(icon_file):
@@ -1499,8 +1499,9 @@ def pixel(rgb):
 frame = bytes(picture(pixel(background), pixel(color), stride))
 screen = mmap.mmap(fb, stride * yres)
 
-# The top left square's middle, in the icon's colour or not.
-probe = edge(top + row / 2) * stride + edge(left + column / 2) * 4
+# Probe the middle of the first occupied square in the top row.
+first_column = mask[0].index("1")
+probe = edge(top + row / 2) * stride + edge(left + (first_column + 0.5) * column) * 4
 channels = struct.pack("<I", 0xFF << red | 0xFF << green | 0xFF << blue)
 def shows_icon():
   return all(a & m == b & m for a, b, m in zip(screen[probe:probe + 4], pixel(color), channels))
