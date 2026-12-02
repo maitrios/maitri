@@ -41,11 +41,6 @@ done_file="$work_dir/done"
 : >"$selection_file"
 trap 'rm -rf "$work_dir"' EXIT
 
-<<<<<<< HEAD
-payload=$(jq -nc --arg prompt "$prompt" --arg selectionFile "$selection_file" --arg doneFile "$done_file" --arg width "$menu_width" '
-  { prompt: $prompt, selectionFile: $selectionFile, doneFile: $doneFile }
-  + (if $width == "" then {} else { width: ($width | tonumber) } end)')
-=======
 payload=$(jq -nc \
   --arg prompt "$prompt" \
   --arg selectionFile "$selection_file" \
@@ -53,14 +48,12 @@ payload=$(jq -nc \
   --arg width "$menu_width" \
   '
     {
-      mode: "input",
       prompt: $prompt,
       selectionFile: $selectionFile,
       doneFile: $doneFile
     }
     + (if ($width | length) > 0 then { width: ($width | tonumber? // 0 | trunc) } else {} end)
   ')
->>>>>>> upstream
 
 maitri-launch-vicinae "vicinae://launch/@maitrios/maitri/menu-input?fallbackText=$(jq -rn --arg p "$payload" '$p | @uri')" >/dev/null
 

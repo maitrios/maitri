@@ -33,11 +33,6 @@ GROUP_DESCRIPTIONS[audio]="Audio input and output controls"
 GROUP_DESCRIPTIONS[bar]="maitri shell bar layout and settings"
 GROUP_DESCRIPTIONS[battery]="Battery status helpers"
 GROUP_DESCRIPTIONS[bluetooth]="Bluetooth device controls"
-<<<<<<< HEAD
-=======
-GROUP_DESCRIPTIONS[boot]="Boot loader, boot images and snapshot boot entries"
-GROUP_DESCRIPTIONS[branch]="maitri git branch management"
->>>>>>> upstream
 GROUP_DESCRIPTIONS[branding]="About and screensaver branding"
 GROUP_DESCRIPTIONS[brightness]="Display and keyboard brightness"
 GROUP_DESCRIPTIONS[camera]="Webcam relay and image tuning"
@@ -46,11 +41,7 @@ GROUP_DESCRIPTIONS[channel]="maitri release channel management"
 GROUP_DESCRIPTIONS[clipboard]="Clipboard helpers"
 GROUP_DESCRIPTIONS[cmd]="Command and shortcut helpers"
 GROUP_DESCRIPTIONS[crash]="Crash notification controls"
-<<<<<<< HEAD
 GROUP_DESCRIPTIONS[debug]="Diagnostics and support logs"
-=======
-GROUP_DESCRIPTIONS[finalize]="Finalize user setup"
->>>>>>> upstream
 GROUP_DESCRIPTIONS[default]="Default application selection"
 GROUP_DESCRIPTIONS[dev]="maitri development tools"
 GROUP_DESCRIPTIONS[device]="Hardware controls and settings"
@@ -67,11 +58,7 @@ GROUP_DESCRIPTIONS[hibernation]="Hibernation setup and removal"
 GROUP_DESCRIPTIONS[hook]="User hook runner"
 GROUP_DESCRIPTIONS[hw]="Hardware detection"
 GROUP_DESCRIPTIONS[hyprland]="Hyprland window, monitor, and toggle controls"
-<<<<<<< HEAD
-GROUP_DESCRIPTIONS[icons]="Opt-in launcher icon set"
-=======
 GROUP_DESCRIPTIONS[icons]="App icon set management"
->>>>>>> upstream
 GROUP_DESCRIPTIONS[install]="Optional software installers"
 GROUP_DESCRIPTIONS[installed]="Installed optional service checks"
 GROUP_DESCRIPTIONS[launch]="Application launchers"
@@ -79,12 +66,7 @@ GROUP_DESCRIPTIONS[kernel]="Default boot kernel selection"
 GROUP_DESCRIPTIONS[language]="Display language and system locale"
 GROUP_DESCRIPTIONS[menu]="maitri menu commands"
 GROUP_DESCRIPTIONS[migrate]="Migration runner"
-<<<<<<< HEAD
-GROUP_DESCRIPTIONS[network]="Network status helpers"
-=======
-GROUP_DESCRIPTIONS[monitor]="Monitor status helpers"
 GROUP_DESCRIPTIONS[network]="Network, Wi-Fi, and Ethernet controls"
->>>>>>> upstream
 GROUP_DESCRIPTIONS[notification]="Notification helpers"
 GROUP_DESCRIPTIONS[models]="Open models running on this machine and the tailnet"
 GROUP_DESCRIPTIONS[mise]="Mise tool wrappers"

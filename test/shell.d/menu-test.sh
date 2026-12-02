@@ -4,33 +4,54 @@ set -euo pipefail
 
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/base-test.sh"
 
+# Exercise the Vicinae picker boundary with UTF-8, dash-prefixed options and
+# the tab-delimited value used to disambiguate like-named rows.
+select_tmp=$(mktemp -d)
+trap 'rm -rf "$select_tmp"' EXIT
+mkdir -p "$select_tmp/bin"
+
+cat >"$select_tmp/bin/maitri-launch-vicinae" <<'SH'
+#!/bin/bash
+[[ $1 == --ensure-server ]] && exit 0
+[[ $1 == vicinae://launch/@maitrios/maitri/menu-input?fallbackText=* ]] || exit 1
+payload=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.unquote(sys.argv[1]))' "${1#*fallbackText=}")
+printf '%s\n' "$payload" >"$PAYLOAD_OUT"
+sel_file=$(jq -r '.selectionFile' <<<"$payload")
+done_file=$(jq -r '.doneFile' <<<"$payload")
+printf '%s\n' "$FAKE_ANSWER" >"$sel_file"
+: >"$done_file"
+SH
+
+cat >"$select_tmp/bin/vicinae" <<'SH'
+#!/bin/bash
+printf '%s\n' "$@" >"$CALLS_OUT"
+cat >"$ROWS_OUT"
+printf '%s\n' "$FAKE_ANSWER"
+SH
+chmod +x "$select_tmp/bin/"*
+
+select_answer=$(PATH="$select_tmp/bin:$PATH" CALLS_OUT="$select_tmp/args" ROWS_OUT="$select_tmp/rows" \
+  FAKE_ANSWER="✓  Second  ·  sub" "$ROOT/bin/maitri-menu-select" "Pick (æøå)" "-dash" $'✓\tSecond\tsub' -- \
+  --width 640 --maxheight 480)
+[[ "$select_answer" == $'Second\tsub' ]] || fail "maitri-menu-select strips the glyph and preserves the subtext"
+pass "maitri-menu-select strips the glyph and preserves the subtext"
+[[ "$(<"$select_tmp/rows")" == $'-dash\n✓  Second  ·  sub' ]] || fail "maitri-menu-select sends the display rows to Vicinae"
+pass "maitri-menu-select sends the display rows to Vicinae"
+[[ "$(<"$select_tmp/args")" == $'dmenu\n--no-section\n-p\nPick (æøå)\n-W\n640\n-H\n480' ]] || fail "maitri-menu-select forwards the prompt and dimensions"
+pass "maitri-menu-select forwards the prompt and dimensions"
+
+input_answer=$(PATH="$select_tmp/bin:$PATH" PAYLOAD_OUT="$select_tmp/input.json" FAKE_ANSWER="15" \
+  "$ROOT/bin/maitri-menu-input" "Reminder (æøå)" --width 400)
+[[ "$input_answer" == "15" ]] || fail "maitri-menu-input returns the entered value"
+pass "maitri-menu-input returns the entered value"
+jq -e '.prompt == "Reminder (æøå)" and .width == 400' "$select_tmp/input.json" >/dev/null ||
+  fail "maitri-menu-input passes the prompt and width in the Vicinae link"
+pass "maitri-menu-input passes the prompt and width in the Vicinae link"
+
 run_node_test <<'JS'
 const fs = require('fs')
 const menu = requireFromRoot('shell/plugins/menu/MenuModel.js')
 const defaultMenuJsonc = fs.readFileSync(path.join(root, 'default/maitri/maitri-menu.jsonc'), 'utf8')
-
-const snapshotTitle = 'Snapshot 12 (4.0.5-1 (255bb001a) · Dec 2 00:07)'
-const [snapshotLabel, snapshotDetail] = menu.snapshotTitleParts(snapshotTitle)
-assertDeepEqual(
-  [snapshotLabel, snapshotDetail],
-  ['Snapshot 12', 'Dec 2 00:07 · 4.0.5-1 (255bb001a)'],
-  'snapshot rows show the date before the version and nested commit hash'
-)
-assertDeepEqual(
-  menu.snapshotTitleParts('Snapshot 12 (update)'),
-  ['Snapshot 12', 'update'],
-  'snapshot titles without a date retain their description'
-)
-assertDeepEqual(
-  menu.snapshotTitleParts('Snapshot 12 (manual · update · Dec 2 00:07)'),
-  ['Snapshot 12', 'Dec 2 00:07 · manual · update'],
-  'snapshot descriptions can contain the separator before the date'
-)
-assertDeepEqual(
-  menu.matchesQuery({ id: 'recovery.12', label: snapshotLabel, description: snapshotDetail, snapshotTitle }, '4.0', true),
-  true,
-  'snapshot rows in custom menus remain searchable by version substring'
-)
 
 assertDeepEqual(
   menu.summonAction("maitri-shell shell summon maitri.speedtest"),
@@ -480,77 +501,3 @@ print(json.dumps(runpy.run_path(sys.argv[1])['tokenize']('a4.262 4.262 0 00.02.4
 `, path.join(root, 'bin/maitri-dev-font')], { encoding: 'utf8' }))
 assertDeepEqual(arcTokens, ['a', 4.262, 4.262, 0, 0, 0, 0.02, 0.433, 1, 1, 0, 1, 1, 0.5, 0.5], 'maitri dev font reads compact arc flags, including in a repeated arc')
 JS
-
-# Verify maitri-menu-select and maitri-menu-input serialize payloads faithfully
-# (including UTF-8, tabs, dash-prefixed options, multi-select, and dimensions).
-select_tmp=$(mktemp -d)
-trap 'rm -rf "$select_tmp"' EXIT
-mkdir -p "$select_tmp/bin"
-
-cat >"$select_tmp/bin/maitri-shell" <<'SH'
-#!/bin/bash
-payload="$4"
-printf '%s\n' "$payload" >"$PAYLOAD_OUT"
-sel_file=$(jq -r '.selectionFile' <<<"$payload")
-done_file=$(jq -r '.doneFile' <<<"$payload")
-printf '%s\n' "$FAKE_ANSWER" >"$sel_file"
-: >"$done_file"
-SH
-chmod +x "$select_tmp/bin/maitri-shell"
-
-select_answer=$(PATH="$select_tmp/bin:$PATH" PAYLOAD_OUT="$select_tmp/select.json" FAKE_ANSWER="-dash" \
-  "$ROOT/bin/maitri-menu-select" "Pick (æøå)" "-dash" $'✓\tSecond\tsub' -- \
-  --multiple --selected "-dash" --selected $'Second\tsub' \
-  --on-change '["apply","--set"]' --change-key "k1" --width 640 --maxheight 480)
-[[ $select_answer == "-dash" ]] || fail "maitri-menu-select returns the selected value" "$select_answer"
-jq -e '
-  .mode == "select"
-  and .prompt == "Pick (æøå)"
-  and .options == ["-dash", "✓\tSecond\tsub"]
-  and .multiple == true
-  and .selected == ["-dash", "Second\tsub"]
-  and .onChange == ["apply", "--set"]
-  and .changeKey == "k1"
-  and .width == 640
-  and .maxHeight == 480
-' "$select_tmp/select.json" >/dev/null || fail "maitri-menu-select builds the expected JSON payload" "$(cat "$select_tmp/select.json")"
-pass "maitri-menu-select builds the expected JSON payload"
-
-# Empty selected list and omitted dimensions stay clean (empty array, no null width/maxHeight).
-PATH="$select_tmp/bin:$PATH" PAYLOAD_OUT="$select_tmp/select-min.json" FAKE_ANSWER="One" \
-  "$ROOT/bin/maitri-menu-select" "Simple" "One" >/dev/null
-jq -e '
-  .mode == "select"
-  and .multiple == false
-  and .selected == []
-  and (has("width") | not)
-  and (has("maxHeight") | not)
-' "$select_tmp/select-min.json" >/dev/null || fail "maitri-menu-select omits unset dimensions and keeps selected empty" "$(cat "$select_tmp/select-min.json")"
-pass "maitri-menu-select omits unset dimensions and keeps selected empty"
-
-input_answer=$(PATH="$select_tmp/bin:$PATH" PAYLOAD_OUT="$select_tmp/input.json" FAKE_ANSWER="15" \
-  "$ROOT/bin/maitri-menu-input" "Reminder (æøå)" --width 400)
-[[ $input_answer == "15" ]] || fail "maitri-menu-input returns the entered value" "$input_answer"
-jq -e '
-  .mode == "input"
-  and .prompt == "Reminder (æøå)"
-  and .width == 400
-' "$select_tmp/input.json" >/dev/null || fail "maitri-menu-input builds the expected JSON payload" "$(cat "$select_tmp/input.json")"
-pass "maitri-menu-input builds the expected JSON payload"
-
-# The Snapshots provider lists systemd-boot's entries. On Limine its menu is
-# hidden, and a search must not run maitri-snapshot list there: it asks sudo
-# for snapper's table, with no terminal to ask in.
-snapshots_script=$(node -e '
-  const src = require("fs").readFileSync(process.argv[1], "utf8")
-  process.stdout.write(JSON.parse(src.match(/"snapshots": \{\s*script: ("(?:[^"\\]|\\.)*")/)[1]))
-' "$ROOT/shell/plugins/menu/Menu.qml")
-mkdir -p "$select_tmp/snapshots"
-printf '#!/bin/bash\necho "$BOOT_BACKEND"\n' >"$select_tmp/snapshots/maitri-boot-backend"
-printf '#!/bin/bash\necho "maitri-snapshot $*" >>"$CALLS"\nprintf "12\\tSnapshot 12 (update)\\n"\n' >"$select_tmp/snapshots/maitri-snapshot"
-chmod +x "$select_tmp/snapshots/"*
-rows=$(BOOT_BACKEND=limine CALLS="$select_tmp/snapshot-calls" PATH="$select_tmp/snapshots:$PATH" bash -c "$snapshots_script")
-[[ -z $rows && ! -e $select_tmp/snapshot-calls ]] || fail "on Limine the Snapshots provider runs nothing" "$rows"
-rows=$(BOOT_BACKEND=systemd-boot CALLS="$select_tmp/snapshot-calls" PATH="$select_tmp/snapshots:$PATH" bash -c "$snapshots_script")
-[[ $rows == $'Snapshot 12 (update)\t12\t' ]] || fail "on systemd-boot the Snapshots provider lists the entries" "$rows"
-pass "the Snapshots provider lists systemd-boot's entries and asks nothing of Limine"

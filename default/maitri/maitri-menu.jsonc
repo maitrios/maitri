@@ -21,7 +21,7 @@
   //                  installed instead of vanishing from the list.
 
   // Root Menu
-  "apps": {"icon":"󰀻","label":"Apps","aliases":["app","applications"],"provider":"apps","action":"maitri-shell maitri.dock apps"},
+  "apps": {"icon":"󰀻","label":"Apps","aliases":["app","applications"],"provider":"apps"},
   "appearance": {"icon":"󰏘","label":"Appearance","aliases":["style"]},
   "trigger": {"icon":"󱓞","label":"Trigger"},
   "setup": {"icon":"","label":"Setup","aliases":["settings"]},
@@ -40,39 +40,22 @@
   "system.suspend": {"icon":"󰒲","label":"Suspend","when":"! maitri-toggle-enabled suspend-off && ! maitri-sleep-disabled","action":"systemctl suspend"},
   "system.hibernate": {"icon":"󰤁","label":"Hibernate","when":"maitri-hibernation-available && ! maitri-sleep-disabled","action":"systemctl hibernate"},
   "system.logout": {"icon":"󰍃","label":"Logout","action":"maitri-system logout"},
-  "system.snapshots": {"icon":"󰁯","label":"Snapshots","when":"[[ $(maitri-boot-backend) == systemd-boot ]] && [[ -n $(maitri-snapshot list) ]]","provider":"snapshots"},
-  "system.snapshots.restore": {"icon":"󰦛","label":"Restore This Snapshot","when":"grep -q '/[.]snapshots/[0-9]*/snapshot' /proc/cmdline && [[ $(maitri-boot-backend) == systemd-boot ]]","action":"maitri-launch-floating-terminal-with-presentation maitri-snapshot restore"},
   "system.reboot": {"icon":"󰜉","label":"Reboot","alt":"system.firmware","action":"maitri-system reboot"},
   // Stands in for Reboot while Alt is held.
   "system.firmware": {"icon":"󰘚","label":"Reboot to BIOS","description":"Restart into the UEFI firmware setup","when":"[[ -d /sys/firmware/efi ]]","action":"maitri-system firmware"},
   "system.shutdown": {"icon":"󰐥","label":"Shutdown","action":"maitri-system shutdown"},
 
   // Learn
-<<<<<<< HEAD
   "learn.keybindings": {"icon":"","label":"Keybindings","action":"maitri-menu-keybindings"},
-  "learn.maitri": {"icon":"","label":"maitri","action":"maitri-launch-webapp 'https://github.com/maitrios/maitri#readme'"},
-=======
-  "learn.keybindings": {"icon":"","label":"Keybindings","action":"maitri-shell shell summon maitri.menu '{\"mode\":\"keybindings\"}'"},
-  "learn.maitri": {"icon":"","label":"maitri","action":"maitri-launch-manual"},
->>>>>>> upstream
+  "learn.maitri": {"icon":"","label":"maitri","action":"maitri-launch-manual"},
   "learn.hyprland": {"icon":"","label":"Hyprland","action":"maitri-launch-webapp 'https://wiki.hypr.land/'"},
   "learn.herdr-keybindings": {"icon":"","label":"Herdr","action":"maitri-menu-herdr-keybindings"},
-<<<<<<< HEAD
-=======
-  "learn.community": {"icon":"󰙯","label":"Community","when":"maitri-region-global","action":"maitri-launch-discord-community"},
->>>>>>> upstream
 
   // Appearance
   "appearance.theme": {"icon":"󰸌","label":"Theme","aliases":["theme","themes"],"action":"maitri-shell shell summon maitri.image-picker '{\"source\":\"themes\"}'"},
   "appearance.background": {"icon":"","label":"Background","aliases":["background","wallpaper"],"action":"maitri-shell shell summon maitri.image-picker '{\"source\":\"backgrounds\"}'"},
   "appearance.font": {"icon":"","label":"Font","provider":"fonts"},
-<<<<<<< HEAD
-  "appearance.icons": {"icon":"󰠱","label":"App Icons","title":"App Icons (opt-in)"},
-  "appearance.icons.set": {"icon":"󰏘","label":"Use maitri Icons","checked":"[[ -s ~/.local/state/maitri/icons/manifest ]]","action":"maitri-launch-floating-terminal-with-presentation maitri-icons-set"},
-  "appearance.icons.restore": {"icon":"󰦛","label":"Restore Originals","when":"[[ -s ~/.local/state/maitri/icons/manifest ]]","action":"maitri-launch-floating-terminal-with-presentation maitri-icons-restore"},
-=======
-  "appearance.icons": {"icon":"󰠱","label":"Icons","action":"icons=$(maitri-icons-switcher); [[ -n $icons ]] && maitri-icons-set \"$icons\""},
->>>>>>> upstream
+  "appearance.icons": {"icon":"󰠱","label":"App Icons","action":"icons=$(maitri-icons-switcher); [[ -n $icons ]] && maitri-icons-set \"$icons\""},
   "appearance.top-bar": {"icon":"󰍜","label":"Menu Bar"},
   "appearance.top-bar.hide": {"icon":"󰈉","label":"Hide Bar","when":"! maitri-toggle-enabled bar-off","action":"maitri-toggle-bar"},
   "appearance.top-bar.show": {"icon":"󰈈","label":"Show Bar","when":"maitri-toggle-enabled bar-off","action":"maitri-toggle-bar"},
@@ -160,7 +143,7 @@
   "trigger.toggle.crash-capture-on": {"icon":"󱚡","label":"Crash Capture On","when":"maitri-toggle-enabled crash-capture-off","action":"maitri-toggle-crash-capture"},
   "trigger.toggle.crash-capture-off": {"icon":"󱚡","label":"Crash Capture Off","when":"! maitri-toggle-enabled crash-capture-off","action":"maitri-toggle-crash-capture"},
   "trigger.emoji": {"icon":"","label":"Emoji","aliases":["emoji","emojis"],"action":"maitri-menu-emoji"},
-  "trigger.clipboard-history": {"icon":"󰅇","label":"Clipboard History","action":"maitri-shell shell summon maitri.clipboard"},
+  "trigger.clipboard-history": {"icon":"󰅇","label":"Clipboard History","action":"maitri-menu-clipboard"},
   "trigger.reminder": {"icon":"󰢌","label":"Reminder","aliases":["reminder"]},
   "trigger.capture": {"icon":"","label":"Capture","aliases":["capture","screenshot","screenrecord","screen-record","screenrecording"]},
   "trigger.capture.screenshot": {"icon":"","label":"Screenshot","action":"maitri-capture-screenshot"},
@@ -177,21 +160,10 @@
   "trigger.share": {"icon":"","label":"Share","aliases":["share"]},
   "trigger.hardware": {"icon":"","label":"Hardware","aliases":["hardware","hw"]},
   "trigger.tests": {"icon":"󰓅","label":"Speed Test"},
-<<<<<<< HEAD
-  "trigger.hardware.hybrid-gpu-on": {"icon":"","label":"Switch to Hybrid GPU","when":"maitri-hw-hybrid-gpu && ! grep -q '\"mode\": \"Hybrid\"' /etc/supergfxd.conf","action":"maitri-launch-floating-terminal-with-presentation maitri-toggle-hybrid-gpu"},
-  "trigger.hardware.hybrid-gpu-off": {"icon":"","label":"Switch to Integrated GPU","when":"maitri-hw-hybrid-gpu && grep -q '\"mode\": \"Hybrid\"' /etc/supergfxd.conf","action":"maitri-launch-floating-terminal-with-presentation maitri-toggle-hybrid-gpu"},
-  "trigger.hardware.touchpad-on": {"icon":"󰟸","label":"Enable Touchpad","when":"maitri-hw-touchpad && [[ -f ~/.local/state/maitri/toggles/hypr/touchpad-disabled-name ]]","action":"maitri-toggle-touchpad"},
-  "trigger.hardware.touchpad-off": {"icon":"󰟸","label":"Disable Touchpad","when":"maitri-hw-touchpad && [[ ! -f ~/.local/state/maitri/toggles/hypr/touchpad-disabled-name ]]","action":"maitri-toggle-touchpad"},
-=======
-  "trigger.hardware.laptop-display-on": {"icon":"󰛧","label":"Laptop Display On","when":"maitri-hw-laptop && maitri-hyprland-toggle-enabled internal-monitor-disable","action":"maitri-hyprland-monitor-internal toggle"},
-  "trigger.hardware.laptop-display-off": {"icon":"󰛧","label":"Laptop Display Off","when":"maitri-hw-laptop && ! maitri-hyprland-toggle-enabled internal-monitor-disable","action":"maitri-hyprland-monitor-internal toggle"},
-  "trigger.hardware.mirror-display-on": {"icon":"󰍹","label":"Mirror Display On","when":"maitri-hw-laptop && ! maitri-hyprland-toggle-enabled internal-monitor-mirror","action":"maitri-hyprland-monitor-internal-mirror toggle"},
-  "trigger.hardware.mirror-display-off": {"icon":"󰍹","label":"Mirror Display Off","when":"maitri-hw-laptop && maitri-hyprland-toggle-enabled internal-monitor-mirror","action":"maitri-hyprland-monitor-internal-mirror toggle"},
   "trigger.hardware.hybrid-gpu-on": {"icon":"","label":"Switch to dGPU","description":"Enable hybrid dedicated GPU","when":"maitri-hw-hybrid-gpu && grep -q '\"mode\": \"Integrated\"' /etc/supergfxd.conf","action":"maitri-launch-floating-terminal-with-presentation maitri-device-gpu-hybrid"},
   "trigger.hardware.hybrid-gpu-off": {"icon":"","label":"Switch to iGPU","description":"Use integrated GPU only","when":"maitri-hw-hybrid-gpu && ! grep -q '\"mode\": \"Integrated\"' /etc/supergfxd.conf","action":"maitri-launch-floating-terminal-with-presentation maitri-device-gpu-hybrid"},
   "trigger.hardware.touchpad-on": {"icon":"󰟸","label":"Enable Touchpad","when":"maitri-hw-touchpad && [[ -f ~/.local/state/maitri/toggles/hypr/touchpad-disabled-name ]]","action":"maitri-device-touchpad"},
   "trigger.hardware.touchpad-off": {"icon":"󰟸","label":"Disable Touchpad","when":"maitri-hw-touchpad && [[ ! -f ~/.local/state/maitri/toggles/hypr/touchpad-disabled-name ]]","action":"maitri-device-touchpad"},
->>>>>>> upstream
   "trigger.hardware.touchpad-haptics": {"icon":"󰌌","label":"Touchpad Haptics"},
   "trigger.hardware.touchpad-haptics.low": {"icon":"󰌌","label":"low","when":"maitri-hw-dell-xps-haptic-touchpad && maitri-cmd-present dell-xps-touchpad-haptics","checked":"[[ \"$(dell-xps-touchpad-haptics get)\" == \"low\" ]]","action":"dell-xps-touchpad-haptics set low"},
   "trigger.hardware.touchpad-haptics.mid": {"icon":"󰌌","label":"mid","when":"maitri-hw-dell-xps-haptic-touchpad && maitri-cmd-present dell-xps-touchpad-haptics","checked":"[[ \"$(dell-xps-touchpad-haptics get)\" == \"mid\" ]]","action":"dell-xps-touchpad-haptics set mid"},
@@ -209,23 +181,7 @@
   "trigger.tests.disk-speedtest": {"icon":"󰋊","label":"Disk Speed Test","action":"maitri-shell shell summon maitri.disk-speedtest"},
 
   // Setup
-<<<<<<< HEAD
   "setup.monitors": {"icon":"󰍹","label":"Monitors","action":"maitri-launch-or-focus-tui hyprmoncfg"},
-  "setup.keybindings": {"icon":"","label":"Keybindings","when":"[[ -f ~/.config/hypr/bindings.lua ]]","action":"maitri-launch-config-editor \"$HOME/.config/hypr/bindings.lua\""},
-  "setup.input": {"icon":"","label":"Input","when":"[[ -f ~/.config/hypr/input.lua ]]","action":"maitri-launch-config-editor \"$HOME/.config/hypr/input.lua\""},
-  "setup.typing": {"icon":"","label":"Typing"},
-  "setup.typing.keyboard": {"icon":"","label":"Keyboard Layouts","action":"maitri-setup-keyboard"},
-  "setup.typing.input": {"icon":"","label":"Input Methods","action":"maitri-setup-input"},
-  "setup.language": {"icon":"","label":"Language","provider":"languages"},
-  "setup.network": {"icon":"󰛳","label":"Network","aliases":["network"]},
-  "setup.network.dns": {"icon":"󰇖","label":"DNS","aliases":["dns"]},
-  "setup.network.dns.dhcp": {"icon":"󰩟","label":"DHCP","checked":"[[ \"$(maitri-dns)\" == \"DHCP\" ]]","action":"maitri-dns DHCP"},
-  "setup.network.dns.cloudflare": {"icon":"󰅟","label":"Cloudflare","checked":"[[ \"$(maitri-dns)\" == \"Cloudflare\" ]]","action":"maitri-dns Cloudflare"},
-  "setup.network.dns.google": {"icon":"󰊭","label":"Google","checked":"[[ \"$(maitri-dns)\" == \"Google\" ]]","action":"maitri-dns Google"},
-  "setup.network.dns.custom": {"icon":"","label":"Custom","checked":"[[ \"$(maitri-dns)\" == \"Custom\" ]]","action":"maitri-launch-floating-terminal-with-presentation 'maitri-dns Custom'"},
-  "setup.network.qr": {"icon":"󰐲","label":"QR Code","aliases":["wifi-qr"],"when":"maitri-network-wifi-connected","action":"maitri-shell shell summon maitri.wifiqr"},
-=======
->>>>>>> upstream
   "setup.default": {"icon":"","label":"Defaults","aliases":["default","defaults"]},
   "setup.default.browser": {"icon":"","label":"Browser","title":"Default Browser"},
   "setup.default.browser.helium": {"icon":"","label":"Helium","checked":"[[ \"$(maitri-default-browser)\" == \"helium\" ]]","action":"maitri-default-browser helium"},
@@ -238,12 +194,8 @@
   "setup.default.browser.zen": {"icon":"󰖟","label":"Zen","checked":"[[ \"$(maitri-default-browser)\" == \"zen\" ]]","action":"maitri-default-browser zen"},
   "setup.default.browser.ladybird": {"icon":"","iconFont":"maitri","label":"Ladybird","checked":"[[ \"$(maitri-default-browser)\" == \"ladybird\" ]]","action":"maitri-default-browser ladybird"},
   "setup.default.dictation": {"icon":"","label":"Dictation","title":"Default Dictation"},
-<<<<<<< HEAD
-  "setup.default.dictation.superwhisper": {"icon":"","label":"Superwhisper","when":"maitri-pkg-present superwhisper-bin","checked":"[[ \"$(maitri-default-dictation)\" == \"superwhisper\" ]]","action":"maitri-default-dictation superwhisper"},
-=======
   "setup.default.dictation.hex": {"icon":"","label":"Hex","checked":"[[ \"$(maitri-default-dictation)\" == \"hex\" ]]","action":"maitri-default-dictation hex"},
-  "setup.default.dictation.superwhisper": {"icon":"","label":"Superwhisper","checked":"[[ \"$(maitri-default-dictation)\" == \"superwhisper\" ]]","action":"maitri-default-dictation superwhisper"},
->>>>>>> upstream
+  "setup.default.dictation.superwhisper": {"icon":"","label":"Superwhisper","when":"maitri-pkg-present superwhisper-bin","checked":"[[ \"$(maitri-default-dictation)\" == \"superwhisper\" ]]","action":"maitri-default-dictation superwhisper"},
   "setup.default.dictation.voxtype": {"icon":"","label":"Voxtype","checked":"[[ \"$(maitri-default-dictation)\" == \"voxtype\" ]]","action":"maitri-default-dictation voxtype"},
   "setup.default.terminal": {"icon":"","label":"Terminal","title":"Default Terminal"},
   "setup.default.terminal.alacritty": {"icon":"","label":"Alacritty","checked":"[[ \"$(maitri-default-terminal)\" == \"alacritty\" ]]","action":"maitri-default-terminal alacritty"},
@@ -254,7 +206,7 @@
   "setup.default.editor.plain": {"icon":"","label":"Plain","checked":"[[ \"$(maitri-default-editor)\" == \"plain\" ]]","action":"maitri-default-editor plain"},
   "setup.default.editor.neovim": {"icon":"","label":"Neovim","checked":"[[ \"$(maitri-default-editor)\" == \"nvim\" ]]","action":"maitri-default-editor nvim"},
   "setup.default.editor.vscode": {"icon":"","label":"VSCode","checked":"[[ \"$(maitri-default-editor)\" == \"code\" ]]","action":"maitri-default-editor code"},
-  "setup.default.editor.cursor": {"icon":"","iconFont":"maitri","label":"Grok Build","checked":"[[ \"$(maitri-default-editor)\" == \"cursor\" ]]","action":"maitri-default-editor cursor"},
+  "setup.default.editor.cursor": {"icon":"","label":"Cursor","checked":"[[ \"$(maitri-default-editor)\" == \"cursor\" ]]","action":"maitri-default-editor cursor"},
   "setup.default.editor.zed": {"icon":"","label":"Zed","checked":"[[ \"$(maitri-default-editor)\" == \"zeditor\" ]]","action":"maitri-default-editor zed"},
   "setup.default.editor.sublime": {"icon":"","label":"Sublime Text","checked":"[[ \"$(maitri-default-editor)\" == \"subl\" ]]","action":"maitri-default-editor sublime_text"},
   "setup.default.editor.helix": {"icon":"","label":"Helix","checked":"[[ \"$(maitri-default-editor)\" == \"helix\" ]]","action":"maitri-default-editor helix"},
@@ -284,19 +236,15 @@
   "setup.keyboard.inputs": {"icon":"","label":"Keyboard Inputs","action":"maitri-setup-keyboard"},
   "setup.keyboard.input-methods": {"icon":"","label":"Input Methods","action":"maitri-setup-input"},
   "setup.input": {"icon":"","label":"Input","when":"[[ -f ~/.config/hypr/input.lua ]]","action":"maitri-launch-editor \"$HOME/.config/hypr/input.lua\""},
-  "setup.region": {"icon":"󰇧","label":"Region"},
-  "setup.region.language": {"icon":"","label":"Language","provider":"languages"},
+  "setup.region": {"icon":"󰇧","label":"Region","description":"Global app and mirror profile, language, and formats"},
+  "setup.region.language": {"icon":"","label":"Language","action":"maitri-menu-language"},
   "setup.region.formats": {"icon":"󰃰","label":"Formats","description":"How dates, times, numbers and units are written","action":"maitri-menu-region-formats"},
   "setup.region.timezone": {"icon":"","label":"Timezone","action":"maitri-menu-timezone"},
-  "setup.region.edition": {"icon":"󰈻","label":"Edition","description":"China or global apps, hotkeys and mirrors"},
-  "setup.region.edition.global": {"icon":"","label":"Global","checked":"[[ \"$(maitri-region)\" == \"global\" ]]","action":"maitri-launch-floating-terminal-with-presentation 'maitri-region-set global'"},
-  "setup.region.edition.cn": {"icon":"🇨🇳","label":"China","checked":"[[ \"$(maitri-region)\" == \"cn\" ]]","action":"maitri-launch-floating-terminal-with-presentation 'maitri-region-set cn'"},
   "setup.network": {"icon":"󰛳","label":"Network","aliases":["network"]},
   "setup.network.dns": {"icon":"󰇖","label":"DNS","aliases":["dns"]},
   "setup.network.dns.dhcp": {"icon":"󰩟","label":"DHCP","checked":"[[ \"$(maitri-dns)\" == \"DHCP\" ]]","action":"maitri-dns DHCP"},
   "setup.network.dns.cloudflare": {"icon":"󰅟","label":"Cloudflare","when":"maitri-region-global","checked":"[[ \"$(maitri-dns)\" == \"Cloudflare\" ]]","action":"maitri-dns Cloudflare"},
   "setup.network.dns.google": {"icon":"󰊭","label":"Google","when":"maitri-region-global","checked":"[[ \"$(maitri-dns)\" == \"Google\" ]]","action":"maitri-dns Google"},
-  "setup.network.dns.alidns": {"icon":"󰖟","label":"AliDNS","when":"maitri-region-cn","checked":"[[ \"$(maitri-dns)\" == \"AliDNS\" ]]","action":"maitri-dns AliDNS"},
   "setup.network.dns.custom": {"icon":"","label":"Custom","checked":"[[ \"$(maitri-dns)\" == \"Custom\" ]]","action":"maitri-launch-floating-terminal-with-presentation 'maitri-dns Custom'"},
   "setup.network.hostname": {"icon":"󰌢","label":"Hostname","action":"maitri-launch-floating-terminal-with-presentation maitri-setup-hostname"},
   "setup.network.qr": {"icon":"󰐲","label":"QR Code","aliases":["wifi-qr"],"when":"maitri-network-wifi-connected","action":"maitri-shell shell summon maitri.wifiqr"},
@@ -332,10 +280,7 @@
   "install.windows": {"icon":"󰍲","label":"Windows","when":"maitri-hw-x86","disabled":"[[ -f $HOME/.local/share/applications/windows-vm.desktop ]]","action":"maitri-launch-floating-terminal-with-presentation 'maitri-windows-vm install'"},
   "install.aur": {"icon":"󰣇","label":"AUR","action":"xdg-terminal-exec --app-id=org.maitri.terminal maitri-pkg-aur-install"},
   "install.preinstalls": {"icon":"󰏓","label":"Preinstalls","disabled":"[[ ! -f $HOME/.local/state/maitri/preinstalls-removed ]]","action":"maitri-launch-floating-terminal-with-presentation maitri-install-preinstalls"},
-<<<<<<< HEAD
   "install.mail": {"icon":"󰇮","label":"Mail","disabled":"maitri-pkg-present maitri-mail","action":"maitri-launch-floating-terminal-with-presentation maitri-install-mail"},
-=======
->>>>>>> upstream
   "install.browser.chromium": {"icon":"","label":"Chromium","disabled":"maitri-pkg-present chromium","action":"maitri-launch-floating-terminal-with-presentation 'maitri-install-browser chromium'"},
   "install.browser.chrome": {"icon":"","label":"Chrome","disabled":"maitri-pkg-present google-chrome","action":"maitri-launch-floating-terminal-with-presentation 'maitri-install-browser chrome'"},
   "install.browser.edge": {"icon":"󰇩","label":"Edge","when":"maitri-hw-x86","disabled":"maitri-pkg-present microsoft-edge-stable-bin","action":"maitri-launch-floating-terminal-with-presentation 'maitri-install-browser edge'"},
@@ -347,7 +292,6 @@
   "install.service.1password": {"icon":"󰢁","label":"1Password","disabled":"maitri-pkg-present 1password","action":"maitri-launch-floating-terminal-with-presentation maitri-install-service-1password"},
   "install.service.bitwarden": {"icon":"󰟵","label":"Bitwarden","disabled":"maitri-pkg-present bitwarden","action":"maitri-install-and-launch Bitwarden 'bitwarden bitwarden-cli' bitwarden"},
   "install.service.dropbox": {"icon":"","label":"Dropbox","when":"[[ $(getconf PAGESIZE) == 4096 ]] && maitri-region-global","disabled":"maitri-pkg-present dropbox","action":"maitri-launch-floating-terminal-with-presentation maitri-install-service-dropbox"},
-  "install.service.dingtalk": {"icon":"󰍡","label":"DingTalk","when":"maitri-hw-x86 && maitri-region-cn","disabled":"maitri-pkg-present dingtalk-bin","action":"maitri-install-and-launch DingTalk dingtalk-bin dingtalk"},
   "install.service.microsoft": {"icon":"󰍲","label":"Microsoft","when":"maitri-region-global","disabled":"[[ -f \"$HOME/.local/share/applications/Microsoft Outlook.desktop\" && -f \"$HOME/.local/share/applications/Microsoft Word.desktop\" && -f \"$HOME/.local/share/applications/Microsoft Excel.desktop\" && -f \"$HOME/.local/share/applications/Microsoft PowerPoint.desktop\" && -f \"$HOME/.local/share/applications/Microsoft Teams.desktop\" && -f \"$HOME/.local/share/applications/Microsoft OneDrive.desktop\" ]]","action":"maitri-launch-floating-terminal-with-presentation maitri-install-service-microsoft"},
   "install.service.nordvpn": {"icon":"󱇱","label":"NordVPN","when":"maitri-region-global","disabled":"maitri-pkg-present nordvpn-bin","action":"maitri-launch-floating-terminal-with-presentation maitri-install-service-nordvpn"},
   "install.service.notion": {"icon":"","label":"Notion","disabled":"maitri-pkg-present notion-desktop","action":"maitri-install-and-launch Notion notion-desktop com.notion.app.desktop.notion"},
@@ -357,7 +301,7 @@
   "install.service.tailscale": {"icon":"","iconFont":"maitri","label":"Tailscale","disabled":"maitri-pkg-present tailscale","action":"maitri-launch-floating-terminal-with-presentation maitri-install-service-tailscale"},
   "install.service.wechat": {"icon":"󰘑","label":"WeChat","when":"maitri-hw-x86","disabled":"maitri-pkg-present wechat-bin","action":"maitri-install-and-launch WeChat wechat-bin wechat"},
   "install.editor.vscode": {"icon":"","label":"VSCode","disabled":"maitri-pkg-present visual-studio-code-bin","action":"maitri-launch-floating-terminal-with-presentation maitri-install-editor-vscode"},
-  "install.editor.cursor": {"icon":"","iconFont":"maitri","label":"Grok Build","when":"maitri-region-global","disabled":"maitri-pkg-present cursor-bin","action":"maitri-install-and-launch 'Grok Build' cursor-bin cursor"},
+  "install.editor.cursor": {"icon":"","label":"Cursor","when":"maitri-region-global","disabled":"maitri-pkg-present cursor-bin","action":"maitri-install-and-launch 'Cursor' cursor-bin cursor"},
   "install.editor.zed": {"icon":"","label":"Zed","disabled":"maitri-pkg-present zed","action":"maitri-launch-floating-terminal-with-presentation maitri-install-editor-zed"},
   "install.editor.sublime": {"icon":"","label":"Sublime Text","disabled":"maitri-pkg-present sublime-text-4","action":"maitri-install-and-launch 'Sublime Text' sublime-text-4 sublime_text"},
   "install.editor.helix": {"icon":"","label":"Helix","disabled":"maitri-pkg-present helix","action":"maitri-launch-floating-terminal-with-presentation maitri-install-editor-helix"},
@@ -395,10 +339,8 @@
   "install.ai.cli.ori": {"icon":"","iconFont":"maitri","label":"Ori","disabled":"maitri-pkg-present openrouter-ori","action":"maitri-launch-floating-terminal-with-presentation 'maitri-install-ai-cli ori'"},
   "install.ai.cli.qwen": {"icon":"","iconFont":"maitri","label":"Qwen Code","disabled":"maitri-pkg-present qwen-code","action":"maitri-launch-floating-terminal-with-presentation 'maitri-install-ai-cli qwen'"},
   "install.ai.cli.ollama": {"icon":"","iconFont":"maitri","label":"Ollama","disabled":"maitri-cmd-present ollama","action":"if maitri-cmd-present nvidia-smi; then ollama_pkg=ollama-cuda; elif maitri-cmd-present rocminfo; then ollama_pkg=ollama-rocm; else ollama_pkg=ollama; fi; maitri-install-app Ollama \"$ollama_pkg\""},
-  "install.cli.basecamp": {"icon":"","iconFont":"maitri","label":"Basecamp","disabled":"maitri-pkg-present basecamp-cli","action":"maitri-launch-floating-terminal-with-presentation maitri-install-cli-basecamp"},
   "install.cli.cloudflare": {"icon":"󰅟","label":"Cloudflare","disabled":"maitri-pkg-present cloudflare-cli","action":"maitri-launch-floating-terminal-with-presentation maitri-pkg-add-curated cloudflare-cli"},
   "install.cli.github": {"icon":"","label":"GitHub","disabled":"maitri-pkg-present github-cli","action":"maitri-launch-floating-terminal-with-presentation maitri-pkg-add-curated github-cli"},
-  "install.cli.hey": {"icon":"","iconFont":"maitri","label":"HEY","disabled":"maitri-pkg-present hey-cli","action":"maitri-launch-floating-terminal-with-presentation maitri-install-cli-hey"},
   "install.cli.hunk": {"icon":"","label":"Hunk","disabled":"maitri-pkg-present hunk","action":"maitri-launch-floating-terminal-with-presentation maitri-pkg-add-curated hunk"},
   "install.ai.desktop.openclaw": {"icon":"","iconFont":"maitri","label":"OpenClaw","disabled":"maitri-pkg-present openclaw","action":"maitri-launch-floating-terminal-with-presentation maitri-install-ai-openclaw"},
   "install.ai.desktop.opencode": {"icon":"","iconFont":"maitri","label":"OpenCode Desktop","disabled":"maitri-pkg-present opencode-desktop","action":"maitri-install-and-launch 'OpenCode Desktop' opencode-desktop ai.opencode.desktop"},
@@ -464,11 +406,7 @@
   "remove.security.fido2": {"icon":"","label":"Fido2","when":"maitri-pkg-present pam-u2f","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-security-fido2"},
   "remove.security.sshd": {"icon":"󰣀","label":"SSHD","when":"systemctl is-enabled --quiet sshd","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-security-sshd"},
   "remove.security.sudoless-docker": {"icon":"󰡨","label":"Sudoless Docker","when":"! maitri-sudo-docker --configured","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-security-sudoless-docker"},
-<<<<<<< HEAD
-  "remove.ai.hermes": {"icon":"","iconFont":"maitri","label":"Hermes Desktop","when":"maitri-pkg-present hermes-desktop","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-ai-hermes"},
-=======
   "remove.ai.desktop.hermes": {"icon":"","iconFont":"maitri","label":"Hermes Desktop","when":"maitri-pkg-present hermes-desktop","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-ai-hermes"},
->>>>>>> upstream
   "remove.browser.chromium": {"icon":"","label":"Chromium","when":"maitri-pkg-present chromium","action":"maitri-launch-floating-terminal-with-presentation 'maitri-remove-browser chromium'"},
   "remove.browser.chrome": {"icon":"","label":"Chrome","when":"maitri-pkg-present google-chrome","action":"maitri-launch-floating-terminal-with-presentation 'maitri-remove-browser chrome'"},
   "remove.browser.edge": {"icon":"󰇩","label":"Edge","when":"maitri-pkg-present microsoft-edge-stable-bin","action":"maitri-launch-floating-terminal-with-presentation 'maitri-remove-browser edge'"},
@@ -482,18 +420,12 @@
   "remove.service.tailscale": {"icon":"","iconFont":"maitri","label":"Tailscale","when":"maitri-pkg-present tailscale","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-service-tailscale"},
   "remove.service.microsoft": {"icon":"󰍲","label":"Microsoft","when":"[[ -f \"$HOME/.local/share/applications/Microsoft Outlook.desktop\" || -f \"$HOME/.local/share/applications/Microsoft Word.desktop\" || -f \"$HOME/.local/share/applications/Microsoft Excel.desktop\" || -f \"$HOME/.local/share/applications/Microsoft PowerPoint.desktop\" || -f \"$HOME/.local/share/applications/Microsoft Teams.desktop\" || -f \"$HOME/.local/share/applications/Microsoft OneDrive.desktop\" ]]","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-service-microsoft"},
   "remove.service.ssh-agent": {"icon":"󰣀","label":"SSH Agent","when":"systemctl --user -q is-enabled gcr-ssh-agent.socket","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-service-ssh-agent"},
-<<<<<<< HEAD
   "remove.mail": {"icon":"󰇮","label":"Mail","when":"maitri-pkg-present maitri-mail","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-mail"},
-  "remove.ai.amp": {"icon":"","iconFont":"maitri","label":"Amp Desktop","when":"maitri-pkg-present amp-desktop-bin","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-ai-amp"},
-  "remove.ai.chatgpt": {"icon":"","iconFont":"maitri","label":"ChatGPT Desktop","when":"maitri-pkg-present openai-codex-desktop","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-ai-chatgpt"},
-  "remove.ai.claude": {"icon":"","iconFont":"maitri","label":"Claude Desktop","when":"maitri-pkg-present claude-desktop","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-ai-claude"},
-=======
   "remove.ai.desktop.amp": {"icon":"","iconFont":"maitri","label":"Amp Desktop","when":"maitri-pkg-present amp-desktop-bin","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-ai-amp"},
   "remove.ai.desktop.antigravity": {"icon":"","iconFont":"maitri","label":"Antigravity Desktop","when":"maitri-pkg-present antigravity","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-ai-antigravity"},
   "remove.ai.desktop.chatgpt": {"icon":"","iconFont":"maitri","label":"ChatGPT Desktop","when":"maitri-pkg-present openai-codex-desktop","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-ai-chatgpt"},
   "remove.ai.desktop.claude": {"icon":"","iconFont":"maitri","label":"Claude Desktop","when":"maitri-pkg-present claude-desktop","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-ai-claude"},
   "remove.dictation.hex": {"icon":"","label":"Hex","when":"maitri-pkg-present hex-bin","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-dictation-hex"},
->>>>>>> upstream
   "remove.dictation.superwhisper": {"icon":"","label":"Superwhisper","when":"maitri-pkg-present superwhisper-bin","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-dictation-superwhisper"},
   "remove.dictation.voxtype": {"icon":"","label":"Voxtype","when":"maitri-pkg-present voxtype-bin","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-dictation-voxtype"},
   "remove.ai.desktop.grok-bot": {"icon":"","iconFont":"maitri","label":"Grok Bot","when":"maitri-pkg-present grok-bot","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-ai-grok-bot"},
@@ -518,10 +450,8 @@
   "remove.ai.cli.ori": {"icon":"","iconFont":"maitri","label":"Ori","when":"maitri-pkg-present openrouter-ori","action":"maitri-launch-floating-terminal-with-presentation 'maitri-remove-ai-cli ori'"},
   "remove.ai.cli.qwen": {"icon":"","iconFont":"maitri","label":"Qwen Code","when":"maitri-pkg-present qwen-code","action":"maitri-launch-floating-terminal-with-presentation 'maitri-remove-ai-cli qwen'"},
   "remove.ai.cli.ollama": {"icon":"","iconFont":"maitri","label":"Ollama","when":"maitri-pkg-present ollama","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-ai-ollama"},
-  "remove.cli.basecamp": {"icon":"","iconFont":"maitri","label":"Basecamp","when":"maitri-pkg-present basecamp-cli","action":"maitri-launch-floating-terminal-with-presentation 'echo \"Removing Basecamp CLI...\"; maitri-pkg-drop basecamp-cli'"},
   "remove.cli.cloudflare": {"icon":"󰅟","label":"Cloudflare","when":"maitri-pkg-present cloudflare-cli","action":"maitri-launch-floating-terminal-with-presentation 'echo \"Removing Cloudflare CLI...\"; maitri-pkg-drop cloudflare-cli'"},
   "remove.cli.github": {"icon":"","label":"GitHub","when":"maitri-pkg-present github-cli","action":"maitri-launch-floating-terminal-with-presentation 'echo \"Removing GitHub CLI...\"; maitri-pkg-drop github-cli'"},
-  "remove.cli.hey": {"icon":"","iconFont":"maitri","label":"HEY","when":"maitri-pkg-present hey-cli","action":"maitri-launch-floating-terminal-with-presentation 'echo \"Removing HEY CLI...\"; maitri-pkg-drop hey-cli'"},
   "remove.cli.hunk": {"icon":"","label":"Hunk","when":"maitri-pkg-present hunk","action":"maitri-launch-floating-terminal-with-presentation 'echo \"Removing Hunk...\"; maitri-pkg-drop hunk'"},
   "remove.ai.desktop.openclaw": {"icon":"","iconFont":"maitri","label":"OpenClaw","when":"maitri-pkg-present openclaw","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-ai-openclaw"},
   "remove.ai.desktop.opencode": {"icon":"","iconFont":"maitri","label":"OpenCode Desktop","when":"maitri-pkg-present opencode-desktop","action":"maitri-launch-floating-terminal-with-presentation 'echo \"Removing OpenCode Desktop...\"; maitri-pkg-drop opencode-desktop'"},
@@ -564,9 +494,7 @@
 
   // Update
   "update.maitri": {"icon":"","iconFont":"maitri","label":"maitri","action":"maitri-launch-floating-terminal-with-presentation maitri-update"},
-  "update.bootloader": {"icon":"󰒃","label":"Secure Bootloader","description":"Move to systemd-boot for Secure Boot","when":"[[ $(maitri-boot-backend) == \"limine\" ]] && maitri-boot-switch --available","action":"maitri-launch-floating-terminal-with-presentation maitri-update-secure-bootloader"},
   "update.channel": {"icon":"󰔫","label":"Channel"},
-  "update.kernel": {"icon":"","label":"Kernel","when":"(( $(maitri-kernel list | wc -l) > 1 ))","provider":"kernels"},
   "update.config": {"icon":"","label":"Config","title":"Reset to default"},
   "update.themes": {"icon":"󰸌","label":"Extra Themes","when":"maitri-theme-extras","action":"maitri-launch-floating-terminal-with-presentation maitri-theme-update"},
   "update.icons": {"icon":"󰠱","label":"Extra Icons","when":"maitri-icons-extras","action":"maitri-launch-floating-terminal-with-presentation maitri-icons-update"},

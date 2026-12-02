@@ -7,24 +7,8 @@
 # spawn per keypress. Anything missing here still binds, through the
 # maitri-menu, maitri-shell, maitri-audio-output-volume or
 # maitri-brightness-display command instead.
-<<<<<<< HEAD
 # maitri's menu is the Vicinae extension, not the shell's menu plugin, so no
 # menu route is listed: { menu = ... } bindings run maitri-menu toggle.
-=======
-menu root
-menu apps
-menu capture
-menu toggle
-menu hardware
-menu system
-menu background
-menu theme
-menu share
-menu reminder-set
-menu learn.keybindings
->>>>>>> upstream
-panel maitri.clipboard
-panel maitri.emojis
 panel maitri.audio
 panel maitri.bluetooth
 panel maitri.display

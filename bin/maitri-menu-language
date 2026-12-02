@@ -1,0 +1,18 @@
+#!/bin/bash
+
+# maitri:summary=Choose the display language and session locale
+
+set -euo pipefail
+
+current=$(maitri-language)
+rows=()
+while IFS=$'\t' read -r name code _; do
+  icon=
+  if [[ $code == "$current" ]]; then
+    icon=✓
+  fi
+  rows+=("$icon"$'\t'"$name"$'\t'"$code")
+done < <(maitri-language list)
+
+selection=$(maitri-menu-select "$(maitri-i18n setupForm.languageHeader)" "${rows[@]}") || exit 0
+maitri-language "${selection#*$'\t'}"
