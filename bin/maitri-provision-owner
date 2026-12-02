@@ -884,6 +884,9 @@ create_user() {
   # for specific commands), and a duplicate grant is harmless.
   echo "%wheel ALL=(ALL:ALL) ALL" >/etc/sudoers.d/00-maitri-wheel
   chmod 440 /etc/sudoers.d/00-maitri-wheel
+
+  # Apply the browser policy using the target machine's memory at first boot.
+  source "$MAITRI_PATH/install/config/browser-policy.sh"
 }
 
 install_authorized_keys() {
