@@ -14,7 +14,7 @@ Phase ordering (full-disk and protected/pre-mounted):
     run_system_finalizer   → arch-chroot root maitri-apply-system, including Snapper
     finalize_limine_boot   → final Limine config/UKI build after hardware drop-ins
     run_chroot_finalizer   → arch-chroot -u user maitri-provision-user
-    configure_login        → sddm state + encrypted-install autologin
+    configure_login        → greetd + encrypted-install autologin
     configure_ssh_access   → authorized_keys for autoinstall; no-op otherwise
     configure_tailscale    → tailnet join staged for first boot; no-op otherwise
     validate_boot          → assert UKI / limine.conf / kernel cmdline are sane
@@ -1391,49 +1391,29 @@ def _read_maitri_mirror() -> str:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# configure_login: seed SDDM's last user/session for the password-only maitri
-# greeter. Encrypted installs autologin because the LUKS prompt is the auth
-# boundary; unencrypted installs leave SDDM as the auth screen.
+# configure_login: greetd autologs in after the LUKS prompt on encrypted
+# installs. Unencrypted installs show the greeter for the configured user.
 # ─────────────────────────────────────────────────────────────────────────────
 
 def configure_login(ctx: InstallContext) -> None:
-    sddm_dir = ctx.target / "etc" / "sddm.conf.d"
-    sddm_dir.mkdir(parents=True, exist_ok=True)
-    (sddm_dir / "99-maitri-login.conf").write_text(
-        "[Theme]\nCurrent=maitri\n\n"
-        "[Users]\nRememberLastUser=true\nRememberLastSession=true\n"
-    )
-
-    autologin_conf = sddm_dir / "autologin.conf"
-    if ctx.encrypt and not ctx.defer_provisioning:
-        autologin_conf.write_text(
-            "[Autologin]\n"
-            f"User={ctx.username}\n"
-            "Session=maitri.desktop\n"
-        )
+    chroot = ["arch-chroot", str(ctx.target)]
+    login = [*chroot, "maitri-system-login"]
+    if ctx.defer_provisioning:
+        # maitri-provision-owner sets the user and autologin once the owner exists.
+        login.append("--reset")
     else:
-        # deferred-provisioning installs have no user yet; maitri-provision-owner writes autologin
-        # and SDDM state at first boot once the owner exists.
-        autologin_conf.unlink(missing_ok=True)
-
-    if not ctx.defer_provisioning:
-        state_dir = ctx.target / "var" / "lib" / "sddm"
-        state_dir.mkdir(parents=True, exist_ok=True)
-        (state_dir / "state.conf").write_text(
-            f"[Last]\nSession=maitri.desktop\nUser={ctx.username}\n"
-        )
-        subprocess.run(
-            ["arch-chroot", str(ctx.target), "chown", "sddm:sddm",
-             "/var/lib/sddm", "/var/lib/sddm/state.conf"],
-            check=False, capture_output=True,
-        )
+        login.append(ctx.username)
+        if ctx.encrypt:
+            login.append("--autologin")
+    subprocess.run(login, check=True)
 
     autologin = ctx.target / "etc" / "systemd" / "system" / "getty@tty1.service.d" / "autologin.conf"
     autologin.unlink(missing_ok=True)
 
+    # The system finalizer enables the shutdown-ramfs timer when settings ships it.
     subprocess.run(
-        ["arch-chroot", str(ctx.target), "systemctl", "enable", "sddm.service"],
-        check=False, capture_output=True,
+        [*chroot, "systemctl", "enable", "greetd.service", "maitri-shutdown-splash.service"],
+        check=True,
     )
 
 
@@ -1540,7 +1520,7 @@ TAILSCALE_AUTHKEY_TARGET = "/etc/tailscale/authkey"
 # network-online.target can be reached before there is real connectivity, so
 # retry inside the boot -- but NOT as a oneshot: target units implicitly gain
 # After= for their Wants=, so a oneshot in multi-user.target holds the whole
-# boot (SDDM included) hostage until it finishes. Type=simple counts as
+# boot (greetd included) hostage until it finishes. Type=simple counts as
 # started the moment it forks, letting boot proceed while the join retries in
 # the background for as long as the boot lasts. Cleanup lives inside the
 # script because it must only run after a successful join: the key is removed
