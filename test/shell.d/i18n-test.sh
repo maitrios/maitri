@@ -722,7 +722,7 @@ printf '# Ny\n' >"$fix/manual/da/02-new.md"
 rm "$fix/manual/da/01-hello.md"
 python3 "$ROOT/scripts/i18n-sync.py" --root "$fix" pack da "$work/artifacts" >/dev/null
 git -C "$fix" reset --hard -q HEAD
-if output=$(python3 "$ROOT/scripts/i18n-sync.py" --root "$fix" collect "$work/artifacts" --expected da 2>&1); then
+if output=$(GITHUB_STEP_SUMMARY= python3 "$ROOT/scripts/i18n-sync.py" --root "$fix" collect "$work/artifacts" --expected da 2>&1); then
   pass "collect accepts a valid patch with regular-file edit, creation, and deletion"
 else
   fail "collect accepts a valid patch with regular-file edit, creation, and deletion" "$output"

@@ -56,16 +56,16 @@ class ConfigureTailscaleTest(unittest.TestCase):
             return CompletedProcess(cmd, 1)
         return CompletedProcess(cmd, 0)
 
-    def ctx(self, authkey=None, tailscale_installed=True):
-        authkey_path = None
-        if authkey is not None:
-            authkey_path = self.target / "tailscale_authkey"
-            authkey_path.write_text(authkey)
+    def ctx(self, key_file_text=None, tailscale_installed=True):
+        key_file = None
+        if key_file_text is not None:
+            key_file = self.target / "tailscale_authkey"
+            key_file.write_text(key_file_text)
         if tailscale_installed:
             binary = self.target / "usr" / "bin" / "tailscale"
             binary.parent.mkdir(parents=True, exist_ok=True)
             binary.touch()
-        return types.SimpleNamespace(target=self.target, tailscale_authkey_path=authkey_path)
+        return types.SimpleNamespace(target=self.target, tailscale_authkey_path=key_file)
 
     def configure(self, **kwargs):
         phases_impl.configure_tailscale(self.ctx(**kwargs))
@@ -85,20 +85,20 @@ class ConfigureTailscaleTest(unittest.TestCase):
         self.assertFalse((self.target / "etc" / "tailscale").exists())
 
     def test_stages_the_key(self):
-        self.configure(authkey="tskey-auth-kFAKEKEY\n")
+        self.configure(key_file_text="tskey-auth-kFAKEKEY\n")
         self.assertEqual(self.staged_key().read_text(), "tskey-auth-kFAKEKEY\n")
 
     def test_drops_blank_lines_and_comments(self):
-        self.configure(authkey="# reusable, tagged\n\n  tskey-auth-kFAKEKEY  \n")
+        self.configure(key_file_text="# reusable, tagged\n\n  tskey-auth-kFAKEKEY  \n")
         self.assertEqual(self.staged_key().read_text(), "tskey-auth-kFAKEKEY\n")
 
     def test_key_dir_and_file_are_root_private(self):
-        self.configure(authkey="tskey-auth-kFAKEKEY\n")
+        self.configure(key_file_text="tskey-auth-kFAKEKEY\n")
         self.assertEqual(stat.S_IMODE((self.target / "etc" / "tailscale").stat().st_mode), 0o700)
         self.assertEqual(stat.S_IMODE(self.staged_key().stat().st_mode), 0o600)
 
     def test_installs_the_join_unit(self):
-        self.configure(authkey="tskey-auth-kFAKEKEY\n")
+        self.configure(key_file_text="tskey-auth-kFAKEKEY\n")
         text = self.unit().read_text()
         self.assertIn("ConditionPathExists=/etc/tailscale/authkey", text)
         # The key must not outlive a successful join, the unit must not run
@@ -115,25 +115,25 @@ class ConfigureTailscaleTest(unittest.TestCase):
         # A Type=oneshot wanted by multi-user.target holds the whole boot
         # (greetd included) hostage until the join finishes or times out --
         # target units implicitly gain After= for their Wants=.
-        self.configure(authkey="tskey-auth-kFAKEKEY\n")
+        self.configure(key_file_text="tskey-auth-kFAKEKEY\n")
         text = self.unit().read_text()
         self.assertIn("Type=simple", text)
         self.assertNotIn("Type=oneshot", text)
         self.assertNotIn("TimeoutStartSec", text)
 
     def test_unit_avoids_systemd_variable_expansion(self):
-        self.configure(authkey="tskey-auth-kFAKEKEY\n")
+        self.configure(key_file_text="tskey-auth-kFAKEKEY\n")
         self.assertNotIn("$", self.unit().read_text())
 
     def test_enables_tailscaled_and_the_join(self):
-        self.configure(authkey="tskey-auth-kFAKEKEY\n")
+        self.configure(key_file_text="tskey-auth-kFAKEKEY\n")
         self.assertEqual(self.chrooted("systemctl"), [
             ["arch-chroot", str(self.target), "systemctl", "enable",
              "tailscaled.service", "maitri-tailscale-join.service"],
         ])
 
     def test_allows_tailnet_traffic_through_ufw_despite_chroot_exit_status(self):
-        self.configure(authkey="tskey-auth-kFAKEKEY\n")
+        self.configure(key_file_text="tskey-auth-kFAKEKEY\n")
         self.assertEqual(self.chrooted("ufw"), [
             ["arch-chroot", str(self.target), "ufw", "allow", "in", "on", "tailscale0"],
         ])
@@ -141,23 +141,23 @@ class ConfigureTailscaleTest(unittest.TestCase):
     def test_fails_when_ufw_does_not_record_the_rule(self):
         self.ufw_writes_rule = False
         with self.assertRaisesRegex(RuntimeError, "allow rule for tailscale0"):
-            self.configure(authkey="tskey-auth-kFAKEKEY\n")
+            self.configure(key_file_text="tskey-auth-kFAKEKEY\n")
 
     def test_fails_when_tailscale_is_not_on_the_target(self):
         with self.assertRaisesRegex(RuntimeError, "not installed on the target"):
-            self.configure(authkey="tskey-auth-kFAKEKEY\n", tailscale_installed=False)
+            self.configure(key_file_text="tskey-auth-kFAKEKEY\n", tailscale_installed=False)
 
     def test_empty_file_fails_the_phase(self):
         with self.assertRaisesRegex(RuntimeError, "contains no auth key"):
-            self.configure(authkey="")
+            self.configure(key_file_text="")
 
     def test_comment_only_file_fails_the_phase(self):
         with self.assertRaisesRegex(RuntimeError, "contains no auth key"):
-            self.configure(authkey="# no key here\n")
+            self.configure(key_file_text="# no key here\n")
 
     def test_multiple_keys_fail_the_phase(self):
         with self.assertRaisesRegex(RuntimeError, "expected exactly one"):
-            self.configure(authkey="tskey-auth-kONE\ntskey-auth-kTWO\n")
+            self.configure(key_file_text="tskey-auth-kONE\ntskey-auth-kTWO\n")
 
 
 if __name__ == "__main__":
