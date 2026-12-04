@@ -116,8 +116,10 @@ else
   stub=$(find "$test_tmp/image" -name 'libicudata.so.*')
   [[ -n $stub ]] || fail "builds an empty ICU data library" "$output"
   (( $(stat -c %s "$stub") < 65536 )) || fail "the ICU data library left out the data" "$(ls -l "$stub")"
-  LD_LIBRARY_PATH="$test_tmp/image" ldd "$(command -v quickshell)" | grep -Fq "=> $stub " ||
-    fail "Quickshell loads the empty ICU data library" "$(LD_LIBRARY_PATH="$test_tmp/image" ldd "$(command -v quickshell)")"
+  # Read ldd whole before matching: under pipefail, grep -q exiting early
+  # would kill ldd with SIGPIPE and fail the check on a busy machine.
+  libs=$(LD_LIBRARY_PATH="$test_tmp/image" ldd "$(command -v quickshell)")
+  [[ $libs == *"=> $stub "* ]] || fail "Quickshell loads the empty ICU data library" "$libs"
   output=$(LD_LIBRARY_PATH="$test_tmp/image" quickshell --version 2>&1) ||
     fail "Quickshell starts with the empty ICU data library" "$output"
   pass "builds an empty ICU data library Quickshell starts with"
@@ -128,8 +130,8 @@ else
   if [[ ! -x $qml_test_runner ]]; then
     skip "qt6 qmltestrunner not found; skipping the splash's text with the empty ICU data library"
   else
-    LD_LIBRARY_PATH="$test_tmp/image" ldd "$qml_test_runner" | grep -Fq "=> $stub " ||
-      fail "qmltestrunner loads the empty ICU data library" "$(LD_LIBRARY_PATH="$test_tmp/image" ldd "$qml_test_runner")"
+    libs=$(LD_LIBRARY_PATH="$test_tmp/image" ldd "$qml_test_runner")
+    [[ $libs == *"=> $stub "* ]] || fail "qmltestrunner loads the empty ICU data library" "$libs"
     cat >"$test_tmp/tst_icu.qml" <<QML
 import QtQuick
 import QtTest
