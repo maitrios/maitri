@@ -98,12 +98,15 @@ from pathlib import Path
 
 root = Path(os.environ["ROOT"])
 pkgs_root = Path(os.environ["MAITRI_PKGS_ROOT"])
-settings_pkgbuild_path = pkgs_root / "maitri-settings/PKGBUILD"
-maitri_pkgbuild_path = pkgs_root / "maitri/PKGBUILD"
+# The dev pair packages this checkout's main; the stable pair packages the
+# last release, which lags the tree until the next bump. Check the dev pair,
+# and the stable one only where a checkout has no dev pair.
+settings_pkgbuild_path = pkgs_root / "maitri-settings-dev/PKGBUILD"
+maitri_pkgbuild_path = pkgs_root / "maitri-dev/PKGBUILD"
 if not settings_pkgbuild_path.exists():
-  settings_pkgbuild_path = pkgs_root / "maitri-settings-dev/PKGBUILD"
+  settings_pkgbuild_path = pkgs_root / "maitri-settings/PKGBUILD"
 if not maitri_pkgbuild_path.exists():
-  maitri_pkgbuild_path = pkgs_root / "maitri-dev/PKGBUILD"
+  maitri_pkgbuild_path = pkgs_root / "maitri/PKGBUILD"
 pkgbuild = settings_pkgbuild_path.read_text()
 maitri_pkgbuild = maitri_pkgbuild_path.read_text()
 errors = []
