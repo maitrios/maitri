@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Oh My Pi
+Comment=Start Oh My Pi in a terminal
+Exec=maitri-agent --agent omp --app-id=org.maitri.omp
+Icon=maitri-agent-omp
+X-maitri-Titlebar-Icon=maitri-agent-omp-logo
+StartupWMClass=org.maitri.omp
+Terminal=false
+Type=Application
+Categories=Development;
+X-maitri-Dock-Click=new

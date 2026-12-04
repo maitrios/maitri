@@ -3,14 +3,17 @@
 #
 # Everything here resolves from the official Arch repos except the packages
 # served from the [maitri] channel (maitrios/maitri-pkgs):
-#   asdcontrol dell-xps13-sidecar-amps fish-pure-prompt herdr helium-browser-bin
+#   asdcontrol fish-pure-prompt herdr helium-browser-bin
 #   hyprland-preview-share-picker hyprmoncfg localsend maitri-fish maitri-mail
 #   maitri-nvim maitri-vicinae-extension mise-bin sublime-text-4
-#   tensaku ttf-ia-writer ttf-jetbrains-mono-nerd-basic ttfx tzupdate
+#   tensaku ttf-jetbrains-mono-nerd-basic ttfx tzupdate
 #   ufw-docker vi vicinae-bin visual-studio-code-bin warp-terminal-bin
-#   xdg-terminal-exec yaru-icon-theme yay
-# Adding a non-Arch package here means adding its PKGBUILD to maitri-pkgs first.
+#   xdg-terminal-exec yay
+# The 4.6 defaults also need recipes for fantasi, flowtunes, folio, maitri-local-ai,
+# maplemono-nf-cn-basic, noto-fonts-cjk-vf, omaview,
+# pi-coding-agent, playwright-cli and qtengine before this list can ship.
 
+adwaita-cursors
 alsa-utils
 asdcontrol
 avahi
@@ -24,6 +27,8 @@ bolt
 brightnessctl
 btop
 chezmoi
+cmake
+crun
 cups
 cups-filters
 cups-pk-helper
@@ -33,11 +38,11 @@ docker-buildx
 docker-compose
 dosfstools
 dotnet-runtime
-evince
 exfatprogs
 expac
 eza
 fakeroot
+fantasi
 fastfetch
 fcitx5
 fcitx5-chewing
@@ -52,15 +57,19 @@ ffmpeg
 ffmpegthumbnailer
 fish
 fish-pure-prompt
+flowtunes
+folio
 fontconfig
 foot
 fzf
+ghostscript
 ghostty
 git
 gnome-calculator
 gnome-disk-utility
 gnome-keyring
 gnome-themes-extra
+greetd
 gpu-screen-recorder
 grim
 gum
@@ -76,12 +85,12 @@ hyprmoncfg
 hyprpicker
 hyprsunset
 imagemagick
-imv
 inetutils
 inotify-tools
 inxi
 jq
 kernel-modules-hook
+kmscon
 lazydocker
 lazygit
 less
@@ -93,30 +102,32 @@ localsend
 lua51
 luarocks
 maitri-fish
+maitri-local-ai
 maitri-mail
 maitri-nvim
 maitri-vicinae-extension
 man-db
+maplemono-nf-cn-basic
 mariadb-libs
 mise-bin
-moonlight-qt
-mpv
-mpv-mpris
 nano
-nautilus
-nautilus-python
 networkmanager
+nodejs
 noto-fonts
-noto-fonts-cjk
+noto-fonts-cjk-vf
 noto-fonts-emoji
 nss-mdns
 nvim
 obsidian
+omaview
 pacman-contrib
 pamixer
+papers
+pi-coding-agent
 pinta
+playwright-cli
 plocate
-plymouth
+podman
 postgresql-libs
 power-profiles-daemon
 python-gobject
@@ -130,30 +141,33 @@ qt6-imageformats
 qt6-multimedia
 qt6-svg
 qt6-wayland
+qtengine
 quickshell
 ripgrep
+rtkit
 ruby
-sddm
+seatd
 slurp
 socat
 sublime-text-4
-sushi
+sway
 system-config-printer
 tensaku
+terminus-font
 tesseract
 tesseract-data-eng
 tldr
 tmux
 tree-sitter-cli
-ttf-ia-writer
 ttf-jetbrains-mono-nerd-basic
 ttfx
 tzupdate
-udiskie
+udisks2
 ufw
 ufw-docker
 unzip
 usage
+uv
 uwsm
 vi
 vicinae-bin
@@ -164,13 +178,14 @@ whois
 wireless-regdb
 wireplumber
 wl-clipboard
+wlroots0.20
 woff2-font-awesome
 wtype
 xdg-desktop-portal-gtk
 xdg-desktop-portal-hyprland
 xdg-terminal-exec
-xorg-xsetroot
-yaru-icon-theme
+xdg-user-dirs
+xorg-xrandr
 yay
 yt-dlp
 zbar

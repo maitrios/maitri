@@ -25,38 +25,50 @@ if [ "$MAITRI_PATH" != /usr/share/maitri ]; then
   esac
 fi
 
-# mise's command wrappers must precede real tool directories inherited from a
-# parent shell, so scripts follow account switches without Bash functions.
-# mise activate also keeps this directory ahead of its managed tool binaries.
-maitri_wrapper_dir="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/command-wrappers/bin"
+# The subscription account dispatchers for claude, codex and grok must precede
+# real tool directories inherited from a parent shell, so scripts follow account
+# switches without Bash functions. mise's command wrappers did this once; that
+# directory is dropped wherever an older session left it. mise's shims go just
+# ahead of the system directories, as in the uwsm session, so a version pinned
+# with mise wins in login shells too while anything a parent put first stays first.
+maitri_wrapper_dir="$HOME/.local/state/maitri/agent-accounts/bin"
+maitri_old_wrapper_dir="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/command-wrappers/bin"
+maitri_shims_dir="$HOME/.local/share/mise/shims"
 maitri_wrapper_path=$maitri_wrapper_dir
+maitri_shims_placed=0
 if [ -n "${PATH:-}" ]; then
   maitri_remaining_path=$PATH
   while :; do
     maitri_path_entry=${maitri_remaining_path%%:*}
-    if [ "$maitri_path_entry" != "$maitri_wrapper_dir" ]; then
-      maitri_wrapper_path="$maitri_wrapper_path:$maitri_path_entry"
-    fi
+    case "$maitri_path_entry" in
+      "$maitri_wrapper_dir" | "$maitri_old_wrapper_dir" | "$maitri_shims_dir") ;;
+      /usr/local/sbin | /usr/local/bin | /usr/sbin | /usr/bin | /sbin | /bin)
+        if [ "$maitri_shims_placed" = 0 ]; then
+          maitri_wrapper_path="$maitri_wrapper_path:$maitri_shims_dir"
+          maitri_shims_placed=1
+        fi
+        maitri_wrapper_path="$maitri_wrapper_path:$maitri_path_entry"
+        ;;
+      *) maitri_wrapper_path="$maitri_wrapper_path:$maitri_path_entry" ;;
+    esac
     case "$maitri_remaining_path" in
       *:*) maitri_remaining_path=${maitri_remaining_path#*:} ;;
       *) break ;;
     esac
   done
 fi
+if [ "$maitri_shims_placed" = 0 ]; then
+  maitri_wrapper_path="$maitri_wrapper_path:$maitri_shims_dir"
+fi
 PATH=$maitri_wrapper_path
-unset maitri_wrapper_dir maitri_wrapper_path maitri_remaining_path maitri_path_entry
+unset maitri_wrapper_dir maitri_old_wrapper_dir maitri_shims_dir maitri_wrapper_path maitri_shims_placed maitri_remaining_path maitri_path_entry
 
-# User-level tool paths, appended so system binaries keep precedence. This is
-# what lets login shells (ssh, bash -lc) and the uwsm session find mise-managed
-# tools without an interactive rc. Keep these directories in sync with the PAM
-# PATH line from install/config/ssh-command-path.sh, which covers SSH commands
-# that run no shell setup at all.
-case ":$PATH:" in
-  *":$HOME/.local/share/mise/shims:"*) ;;
-  *) PATH="${PATH:+$PATH:}$HOME/.local/share/mise/shims" ;;
-esac
+# ~/.local/bin is appended, so system binaries keep precedence over it. Keep
+# this order in sync with the PAM PATH line from install/config/ssh-command-path.sh,
+# which covers SSH commands that run no shell setup at all.
 case ":$PATH:" in
   *":$HOME/.local/bin:"*) ;;
   *) PATH="${PATH:+$PATH:}$HOME/.local/bin" ;;
 esac
 export PATH
+_MAITRI_ENV_BOOTSTRAPPED=1

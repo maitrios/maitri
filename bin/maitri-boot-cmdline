@@ -1,0 +1,48 @@
+#!/bin/bash
+
+# maitri:summary=Set, remove or show a named group of kernel command line parameters
+# maitri:args=set NAME PARAMS... | unset NAME | get NAME
+# maitri:examples=maitri-boot-cmdline set fred fred=on | maitri-boot-cmdline unset fred
+# maitri:hidden=true
+# maitri:requires-sudo=true
+
+# Each group is a Limine drop-in. Run maitri-boot-rebuild for the change to
+# reach the next boot.
+
+set -euo pipefail
+
+LIMINE_DIR=${MAITRI_BOOT_LIMINE_DROPINS:-/etc/limine-entry-tool.d}
+
+usage() {
+  echo "Usage: maitri-boot-cmdline set NAME PARAMS... | unset NAME | get NAME" >&2
+  exit 2
+}
+
+(($# >= 2)) || usage
+action=$1 name=$2
+shift 2
+[[ $name =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { echo "Invalid group name: $name" >&2; exit 2; }
+
+case $action in
+set)
+  (($#)) || usage
+  params="$*"
+  [[ $params != *'"'* && $params != *$'\n'* ]] || { echo "Parameters cannot contain quotes or newlines" >&2; exit 2; }
+  mkdir -p "$LIMINE_DIR"
+  printf 'KERNEL_CMDLINE[default]+=" %s"\n' "$params" >"$LIMINE_DIR/$name.conf.new"
+  mv -f "$LIMINE_DIR/$name.conf.new" "$LIMINE_DIR/$name.conf"
+  ;;
+unset)
+  (($# == 0)) || usage
+  rm -f "$LIMINE_DIR/$name.conf"
+  ;;
+get)
+  (($# == 0)) || usage
+  if [[ -f $LIMINE_DIR/$name.conf ]]; then
+    sed -n 's/^KERNEL_CMDLINE\[default\]+="[[:space:]]*\(.*\)"[[:space:]]*$/\1/p' "$LIMINE_DIR/$name.conf" | paste -sd' ' -
+  fi
+  ;;
+*)
+  usage
+  ;;
+esac

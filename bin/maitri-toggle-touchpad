@@ -1,6 +1,7 @@
 #!/bin/bash
 
-# maitri:summary=Enable, disable, or toggle the touchpad
-# maitri:args=[on|off|toggle]
+# maitri:summary=Enable, disable, or toggle the touchpad (the old name of maitri-device-touchpad).
+# maitri:hidden=true
 
-exec maitri-toggle-input-device touchpad "${1:-toggle}"
+# Kept for bindings, menus and scripts that still call it by this name.
+exec maitri-device-touchpad "$@"

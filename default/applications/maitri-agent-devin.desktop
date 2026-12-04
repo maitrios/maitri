@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Devin CLI
+Comment=Start Devin CLI in a terminal
+Exec=maitri-agent --agent devin --app-id=org.maitri.devin
+Icon=maitri-agent-devin
+X-maitri-Titlebar-Icon=maitri-agent-devin-logo
+StartupWMClass=org.maitri.devin
+Terminal=false
+Type=Application
+Categories=Development;
+X-maitri-Dock-Click=new

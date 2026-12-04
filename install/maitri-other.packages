@@ -4,7 +4,6 @@
 autoconf-archive
 asusctl
 base
-base-devel
 broadcom-wl-dkms
 btrfs-progs
 dkms
@@ -31,6 +30,7 @@ nvidia-dkms
 nvidia-open-dkms
 nvidia-580xx-utils
 nvidia-utils
+nvidia-container-toolkit
 lib32-nvidia-580xx-utils
 lib32-nvidia-utils
 pipewire
@@ -38,13 +38,11 @@ pipewire-alsa
 pipewire-jack
 pipewire-libcamera
 pipewire-pulse
-qt6-wayland
 snapper
 sof-firmware
 thermald
 webp-pixbuf-loader
 yay-debug
-tuxedo-drivers-nocompatcheck-dkms
 zram-generator
 
 # Intel encoding processing
@@ -61,8 +59,6 @@ linux-firmware-marvell
 
 # Dell laptop support packages
 dell-xps-touchpad-haptics
-dell-xps13-sidecar-amps
-# linux-firmware-cirrus-dx13260 (XPS 13 DX13260 speakers) is left out: maitri-pkgs doesn't build it.
 
 # ASUS laptop support packages
 # asus-proart-p14-speaker-firmware (ProArt P14 speakers) is left out: maitri-pkgs doesn't build it.
@@ -84,3 +80,13 @@ qmk-hid
 v4l2loopback-dkms
 v4l2loopback-utils
 v4l2-relayd
+
+# Razer
+openrazer-driver-dkms
+
+# Wireless board-data fallback
+ath12k-board-fallback
+
+# FaceTime HD cameras on Intel Macs
+facetimehd-dkms
+facetimehd-firmware-fetcher

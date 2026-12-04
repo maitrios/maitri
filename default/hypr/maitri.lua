@@ -15,6 +15,9 @@ if _G.maitri_default_bindings ~= false then
   require("default.hypr.bindings.dictation")
   require_optional.module("default.hypr.bindings.applications")
 end
+if _G.maitri_default_gestures ~= false then
+  require("default.hypr.gestures")
+end
 require("default.hypr.envs")
 require("default.hypr.looknfeel")
 require("default.hypr.qconsole")
@@ -25,3 +28,6 @@ require("default.hypr.dictation-backend")
 
 -- Current theme overrides.
 require_optional.module("maitri.current.theme.hyprland")
+
+-- Lighter defaults for a session that renders on the CPU, over the theme's.
+require("default.hypr.software-rendering")

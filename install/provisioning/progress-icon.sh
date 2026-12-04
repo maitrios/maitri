@@ -13,6 +13,7 @@
 #   progress_icon_static                     clear and draw the trace so far
 #   progress_icon_frame <pm> [status] [tip]  ease toward pm and draw one frame
 #   progress_icon_finish                     ease to the end and draw it solid
+#   progress_icon_pixels <w> <h> [<cw> <ch>] where the solid icon is, in pixels
 #
 # Frames go to stdout; the caller points that at the console.
 
@@ -27,6 +28,7 @@ PROGRESS_ICON_ESCAPE=$'\033''\[[0-9;?]*[A-Za-z]'
 # bottom tip; regenerate both from icon.txt when the mark changes.
 ICON_WIDTH=30
 ICON_COLUMN=2
+ICON_SCALE=1
 ICON_HEIGHT=15
 ICON_TOP=1
 ICON_LEFT=1
@@ -44,6 +46,34 @@ ICON_TEXT_LIMIT=78
 ICON_DISPLAY_PM=0
 ICON_TARGET_PM=0
 declare -a ICON_ORDER=() ICON_TRACE=() ICON_FILL=()
+ICON_MASK=(
+  000001111110000000011111100000
+  000111111111100001111111111000
+  001111111111110011111111111100
+  011110000001110111100000011110
+  011100000000001111000000001110
+  111000000000011110000000000111
+  111000000000111001100000000111
+  111000000001110001110000000111
+  111000000001110001110000000111
+  111000000011100000111000000111
+  111000000011100000111000000111
+  011100000011100000111000001110
+  011110000011110001111000011110
+  001111000001111111110000111100
+  000111000000111111100000111000
+  000011100000000000000001110000
+  000011110000000000000011110000
+  000001111000000000000111100000
+  000000111100000000001111000000
+  000000011100000000001110000000
+  000000001110000000011100000000
+  000000001111000000111100000000
+  000000000111100001111000000000
+  000000000011111111110000000000
+  000000000001111111100000000000
+  000000000000011110000000000000
+)
 
 # Read the actual character dimensions instead of assuming an 8 x 16 font.
 # Desktop terminals expose pixels in their window size. A Linux VT leaves those
@@ -96,36 +126,9 @@ progress_icon_pixel() {
 
 progress_icon_build() {
   local scale="$1" x y row base bx by dx dy
-  local -a mask=(
-    000001111110000000011111100000
-    000111111111100001111111111000
-    001111111111110011111111111100
-    011110000001110111100000011110
-    011100000000001111000000001110
-    111000000000011110000000000111
-    111000000000111001100000000111
-    111000000001110001110000000111
-    111000000001110001110000000111
-    111000000011100000111000000111
-    111000000011100000111000000111
-    011100000011100000111000001110
-    011110000011110001111000011110
-    001111000001111111110000111100
-    000111000000111111100000111000
-    000011100000000000000001110000
-    000011110000000000000011110000
-    000001111000000000000111100000
-    000000111100000000001111000000
-    000000011100000000001110000000
-    000000001110000000011100000000
-    000000001111000000111100000000
-    000000000111100001111000000000
-    000000000011111111110000000000
-    000000000001111111100000000000
-    000000000000011110000000000000
-  )
   local trace="764 734 704 763 733 703 434 732 404 702 672 731 701 671 641 700 670 433 640 610 669 639 609 403 638 579 608 432 549 578 548 577 373 402 518 547 546 517 516 487 401 515 486 372 485 456 484 455 371 454 425 370 424 423 395 394 342 393 392 341 364 363 340 362 361 333 332 331 300 301 302 310 270 271 272 311 240 312 241 242 210 211 212 180 280 181 182 150 151 281 152 121 122 91 123 282 92 93 62 251 94 63 64 33 65 34 252 221 66 35 5 36 67 6 37 68 222 7 38 69 8 253 39 192 70 9 40 101 223 10 71 41 193 102 72 163 42 103 73 194 164 134 105 135 165 76 106 136 47 166 77 107 48 137 78 19 108 49 20 79 197 50 21 80 51 22 227 81 198 52 23 82 53 24 54 83 228 257 55 84 56 85 229 86 115 258 87 116 117 146 118 259 147 148 177 288 178 179 207 208 289 209 237 290 238 239 267 268 269 318 297 298 299 319 320 327 328 329 358 357 356 350 388 387 349 386 385 348 417 416 415 414 380 446 445 379 444 475 378 474 505 473 409 504 377 503 534 408 502 533 532 563 562 531 438 407 592 561 591 560 437 621 590 651 406 620 650 680 619 649 436 679 709 648 678 708 738 677 707 405 737 435 706 736 766 705 735 765"
   progress_icon_column "$scale"
+  ICON_SCALE=$scale
   ICON_WIDTH=$((30 * ICON_COLUMN))
   ICON_HEIGHT=$((13 * scale))
   ICON_ORDER=() ICON_TRACE=() ICON_FILL=()
@@ -141,7 +144,7 @@ progress_icon_build() {
   done
   ICON_STEPS=${#ICON_ORDER[@]}
   for ((y=0; y<26 * scale; y++)); do
-    row=${mask[y / scale]}
+    row=${ICON_MASK[y / scale]}
     for ((x=0; x<ICON_WIDTH; x++)); do
       ICON_FILL[y * ICON_WIDTH + x]=${row:x / ICON_COLUMN:1}
     done
@@ -204,24 +207,50 @@ progress_icon_render() {
   ICON_DRAWN=$drawn
 }
 
+# Set the variable <name> to the columns <text> takes: CJK and fullwidth
+# characters take two, so counting characters would center Chinese half its
+# width too far right (the installer draws it in kmscon).
+# The ranges are written as escapes because editors may normalize a literal
+# U+F900 into U+8C48. Outside a UTF-8 locale bash counts bytes, so nothing is
+# doubled there.
+progress_icon_width() {
+  local probe=é narrow wide=
+  if (( ${#probe} == 1 )); then
+    printf -v narrow '[^\u1100-\u115F\u2E80-\u3029\u3030-\u303E\u3040-\u3098\u309B-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE10-\uFE19\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6\U0001F300-\U0001F64F\U0001F900-\U0001F9FF\U00020000-\U0003FFFD]'
+    wide=${2//$narrow/}
+  fi
+  printf -v "$1" '%s' $((${#2} + ${#wide}))
+}
+
 # Center one line of text, escapes included, across the console the layout
 # measured. The text is measured in bash, so drawing a line starts no process.
 progress_icon_line() {
-  local text="$1" plain pad
+  local text="$1" plain pad width
   printf -v plain '%b' "$text"
   while [[ $plain =~ $PROGRESS_ICON_ESCAPE ]]; do
     plain=${plain/"${BASH_REMATCH[0]}"/}
   done
-  pad=$(( (ICON_COLS - ${#plain}) / 2 ))
+  progress_icon_width width "$plain"
+  pad=$(( (ICON_COLS - width) / 2 ))
   (( pad < 0 )) && pad=0
   printf '\r%s2K%*s%b%s\n' "$PROGRESS_ICON_CSI" "$pad" '' "$text" "$PROGRESS_ICON_RESET"
 }
 
 # Set the variable <name> to <text>, cut to the text width.
 progress_icon_truncate() {
-  local text="$2" width="$ICON_TEXT_WIDTH"
-  if (( ${#text} > width )); then
-    printf -v "$1" '%s…' "${text:0:$((width - 1))}"
+  local text="$2" width="$ICON_TEXT_WIDTH" columns
+  (( width < 1 )) && width=1
+  progress_icon_width columns "$text"
+  if (( columns > width )); then
+    # Each character takes at most two columns, so dropping half the excess
+    # never cuts too much and a couple of passes reach the width.
+    text=${text:0:$((width - 1))}
+    progress_icon_width columns "$text"
+    while (( columns > width - 1 )); do
+      text=${text:0:$((${#text} - (columns - width + 2) / 2))}
+      progress_icon_width columns "$text"
+    done
+    printf -v "$1" '%s…' "$text"
   else
     printf -v "$1" '%s' "$text"
   fi
@@ -259,30 +288,38 @@ progress_icon_layout() {
   return 0
 }
 
+# Print "<x> <y> <column> <row>": where the last layout put the icon on a
+# <width> x <height> pixel console of <cw> x <ch> pixel cells, and the size of
+# one half-block pixel of its 30 x 26 grid. kmscon fills the screen with whole cells and
+# centers them. Without the cell, it is taken from that: right only while the
+# space left over is less than the rows, which a tall screen's isn't.
+progress_icon_pixels() {
+  local width=$1 height=$2 cell_width=${3:-} cell_height=${4:-} rows cols half row
+  read -r rows cols <<<"$ICON_SIZE"
+  (( rows > 0 && cols > 0 && width >= cols && height >= rows )) || return 1
+  [[ $cell_width =~ ^[1-9][0-9]*$ ]] || cell_width=$((width / cols))
+  [[ $cell_height =~ ^[1-9][0-9]*$ ]] || cell_height=$((height / rows))
+  (( cols * cell_width <= width && rows * cell_height <= height )) || return 1
+  half=$((ICON_SCALE * cell_height))
+  row=$((half / 2))
+  (( half % 2 )) && row+=".5"
+  printf '%d %d %d %s\n' \
+    "$(( (width - cols * cell_width) / 2 + (ICON_LEFT - 1) * cell_width ))" \
+    "$(( (height - rows * cell_height) / 2 + (ICON_TOP - 1) * cell_height ))" \
+    "$((ICON_COLUMN * cell_width))" "$row"
+}
+
 progress_icon_static() {
-  progress_icon_layout "$ICON_TTY"
+  local rebuild="${1:-0}"
+  if (( rebuild || ICON_STEPS == 0 )) || [[ -z $ICON_SIZE ]]; then
+    progress_icon_layout "$ICON_TTY"
+  fi
   printf '%s2J%sH' "$PROGRESS_ICON_CSI" "$PROGRESS_ICON_CSI"
   progress_icon_render "$ICON_DISPLAY_PM" 1
 }
 
-# Draw one frame toward <pm>, which must never go back. Phase jumps ease over
-# several frames, with the percentage following the same position as the trace.
-# The status row is blank when no status is given, so the layout never changes
-# height. Callers draw ten frames a second while setup works the disk, so a
-# frame starts no process except the console size check on every fifth.
-progress_icon_frame() {
-  local pm="${1:-0}" status="${2:-}" tip="${3:-}" step shown_status="" shown_tip
-  [[ $pm =~ ^[0-9]+$ ]] || pm=$ICON_TARGET_PM
-  (( pm > 1000 )) && pm=1000
-  (( pm < ICON_TARGET_PM )) && pm=$ICON_TARGET_PM
-  ICON_TARGET_PM=$pm
-  # The framebuffer can settle late in VMs. Rebuild at the new size, preserving
-  # progress, instead of leaving the drawing at the old screen coordinates.
-  if (( ICON_FRAMES++ % 5 == 0 )); then
-    [[ "$(progress_icon_term_size)" == "$ICON_SIZE" ]] || progress_icon_static
-  fi
-  step=$(( (ICON_TARGET_PM - ICON_DISPLAY_PM + 3) / 4 ))
-  ICON_DISPLAY_PM=$((ICON_DISPLAY_PM + step))
+progress_icon_draw() {
+  local status="${1:-}" tip="${2:-}" shown_status="" shown_tip
   progress_icon_render "$ICON_DISPLAY_PM"
 
   printf '%s%d;1H' "$PROGRESS_ICON_CSI" "$((ICON_TOP + ICON_HEIGHT + 1))"
@@ -299,13 +336,43 @@ progress_icon_frame() {
   printf '%sJ' "$PROGRESS_ICON_CSI"
 }
 
-# Finish the trace, then draw the icon solid. Only a successful run calls this.
+# Draw one frame toward <pm>, which must never go back. Phase jumps ease over
+# several frames, with the percentage following the same position as the trace.
+# The status row is blank when no status is given, so the layout never changes
+# height. Callers draw ten frames a second while setup works the disk, so a
+# frame starts no process except the console size check on every fifth.
+progress_icon_frame() {
+  local pm="${1:-0}" status="${2:-}" tip="${3:-}" step
+  [[ $pm =~ ^[0-9]+$ ]] || pm=$ICON_TARGET_PM
+  (( pm > 1000 )) && pm=1000
+  (( pm < ICON_TARGET_PM )) && pm=$ICON_TARGET_PM
+  ICON_TARGET_PM=$pm
+  # The framebuffer can settle late in VMs. Rebuild at the new size, preserving
+  # progress, instead of leaving the drawing at the old screen coordinates.
+  if (( ICON_FRAMES++ % 5 == 0 )); then
+    [[ "$(progress_icon_term_size)" == "$ICON_SIZE" ]] || progress_icon_static 1
+  fi
+  step=$(( (ICON_TARGET_PM - ICON_DISPLAY_PM + 3) / 4 ))
+  ICON_DISPLAY_PM=$((ICON_DISPLAY_PM + step))
+  progress_icon_draw "$status" "$tip"
+}
+
+# Finish the trace in at most five frames, then draw the icon solid. Only a
+# successful run calls this. Fixed steps keep completion crisp (~0.15s) instead
+# of crawling asymptotically through the last few percent.
 progress_icon_finish() {
-  local status="${1:-}" tip="${2:-}"
-  while (( ICON_DISPLAY_PM < 999 )); do
-    progress_icon_frame 1000 "$status" "$tip"
-    sleep 0.05
-  done
+  local status="${1:-}" tip="${2:-}" remaining step
+  ICON_TARGET_PM=1000
+  remaining=$((1000 - ICON_DISPLAY_PM))
+  if (( remaining > 0 )); then
+    step=$(( (remaining + 4) / 5 ))
+    (( step < 50 )) && step=50
+    while (( ICON_DISPLAY_PM + step < 1000 )); do
+      ICON_DISPLAY_PM=$((ICON_DISPLAY_PM + step))
+      progress_icon_draw "$status" "$tip"
+      sleep 0.03
+    done
+  fi
   ICON_DISPLAY_PM=1000
-  progress_icon_frame 1000 "$status" "$tip"
+  progress_icon_draw "$status" "$tip"
 }

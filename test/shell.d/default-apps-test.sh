@@ -71,6 +71,7 @@ maitri-pkg-add|maitri-pkg-aur-add)
   package=$1
   printf 'pkg:%s\n' "$package" >>"$MAITRI_TEST_INSTALL_LOG"
   case $package in
+  helium-browser-bin) command=helium-browser ;;
   chromium) command=chromium ;;
   firefox) command=firefox ;;
   zen-browser-bin) command=zen-browser ;;
@@ -78,12 +79,14 @@ maitri-pkg-add|maitri-pkg-aur-add)
   sublime-text-4) command=subl ;;
   vim) command=vim ;;
   neovim) command=nvim ;;
+  plain) command=plain ;;
   esac
   ;;
 maitri-install-browser)
   selection=$1
   printf 'browser:%s\n' "$selection" >>"$MAITRI_TEST_INSTALL_LOG"
   case $selection in
+  helium) command=helium-browser ;;
   chromium) command=chromium ;;
   chrome) command=google-chrome-stable ;;
   brave) command=brave ;;
@@ -91,6 +94,7 @@ maitri-install-browser)
   edge) command=microsoft-edge-stable ;;
   firefox) command=firefox ;;
   zen) command=zen-browser ;;
+  ladybird) command=ladybird ;;
   esac
   ;;
 maitri-install-terminal)
@@ -124,12 +128,26 @@ for installer in \
   maitri-install-editor-emacs; do
   ln -s maitri-test-installer "$mock_bin/$installer"
 done
+# maitri-install-video-decode and maitri-install-camera add flags on
+# Snapdragon hardware, so the real ones would make the copied flags file
+# depend on the machine running the test.
 for setup_command in \
   maitri-install-chromium-copy-url \
   maitri-install-chromium-ytdlp \
+  maitri-install-video-decode \
+  maitri-install-camera \
   maitri-theme-set-browser; do
   ln -s maitri-test-setup-call "$mock_bin/$setup_command"
 done
+
+cat >"$mock_bin/maitri-install-browser-extensions" <<'SH'
+#!/bin/bash
+if [[ ${1:-} == "--check" ]]; then
+  [[ ${MAITRI_TEST_BROWSER_EXTENSIONS_STALE:-false} != "true" ]]
+else
+  printf 'maitri-install-browser-extensions:%s\n' "$*" >>"$MAITRI_TEST_SETUP_LOG"
+fi
+SH
 
 # The real browser installer below calls the platform's post-install hook; on a
 # Mac with the platform package installed that would run, so answer it here.
@@ -137,6 +155,9 @@ printf '#!/bin/bash\nexit 0\n' >"$mock_bin/maitri-lifecycle-dispatch"
 chmod +x "$mock_bin"/*
 
 export HOME="$test_home"
+# The user's and system's XDG dirs would win over HOME; keep every read and write in the test sandbox.
+export XDG_CONFIG_HOME="$test_home/.config" XDG_CONFIG_DIRS="$test_tmp/etc"
+export XDG_DATA_HOME="$test_home/.local/share" XDG_DATA_DIRS="$test_tmp/system"
 export PATH="$mock_bin:$ROOT/bin:$PATH"
 export MAITRI_PATH="$ROOT"
 export MAITRI_TEST_INSTALLED_DIR="$installed_dir"
@@ -158,6 +179,7 @@ assert_missing_opens_installer() {
 }
 
 browser_cases=(
+  'helium helium-browser browser:helium'
   'chromium chromium browser:chromium'
   'chrome google-chrome-stable browser:chrome'
   'brave brave browser:brave'
@@ -165,6 +187,7 @@ browser_cases=(
   'edge microsoft-edge-stable browser:edge'
   'firefox firefox browser:firefox'
   'zen zen-browser browser:zen'
+  'ladybird ladybird browser:ladybird'
 )
 
 terminal_cases=(
@@ -175,6 +198,7 @@ terminal_cases=(
 )
 
 editor_cases=(
+  'plain plain pkg:plain'
   'code code editor:vscode'
   'cursor cursor pkg:cursor-bin'
   'zed zeditor editor:zed'
@@ -219,8 +243,10 @@ cmp -s "$ROOT/config/chromium-flags.conf" "$test_home/.config/chromium-flags.con
   fail "Chromium browser installer copies the default flags"
 # maitri doesn't force a theme color on Chromium, so it writes no managed
 # policy and runs no browser retint.
-if grep -E '/etc/chromium|groupadd|usermod|maitri-browser-policy|maitri-theme-set-browser' "$setup_log" >/dev/null; then
-  fail "Chromium browser installer leaves Chromium's policy and theme alone" "$(cat "$setup_log")"
+grep -Fxq 'sudo:install -d -m 0755 -o root -g root /etc/chromium/policies/managed' "$setup_log" ||
+  fail "Chromium and Helium share the Chromium policy directory"
+if grep -E 'groupadd|usermod|maitri-browser-policy|maitri-theme-set-browser' "$setup_log" >/dev/null; then
+  fail "Chromium browser policy setup leaves group membership and theme alone" "$(cat "$setup_log")"
 fi
 grep -Fxq 'maitri-install-chromium-copy-url:' "$setup_log" ||
   fail "Chromium browser installer registers the Copy URL host"
@@ -306,6 +332,139 @@ maitri-default-editor nvim
 [[ ! -s $install_log && ! -s $terminal_log ]] || fail "installed defaults skip installation"
 pass "installed defaults are selected immediately"
 
+# Supported browsers repair stale unpacked extensions on selection. Chrome
+# needs signed builds of the extensions and skips unpacked extension repair.
+touch "$installed_dir/google-chrome-stable" "$installed_dir/helium-browser"
+: >"$terminal_log"
+: >"$setup_log"
+MAITRI_TEST_BROWSER_EXTENSIONS_STALE=true maitri-default-browser chrome
+[[ $(maitri-default-browser) == "chrome" ]] || fail "Chrome can be selected without unpacked extensions"
+[[ ! -s $terminal_log ]] || fail "selecting Chrome does not open an extension repair terminal"
+
+MAITRI_TEST_BROWSER_EXTENSIONS_STALE=true maitri-default-browser helium
+[[ ! -s $terminal_log ]] || fail "an installed Helium with stale extensions repairs them without a terminal"
+grep -Fxq 'maitri-install-browser-extensions:helium' "$setup_log" ||
+  fail "an installed Helium with stale extensions reinstalls them"
+[[ $(maitri-default-browser) == "helium" ]] || fail "Helium becomes the default after its extensions are repaired"
+: >"$setup_log"
+maitri-default-browser helium
+[[ ! -s $terminal_log && ! -s $setup_log ]] || fail "an installed browser with current extensions is selected immediately"
+pass "picking a Chromium-based browser repairs its bundled extensions when they are stale"
+
+# Picking an editor points every text type at the editor handler in the
+# user's mimeapps.list, replacing what was there and keeping everything else.
+mimeapps="$test_home/.config/mimeapps.list"
+dotfiles_list="$test_tmp/dotfiles-mimeapps.list"
+printf '[Added Associations]\ntext/plain=nvim.desktop;\n\n[Default Applications]\nimage/png=omaview.desktop\ntext/plain=nvim.desktop\ntext/x-tex=code.desktop\n' >"$dotfiles_list"
+ln -sf "$dotfiles_list" "$mimeapps"
+maitri-default-editor vim
+handler_types=$(sed -n 's/^MimeType=//p' "$ROOT/applications/maitri-launch-editor.desktop" | tr ';' '\n' | sed '/^$/d')
+while read -r type; do
+  [[ $(grep -cxF "$type=maitri-launch-editor.desktop" "$mimeapps") == 1 ]] || fail "picking an editor points $type at the editor handler once"
+done <<<"$handler_types"
+! grep -qxF "text/plain=nvim.desktop" "$mimeapps" || fail "picking an editor replaces the old text/plain default"
+! grep -qxF "text/x-tex=code.desktop" "$mimeapps" || fail "picking an editor replaces an app chosen for a text type"
+grep -qxF "image/png=omaview.desktop" "$mimeapps" || fail "picking an editor keeps other types' defaults"
+grep -qxF "text/plain=nvim.desktop;" "$mimeapps" || fail "picking an editor leaves added associations alone"
+[[ -L $mimeapps ]] || fail "picking an editor keeps a symlinked mimeapps.list a symlink"
+[[ -f $test_home/.local/share/applications/maitri-launch-editor.desktop ]] || fail "picking an editor installs the editor handler"
+pass "picking an editor opens text files in it from every app"
+
+# The migration keeps a type the user pointed elsewhere themselves, and
+# replaces maitri's own past defaults.
+rm -f "$mimeapps"
+printf '[Default Applications]\ntext/plain=nvim.desktop\ntext/xml=plain.desktop\ntext/x-tex=code.desktop\n' >"$mimeapps"
+maitri-cmd-editor-mimetypes --unless-chosen
+grep -qxF "text/plain=maitri-launch-editor.desktop" "$mimeapps" || fail "the migration replaces Neovim, the old default"
+grep -qxF "text/xml=maitri-launch-editor.desktop" "$mimeapps" || fail "the migration replaces Plain, the newer default"
+grep -qxF "text/x-tex=code.desktop" "$mimeapps" || fail "the migration keeps a type the user chose"
+! grep -qxF "text/x-tex=maitri-launch-editor.desktop" "$mimeapps" || fail "the migration doesn't add a second default for a chosen type"
+mkdir -p "$test_home/.local/share/applications"
+printf '[Default Applications]\ntext/x-java=code.desktop\ntext/x-tcl=nvim.desktop\n' >"$test_home/.local/share/applications/mimeapps.list"
+printf '[Default Applications]\n' >"$mimeapps"
+maitri-cmd-editor-mimetypes --unless-chosen
+! grep -q "^text/x-java=" "$mimeapps" || fail "the migration keeps a choice saved in the older list"
+grep -qxF "text/x-tcl=maitri-launch-editor.desktop" "$mimeapps" || fail "the migration replaces Neovim saved in the older list"
+rm -f "$test_home/.local/share/applications/mimeapps.list"
+pass "the migration keeps the user's own choices"
+
+# Values are ;-separated lists and keys may have spaces around "=", as GLib
+# writes and reads them; a choice in ~/.config outranks the older list's.
+printf '[Default Applications]\ntext/x-java=code.desktop\n' >"$test_home/.local/share/applications/mimeapps.list"
+printf '[Default Applications]\ntext/plain=nvim.desktop;\ntext/xml = code.desktop;\ntext/x-java=maitri-launch-editor.desktop\n' >"$mimeapps"
+maitri-cmd-editor-mimetypes --unless-chosen
+grep -qxF "text/plain=maitri-launch-editor.desktop" "$mimeapps" || fail "the migration reads a ;-ended old default as maitri's"
+! grep -qxF "text/plain=nvim.desktop;" "$mimeapps" || fail "the migration replaces a ;-ended old default"
+grep -qxF "text/xml = code.desktop;" "$mimeapps" || fail "the migration keeps a spaced choice"
+! grep -qxF "text/xml=maitri-launch-editor.desktop" "$mimeapps" || fail "the migration adds nothing above a spaced choice"
+grep -qxF "text/x-java=maitri-launch-editor.desktop" "$mimeapps" || fail "a choice in ~/.config outranks the older list's"
+maitri-default-editor vim
+grep -qxF "text/xml=maitri-launch-editor.desktop" "$mimeapps" || fail "picking an editor replaces a spaced line"
+[[ $(grep -c "^text/xml *=" "$mimeapps") == 1 ]] || fail "picking an editor leaves one text/xml line"
+rm -f "$test_home/.local/share/applications/mimeapps.list"
+pass "the migration reads mimeapps.list the way GLib does"
+
+# A CRLF list with a spaced header: one defaults section, and the user's
+# choice in it kept.
+printf ' [Default Applications] \r\ntext/plain=code.desktop;\r\ntext/xml=nvim.desktop\r\n' >"$mimeapps"
+maitri-cmd-editor-mimetypes --unless-chosen
+[[ $(grep -c "Default Applications" "$mimeapps") == 1 ]] || fail "a CRLF list keeps one defaults section"
+grep -q "^text/plain=code.desktop;" "$mimeapps" || fail "a CRLF list keeps the user's choice"
+! grep -qx "text/plain=maitri-launch-editor.desktop" "$mimeapps" || fail "a CRLF list gets no handler line over a choice"
+grep -qx "text/xml=maitri-launch-editor.desktop" "$mimeapps" || fail "a CRLF list's old default moves to the handler"
+! grep -q "^text/xml=nvim.desktop" "$mimeapps" || fail "a CRLF list's old default line is replaced"
+pass "the migration reads CRLF lists and spaced headers"
+
+# A type set twice is whatever its last line says, as GLib reads it.
+printf '[Default Applications]\ntext/plain=code.desktop\ntext/plain=nvim.desktop\ntext/css=nvim.desktop\ntext/css=code.desktop\n' >"$mimeapps"
+maitri-cmd-editor-mimetypes --unless-chosen
+grep -qxF "text/plain=maitri-launch-editor.desktop" "$mimeapps" || fail "a type whose last line is the old default moves to the handler"
+! grep -q "^text/plain=code.desktop" "$mimeapps" || fail "an earlier line of a type doesn't count as a choice"
+grep -qxF "text/css=code.desktop" "$mimeapps" || fail "a type whose last line is a choice keeps it"
+! grep -qxF "text/css=maitri-launch-editor.desktop" "$mimeapps" || fail "a chosen type gets no handler line"
+pass "the migration reads a repeated type by its last line"
+
+# A type and its alias are one type: a choice under either name holds both.
+printf '[Default Applications]\napplication/xml=code.desktop\napplication/yaml=nvim.desktop\n' >"$mimeapps"
+maitri-cmd-editor-mimetypes --unless-chosen
+grep -qxF "application/xml=code.desktop" "$mimeapps" || fail "a choice for a type is kept"
+! grep -qxF "text/xml=maitri-launch-editor.desktop" "$mimeapps" || fail "its alias gets no handler line over the choice"
+grep -qxF "application/x-yaml=maitri-launch-editor.desktop" "$mimeapps" || fail "an old default under an alias moves to the handler"
+! grep -q "^application/yaml=nvim.desktop" "$mimeapps" || fail "the old default's alias line is replaced"
+pass "the migration treats a type and its aliases as one"
+
+# Among a type's names, the one listed first decides, as GLib reads it.
+printf '[Default Applications]\napplication/xml=code.desktop\ntext/xml=plain.desktop\n' >"$mimeapps"
+maitri-cmd-editor-mimetypes --unless-chosen
+grep -qxF "application/xml=code.desktop" "$mimeapps" || fail "the first-listed name's choice is kept"
+! grep -qxF "text/xml=maitri-launch-editor.desktop" "$mimeapps" || fail "no handler line over the first-listed choice"
+pass "the migration reads a type's names in the order GLib does"
+
+# The desktop's own list is read first: picking an editor clears its text
+# types and keeps the rest, while the migration leaves it alone.
+desktop_list="$test_home/.config/hyprland-mimeapps.list"
+printf '[Default Applications]\nx-scheme-handler/https=maitri-browser.desktop\ntext/plain=code.desktop\n' >"$desktop_list"
+maitri-cmd-editor-mimetypes --unless-chosen
+grep -qxF "text/plain=code.desktop" "$desktop_list" || fail "the migration leaves the desktop's own list alone"
+maitri-default-editor vim
+! grep -q "^text/plain" "$desktop_list" || fail "picking an editor clears a text type from the desktop's own list"
+grep -qxF "x-scheme-handler/https=maitri-browser.desktop" "$desktop_list" || fail "picking an editor keeps the desktop list's other lines"
+rm -f "$desktop_list"
+ln -s "$mimeapps" "$desktop_list"
+maitri-default-editor vim
+grep -qxF "text/plain=maitri-launch-editor.desktop" "$mimeapps" || fail "a desktop list linked to mimeapps.list keeps the handler"
+rm -f "$desktop_list"
+printf '[Default Applications]\ntext/x-sh=code.desktop\n' >"$desktop_list"
+maitri-default-editor vim
+! grep -q "^text/x-sh" "$desktop_list" || fail "picking an editor clears an alias from the desktop's own list"
+rm -f "$desktop_list"
+pass "picking an editor wins over the desktop's own list"
+
+# New installs ship the same types pointed at the handler.
+shipped=$(sed -n 's/=maitri-launch-editor\.desktop$//p' "$ROOT/default/applications/mimeapps.list" | sort)
+[[ $shipped == $(sort <<<"$handler_types") ]] || fail "the shipped mimeapps.list points the handler's types at it"
+pass "new installs open text files in the default editor"
+
 previous_editor=$(maitri-default-editor)
 rm -f "$installed_dir/vim"
 if MAITRI_TEST_INSTALL_FAIL=true maitri-default-editor --install vim >"$test_tmp/install-failure" 2>&1; then
@@ -313,3 +472,27 @@ if MAITRI_TEST_INSTALL_FAIL=true maitri-default-editor --install vim >"$test_tmp
 fi
 [[ $(maitri-default-editor) == "$previous_editor" ]] || fail "failed installation preserves the default"
 pass "failed installation preserves the current default"
+
+# Fast-path default terminal query answers directly from xdg-terminals.list
+# without invoking xdg-terminal-exec, and falls back when a desktop-specific
+# list is present.
+cat >"$mock_bin/xdg-terminal-exec" <<SH
+#!/bin/bash
+printf 'called\n' >>"$test_tmp/xdg-term-calls"
+printf 'Alacritty.desktop\n'
+SH
+printf '#!/bin/bash\nexit 0\n' >"$mock_bin/kitty"
+chmod +x "$mock_bin/xdg-terminal-exec" "$mock_bin/kitty"
+printf '# comment\nkitty.desktop\n' >"$test_home/.config/xdg-terminals.list"
+: >"$test_tmp/xdg-term-calls"
+[[ $(XDG_CURRENT_DESKTOP=Hyprland maitri-default-terminal) == "kitty" ]] ||
+  fail "default terminal fast path reads kitty from xdg-terminals.list"
+[[ ! -s $test_tmp/xdg-term-calls ]] ||
+  fail "default terminal fast path avoids spawning xdg-terminal-exec"
+printf 'custom.desktop\n' >"$test_home/.config/hyprland-xdg-terminals.list"
+[[ $(XDG_CURRENT_DESKTOP=Hyprland maitri-default-terminal) == "alacritty" ]] ||
+  fail "default terminal falls back to xdg-terminal-exec for desktop-specific lists"
+[[ -s $test_tmp/xdg-term-calls ]] ||
+  fail "default terminal invokes xdg-terminal-exec when a desktop-specific list exists"
+rm -f "$test_home/.config/hyprland-xdg-terminals.list"
+pass "default terminal fast path answers standard configs and falls back cleanly"

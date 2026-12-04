@@ -4,6 +4,50 @@ set -euo pipefail
 
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/base-test.sh"
 
+# Exercise the Vicinae picker boundary with UTF-8, dash-prefixed options and
+# the tab-delimited value used to disambiguate like-named rows.
+select_tmp=$(mktemp -d)
+trap 'rm -rf "$select_tmp"' EXIT
+mkdir -p "$select_tmp/bin"
+
+cat >"$select_tmp/bin/maitri-launch-vicinae" <<'SH'
+#!/bin/bash
+[[ $1 == --ensure-server ]] && exit 0
+[[ $1 == vicinae://launch/@maitrios/maitri/menu-input?fallbackText=* ]] || exit 1
+payload=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.unquote(sys.argv[1]))' "${1#*fallbackText=}")
+printf '%s\n' "$payload" >"$PAYLOAD_OUT"
+sel_file=$(jq -r '.selectionFile' <<<"$payload")
+done_file=$(jq -r '.doneFile' <<<"$payload")
+printf '%s\n' "$FAKE_ANSWER" >"$sel_file"
+: >"$done_file"
+SH
+
+cat >"$select_tmp/bin/vicinae" <<'SH'
+#!/bin/bash
+printf '%s\n' "$@" >"$CALLS_OUT"
+cat >"$ROWS_OUT"
+printf '%s\n' "$FAKE_ANSWER"
+SH
+chmod +x "$select_tmp/bin/"*
+
+select_answer=$(PATH="$select_tmp/bin:$PATH" CALLS_OUT="$select_tmp/args" ROWS_OUT="$select_tmp/rows" \
+  FAKE_ANSWER="✓  Second  ·  sub" "$ROOT/bin/maitri-menu-select" "Pick (æøå)" "-dash" $'✓\tSecond\tsub' -- \
+  --width 640 --maxheight 480)
+[[ "$select_answer" == $'Second\tsub' ]] || fail "maitri-menu-select strips the glyph and preserves the subtext"
+pass "maitri-menu-select strips the glyph and preserves the subtext"
+[[ "$(<"$select_tmp/rows")" == $'-dash\n✓  Second  ·  sub' ]] || fail "maitri-menu-select sends the display rows to Vicinae"
+pass "maitri-menu-select sends the display rows to Vicinae"
+[[ "$(<"$select_tmp/args")" == $'dmenu\n--no-section\n-p\nPick (æøå)\n-W\n640\n-H\n480' ]] || fail "maitri-menu-select forwards the prompt and dimensions"
+pass "maitri-menu-select forwards the prompt and dimensions"
+
+input_answer=$(PATH="$select_tmp/bin:$PATH" PAYLOAD_OUT="$select_tmp/input.json" FAKE_ANSWER="15" \
+  "$ROOT/bin/maitri-menu-input" "Reminder (æøå)" --width 400)
+[[ "$input_answer" == "15" ]] || fail "maitri-menu-input returns the entered value"
+pass "maitri-menu-input returns the entered value"
+jq -e '.prompt == "Reminder (æøå)" and .width == 400' "$select_tmp/input.json" >/dev/null ||
+  fail "maitri-menu-input passes the prompt and width in the Vicinae link"
+pass "maitri-menu-input passes the prompt and width in the Vicinae link"
+
 run_node_test <<'JS'
 const fs = require('fs')
 const menu = requireFromRoot('shell/plugins/menu/MenuModel.js')
@@ -58,7 +102,8 @@ assertDeepEqual(
     searchTerms: [],
     when: '',
     checked: '',
-    disabled: ''
+    disabled: '',
+    alt: ''
   },
   'menu normalizes parsed items'
 )
@@ -116,6 +161,20 @@ assert(menu.isVisible({ 'install.browser.zen': installed }, ['install.browser.ze
 assert(menu.isDisabled({ 'install.browser.zen': true }, installed), 'menu disables a row whose disabled: succeeded')
 assert(!menu.isDisabled({ 'install.browser.zen': false }, installed), 'menu leaves a row selectable when its disabled: failed')
 assert(!menu.isDisabled({ 'install.browser.zen': true }, visibilityItems.laptop), 'menu never disables a row that declares no disabled:')
+
+// `alt:` swaps a row for another entry while Alt is held, unless that
+// entry's own guards rule it out on this machine.
+const altItems = {
+  'system.reboot': menu.normalizeItem('system.reboot', { label: 'Reboot', alt: 'system.firmware', action: 'reboot' }),
+  'system.firmware': menu.normalizeItem('system.firmware', { label: 'Reboot to BIOS', when: 'uefi', disabled: 'busy', action: 'firmware' }),
+  'system.lock': menu.normalizeItem('system.lock', { label: 'Lock', alt: 'system', action: 'lock' }),
+  system: menu.normalizeItem('system', { label: 'System' })
+}
+assertEqual(menu.altVariant(altItems, { 'system.firmware': true }, {}, altItems['system.reboot']).id, 'system.firmware', 'menu swaps a row for its alt stand-in')
+assertEqual(menu.altVariant(altItems, { 'system.firmware': false }, {}, altItems['system.reboot']), null, 'menu keeps the row when the stand-in is guarded out')
+assertEqual(menu.altVariant(altItems, { 'system.firmware': true }, { 'system.firmware': true }, altItems['system.reboot']), null, 'menu keeps the row when the stand-in is disabled')
+assertEqual(menu.altVariant(altItems, {}, {}, altItems['system.lock']), null, 'menu only swaps a row for an action')
+assertDeepEqual(menu.altVariantIds(altItems, Object.keys(altItems)), { 'system.firmware': true }, 'menu hides only entries that can stand in for another row')
 assert(
   menu.displayRow({ 'install.browser.zen': installed }, ['install.browser.zen'], {}, { 'install.browser.zen': true }, installed, '', 0).disabled,
   'menu display rows carry their disabled state'
@@ -191,6 +250,10 @@ assert(
   rankScore('appearance.font', 'font') < rankScore('apps.fontforge', 'font'),
   'menu keeps a better-matching menu entry above a weaker app match'
 )
+assert(
+  rankScore('system.about', 'abou') < rankScore('appearance.branding.about', 'abou'),
+  'menu ranks a shallower equal match above a deeper submenu'
+)
 
 // Routing: htop ships `Keywords=system;...`, which app rows carry as aliases.
 // An installed app must never capture a menu route (SUPER+ESCAPE opens the
@@ -241,7 +304,9 @@ assert(
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'menu-bar-background-'))
   fs.mkdirSync(path.join(home, '.config/maitri'), { recursive: true })
   const checked = bar => {
-    fs.writeFileSync(path.join(home, '.config/maitri/shell.json'), JSON.stringify({ bar }))
+    const configPath = path.join(home, '.config/maitri/shell.json')
+    if (bar === undefined) fs.rmSync(configPath, { force: true })
+    else fs.writeFileSync(configPath, JSON.stringify({ bar }))
     return ['opaque', 'glassy', 'clear'].filter(look => {
       try {
         execFileSync('bash', ['-c', defaultById[`appearance.top-bar.background.${look}`].checked], { env: { ...process.env, HOME: home, MAITRI_PATH: root, PATH: `${root}/bin:${process.env.PATH}` } })
@@ -251,53 +316,13 @@ assert(
       }
     })
   }
-  assertDeepEqual(checked({}), ['opaque'], 'menu checks Opaque Bar while the bar is opaque')
+  assertDeepEqual(checked(undefined), ['clear'], 'menu checks Clear Bar on the default config')
+  assertDeepEqual(checked({}), ['clear'], 'menu checks Clear Bar while no background is set')
+  assertDeepEqual(checked({ background: 'opaque' }), ['opaque'], 'menu checks Opaque Bar while the bar is opaque')
   assertDeepEqual(checked({ background: 'glassy' }), ['glassy'], 'menu checks Glassy Bar while the bar is glassy')
   assertDeepEqual(checked({ background: 'none' }), ['clear'], 'menu checks Clear Bar while the bar has no background')
   assertDeepEqual(checked({ transparent: true }), ['clear'], 'menu checks Clear Bar for a bar made transparent before backgrounds')
-  fs.rmSync(home, { recursive: true, force: true })
-}
-
-// The dock only appears on floating workspaces, so its settings only show
-// there. Ask bash, against a stubbed layout for the active workspace.
-{
-  const os = require('os')
-  const { execFileSync } = require('child_process')
-  const stub = fs.mkdtempSync(path.join(os.tmpdir(), 'menu-dock-layout-'))
-  const shown = layout => {
-    fs.writeFileSync(path.join(stub, 'maitri-hyprland-workspace-layout-current'), `#!/bin/bash\necho ${layout}\n`, { mode: 0o755 })
-    try {
-      execFileSync('bash', ['-c', defaultById['appearance.dock'].when], { env: { ...process.env, PATH: `${stub}:${process.env.PATH}` } })
-      return true
-    } catch (e) {
-      return false
-    }
-  }
-  assert(shown('floating'), 'menu shows Appearance > Dock on a floating workspace')
-  assert(!shown('dwindle') && !shown('scrolling'), 'menu hides Appearance > Dock on a tiled workspace')
-  fs.rmSync(stub, { recursive: true, force: true })
-}
-
-// Auto-hide Dock shows while the dock stays up, and Always-on Dock while it
-// hides. Ask bash, against a shell.json in each state, which rows it shows.
-{
-  const os = require('os')
-  const { execFileSync } = require('child_process')
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'menu-dock-autohide-'))
-  fs.mkdirSync(path.join(home, '.config/maitri'), { recursive: true })
-  const shown = dock => {
-    fs.writeFileSync(path.join(home, '.config/maitri/shell.json'), JSON.stringify({ version: 1, dock }))
-    return ['autohide', 'always-on'].filter(row => {
-      try {
-        execFileSync('bash', ['-c', defaultById[`appearance.dock.${row}`].when], { env: { ...process.env, HOME: home, MAITRI_PATH: root, PATH: `${root}/bin:${process.env.PATH}` } })
-        return true
-      } catch (e) {
-        return false
-      }
-    })
-  }
-  assertDeepEqual(shown({}), ['autohide'], 'menu offers Auto-hide Dock while the dock stays up')
-  assertDeepEqual(shown({ autohide: true }), ['always-on'], 'menu offers Always-on Dock while the dock hides')
+  assertDeepEqual(checked({ transparent: false }), ['opaque'], 'menu checks Opaque Bar for a bar explicitly opaque before backgrounds')
   fs.rmSync(home, { recursive: true, force: true })
 }
 
@@ -434,6 +459,28 @@ assert(
   'provider merge leaves rows belonging to another provider alone'
 )
 
+assertDeepEqual(
+  menu.parseKeybindingsRecords(
+    'SUPER + K                           → Keybindings\tlua\thl.dsp.global("maitri:menu.learn.keybindings")\n'
+    + 'SUPER + RETURN                      → Terminal\texec\tprintf "a\tb"\n'
+    + 'SUPER + Z                           → Zoom in\t\t\n'
+    + '\n'
+  ),
+  {
+    entries: [
+      { label: 'SUPER + K                           → Keybindings', dispatcher: 'lua', arg: 'hl.dsp.global("maitri:menu.learn.keybindings")' },
+      { label: 'SUPER + RETURN                      → Terminal', dispatcher: 'exec', arg: 'printf "a\tb"' },
+      { label: 'SUPER + Z                           → Zoom in', dispatcher: '', arg: '' }
+    ],
+    options: [
+      'SUPER + K                           → Keybindings',
+      'SUPER + RETURN                      → Terminal',
+      'SUPER + Z                           → Zoom in'
+    ]
+  },
+  'keybindings record parser keeps tabs inside command arguments and skips blank lines'
+)
+
 // Every glyph the menu draws in the maitri font is one the font carries. The
 // ranges come from the font itself, so a new glyph needs no edit here.
 const fontRanges = require('child_process')
@@ -446,4 +493,11 @@ const missingGlyphs = fontGlyphRows
   .filter(({ code }) => !fontRanges.some(([start, end = start]) => code >= start && code <= end))
   .map(({ id, code }) => `${id} U+${code.toString(16)}`)
 assertDeepEqual(missingGlyphs, [], 'every menu glyph drawn in the maitri font is one the font carries')
+
+// Minified SVGs run arc flags into the next number, in repeated arcs too.
+const arcTokens = JSON.parse(require('child_process').execFileSync('python3', ['-I', '-c', `
+import json, runpy, sys
+print(json.dumps(runpy.run_path(sys.argv[1])['tokenize']('a4.262 4.262 0 00.02.433 1 1 0 11.5.5')))
+`, path.join(root, 'bin/maitri-dev-font')], { encoding: 'utf8' }))
+assertDeepEqual(arcTokens, ['a', 4.262, 4.262, 0, 0, 0, 0.02, 0.433, 1, 1, 0, 1, 1, 0.5, 0.5], 'maitri dev font reads compact arc flags, including in a repeated arc')
 JS

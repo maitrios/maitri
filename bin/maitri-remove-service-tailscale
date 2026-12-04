@@ -3,6 +3,7 @@
 # maitri:summary=Remove Tailscale and its bar plugin.
 # maitri:requires-sudo=true
 
+echo "Removing Tailscale..."
 tailscale down 2>/dev/null || true
 systemctl --user disable --now maitri-tailscale-receive.service 2>/dev/null || true
 sudo systemctl disable --now tailscaled.service 2>/dev/null || true

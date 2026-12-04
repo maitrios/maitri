@@ -21,6 +21,7 @@ User-installed plugins live alongside these conceptually but on disk under
 | maitri menu  | `maitri.menu`            | `menu`, `bar-widget`    | `menu/Menu.qml`, `menu/BarWidget.qml` |
 | Notifications | `maitri.notifications`   | `service`               | `notifications/Service.qml`           |
 | Audio         | `maitri.audio`           | `bar-widget`            | `panels/audio/Panel.qml`              |
+| Shure MV7+    | `maitri.mv7plus`         | `bar-widget`            | `panels/mv7plus/Panel.qml`            |
 | Bluetooth     | `maitri.bluetooth`       | `bar-widget`            | `panels/bluetooth/Panel.qml`          |
 | Clock         | `maitri.clock`           | `bar-widget`            | `panels/clock/BarWidget.qml`          |
 | Display       | `maitri.display`         | `bar-widget`, `service` | `panels/display/BarWidget.qml`, `panels/display/PreviewGuard.qml` |
@@ -29,6 +30,7 @@ User-installed plugins live alongside these conceptually but on disk under
 | Power         | `maitri.power`           | `bar-widget`            | `panels/power/Panel.qml`              |
 | Tailscale     | `maitri.tailscale`       | `bar-widget`            | `panels/tailscale/Panel.qml`          |
 | Agents   | `maitri.agents`     | `bar-widget`            | `agents/Panel.qml`               |
+| Local models | `maitri.local-models` | `service`           | `local-models/Models.qml`             |
 | Weather       | `maitri.weather`         | `bar-widget`            | `panels/weather/BarWidget.qml`        |
 | Media         | `maitri.media`           | `service`, `bar-widget` | `services/media/Service.qml`, `services/media/BarWidget.qml` |
 | Battery       | `maitri.battery`         | `service`               | `services/battery/Service.qml`        |
@@ -36,6 +38,7 @@ User-installed plugins live alongside these conceptually but on disk under
 | Night light   | `maitri.nightlight`      | `service`               | `services/nightlight/Service.qml`     |
 | Remote session | `maitri.remote-session` | `service`               | `services/remote-session/Service.qml` |
 | Lock screen   | `maitri.lock`            | `service`               | `lock/Service.qml`                    |
+| Fingerprint   | `maitri.fingerprint`     | `panel`                 | `panels/fingerprint/Panel.qml`        |
 | OSD           | `maitri.osd`             | `panel`                 | `osd/Osd.qml`                         |
 | Polkit agent  | `maitri.polkit`          | `service`               | `polkit/PolkitAgent.qml`              |
 | Dock          | `maitri.dock`            | `service`               | `dock/Dock.qml`                       |
@@ -70,9 +73,9 @@ Two ways to drive it:
   uses. Colors come from the central shell theme singleton; there is no
   per-call override surface.
 
-The selection round-trip remains file-based: callers create a
-`selection_file` and `done_file` (both `mktemp`), pass the paths, and
-poll `done_file` for existence. The plugin writes the chosen path into
+The selection round-trip remains file-based: callers create a private
+temp directory (`mktemp -d`) for `selection_file` and `done_file`, pass
+the paths, and poll `done_file` for existence. The plugin writes the chosen path into
 `selection_file` and touches `done_file` when it's done. `cancel` IPC
 clears it without writing a selection.
 
@@ -91,6 +94,10 @@ colors, blurred wallpaper, placeholder, and Hyprland-driven corners.
 The plugin sets `keepLoaded: true` so a plugin hot-reload (for example
 an installed bar widget changing on disk) does not destroy the lock
 client while Hyprland still holds the session lock.
+
+## Fingerprint
+
+Full-screen fingerprint setup, summoned by `maitri-setup-security-fingerprint`: a fingerprint on a darkened scrim whose ridges light up as the touches come in, over one status line. It opens and signs off on a scratchy transmission. The panel registers the next free finger by running `maitri-setup-security-fingerprint-enroll` through `pkexec`, which installs the packages, enrolls, asks for a verifying touch and sets up PAM for sudo, polkit and the lock screen, printing one event per line; `EnrollmentModel.js` validates those lines. A failure one line can't explain closes the panel and opens the run's log (`~/.local/state/maitri/fingerprint.log`) in a floating terminal, and a reader its platform keeps off hands over to `maitri-setup-security-fingerprint --terminal`. Summon it with `{"demo": true}` or `{"demo": "fail"}` to look at it without touching root or the reader.
 
 ## Polkit agent
 

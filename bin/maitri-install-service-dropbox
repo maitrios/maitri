@@ -4,7 +4,7 @@
 # maitri:requires-sudo=true
 
 echo "Installing all dependencies..."
-maitri-pkg-add dropbox dropbox-cli libappindicator python-gpgme nautilus-dropbox
+maitri-pkg-add dropbox dropbox-cli libappindicator python-gpgme
 
 echo "Adding Dropbox to the bar..."
 maitri-plugin-enable maitri.dropbox

@@ -3,5 +3,5 @@
 # Dummy Output sink.
 
 if maitri-hw-intel-sof; then
-  maitri-pkg-add sof-firmware
+  MAITRI_PKG_DEFER=1 maitri-pkg-add sof-firmware
 fi

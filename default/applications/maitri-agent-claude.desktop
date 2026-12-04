@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Claude Code
+Comment=Start Claude Code in a terminal
+Exec=maitri-agent --agent claude --app-id=org.maitri.claude
+Icon=maitri-agent-claude
+X-maitri-Titlebar-Icon=maitri-agent-claude-logo
+StartupWMClass=org.maitri.claude
+Terminal=false
+Type=Application
+Categories=Development;
+X-maitri-Dock-Click=new

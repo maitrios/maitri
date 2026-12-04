@@ -1,3 +1,5 @@
+local keyboard = require("default.hypr.keyboard")
+
 o.bind("SUPER + SPACE", "Launcher", "maitri-launch-vicinae")
 o.bind("SUPER + ALT + SPACE", "maitri menu", "maitri-menu toggle root")
 o.bind("SUPER + CTRL + E", "Emojis", "maitri-menu-emoji")
@@ -27,7 +29,7 @@ o.bind("SUPER + SHIFT + comma", "Dismiss all notifications", { ipc = "notificati
 o.bind("SUPER + CTRL + comma", "Control notifications with the keyboard", { ipc = "notifications.keyboard" })
 o.bind("SUPER + ALT + comma", "Dismiss last notification", { ipc = "notifications.dismissOne" })
 o.bind("SUPER + SHIFT + ALT + comma", "Open notification history", { ipc = "notifications.showHistory" })
-o.bind_toggle("SUPER + CTRL + ALT + comma", "Toggle silencing notifications", "notification-silencing")
+o.bind("SUPER + CTRL + ALT + comma", "Toggle silencing notifications", { ipc = "notifications.toggleDnd" })
 
 o.bind_toggle("SUPER + CTRL + I", "Toggle locking on idle", "idle")
 o.bind_toggle("SUPER + CTRL + N", "Toggle nightlight", "nightlight")
@@ -37,6 +39,7 @@ o.bind("switch:on:Apple SMC power/lid events", nil, "maitri-system-lid-close", {
 
 o.bind("PRINT", "Screenshot", "maitri-capture-screenshot")
 o.bind("SUPER + CTRL + ALT + C", "Screenshot", "maitri-capture-screenshot")
+o.bind("SUPER + SHIFT + CTRL + ALT + C", "Screenrecording with no audio", "maitri-capture-screenrecording")
 o.bind("ALT + PRINT", "Screenrecording", "maitri-capture-screenrecording --stop-recording || maitri-menu toggle trigger.capture.screenrecord")
 o.bind("SUPER + ALT + code:34", "Make webcam overlay smaller", "maitri-capture-webcam-resize smaller")
 o.bind("SUPER + ALT + code:35", "Make webcam overlay larger", "maitri-capture-webcam-resize larger")
@@ -95,11 +98,11 @@ hl.on("layer.closed", function(layer)
   end
 end)
 
-o.bind("SUPER + CTRL + S", "Share", { menu = "share" })
+o.bind("SUPER + CTRL + S", "Share", "maitri-menu toggle share")
 
-o.bind("SUPER + CTRL + PERIOD", "Transcode", "maitri-transcode")
+o.bind("SUPER + CTRL + " .. keyboard.key("PERIOD"), "Transcode", "maitri-transcode")
 
-o.bind("SUPER + CTRL + R", "Set reminder", { menu = "reminder-set" })
+o.bind("SUPER + CTRL + R", "Set reminder", "maitri-menu toggle reminder-set")
 o.bind("SUPER + CTRL + ALT + R", "Show reminders", "maitri-reminder show")
 o.bind("SUPER + SHIFT + CTRL + R", "Clear reminders", "maitri-reminder clear")
 
@@ -115,6 +118,7 @@ o.bind("SUPER + CTRL + ALT + D", "Calendar", { panel = "maitri.clock" })
 o.bind("SUPER + CTRL + ALT + E", "World clock", { panel = "maitri.elsewhen" })
 o.bind("SUPER + CTRL + W", "Network", { panel = "maitri.network" })
 o.bind("SUPER + CTRL + P", "Power", { panel = "maitri.power" })
+o.bind("SUPER + CTRL + X", "Agents", { panel = "maitri.agents" })
 o.bind("SUPER + CTRL + T", "Activity", { tui = "btop" })
 
 -- The letters above name a panel; the numbers count them. 1 is the leftmost
@@ -125,7 +129,7 @@ for panel = 1, 9 do
   o.bind(
     "SUPER + CTRL + code:" .. tostring(panel + 9),
     "Bar panel " .. panel,
-    "maitri-shell -q shell togglePanelAt right " .. panel
+    { panel_at = "right:" .. panel }
   )
 end
 

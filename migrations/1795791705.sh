@@ -1,0 +1,43 @@
+echo "Enable power tuning and PSCI deep sleep on the ASUS Zenbook 14 (UX3480QA)"
+
+if ! maitri-hw-aarch64-qualcomm || ! maitri-hw-match "UX3480QA"; then
+  exit 0
+fi
+
+dt_root="${MAITRI_DT_ROOT:-/sys/firmware/devicetree/base}"
+
+# Apply Wi-Fi 6E power save and USB/PHY runtime PM + webcam wakeup rules
+# immediately; both are safe on any kernel/DTB version.
+sudo env PATH="$PATH" MAITRI_PATH="$MAITRI_PATH" bash -euo pipefail -c '
+  source "$MAITRI_PATH/install/hardware/asus/fix-asus-zenbook-14-ux3480qa-power.sh"
+  nmcli general reload conf >/dev/null 2>&1 || true
+
+  # NetworkManager only applies wifi.powersave when a connection activates, so
+  # also enable it directly for the running session unless the active profile
+  # explicitly overrides 802-11-wireless.powersave (1=ignore, 2=disable).
+  shopt -s nullglob
+  for wireless in /sys/class/net/*/wireless; do
+    iface=$(basename "$(dirname "$wireless")")
+    uuid=$(nmcli -g GENERAL.CON-UUID dev show "$iface" 2>/dev/null || true)
+    powersave=""
+    if [[ -n $uuid && $uuid != "--" ]]; then
+      if ! powersave=$(nmcli -g 802-11-wireless.powersave con show uuid "$uuid" 2>/dev/null); then
+        continue
+      fi
+    fi
+    if [[ -z $powersave || $powersave == 0* || $powersave == 3* || $powersave == "default" || $powersave == "enable" ]]; then
+      iw dev "$iface" set power_save on 2>/dev/null || true
+    fi
+  done
+'
+
+# Only enable deep sleep when the running device tree has the switch-lid fix.
+# A stock kernel may not have it yet. The Wi-Fi and USB tuning still applies.
+if [[ ! -d $dt_root/gpio-keys/switch-lid || -e $dt_root/gpio-keys/switch-lid/wakeup-event-action ]]; then
+  echo "Leaving the current sleep mode in place until the kernel has the ASUS Zenbook 14 lid fix"
+  exit 0
+fi
+
+sudo env PATH="$PATH" MAITRI_PATH="$MAITRI_PATH" MAITRI_ZENBOOK_UX3480QA_DT_ROOT="$dt_root" bash -euo pipefail -c '
+  source "$MAITRI_PATH/install/hardware/asus/fix-asus-zenbook-14-ux3480qa-boot.sh"
+'

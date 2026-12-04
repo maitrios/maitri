@@ -10,6 +10,7 @@ test_tmp=$(mktemp -d)
 trap 'rm -rf "$test_tmp"' EXIT
 
 declare -A families=(
+  [maplemono-nf-cn-basic]="Maple Mono NF CN"
   [ttf-bitstream-vera-mono-nerd]="BitstromWera Nerd Font"
   [ttf-cascadia-code-nerd]="CaskaydiaCove Nerd Font"
   [ttf-cascadia-mono-nerd]="CaskaydiaMono Nerd Font"
@@ -57,9 +58,13 @@ pass "the install menu offers Cascadia Code, Fira Code, Inconsolata and Victor M
 
 if [[ -r /var/lib/pacman/sync/extra.db ]] && command -v pacman >/dev/null; then
   for package in "${!offered[@]}"; do
+    if [[ $package == "maplemono-nf-cn-basic" && ! -r /var/lib/pacman/sync/maitri.db ]]; then
+      skip "$package repository check needs the maitri package database"
+      continue
+    fi
     pacman -Si -- "$package" >/dev/null 2>&1 || fail "$package is a real package"
   done
-  pass "every font package in the install menu resolves from the repos"
+  pass "install menu font packages resolve from the available repos"
 else
   skip "every font package in the install menu resolves from the repos"
 fi

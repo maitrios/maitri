@@ -37,33 +37,11 @@ validate_dev_checkout() {
   fi
 }
 
-# The dev channel refreshes pacman with the checkout's own tools. A checkout
-# without this machine's region profile would silently drop its repositories.
-validate_dev_region() {
-  local checkout="$1" region_file="${MAITRI_REGION_FILE:-/etc/maitri/region}" region=global
-
-  [[ -f $region_file ]] && region=$(<"$region_file")
-  [[ $region == "global" ]] && return 0
-
-  # The refresh after linking needs a runnable helper and every fragment, not
-  # just a directory with the region's name: dev refreshes edge, and leaving
-  # dev later refreshes stable with this checkout's tools.
-  local profile="$checkout/default/regions/$region/pacman" fragment supported=true
-  [[ -x $checkout/bin/maitri-apply-pacman ]] || supported=false
-  for fragment in maitri-{stable,edge}.prepend mirrorlist-{stable,edge}.prepend; do
-    [[ -r $profile/$fragment ]] || supported=false
-  done
-  if ! $supported; then
-    fail "$checkout does not support the '$region' region, so switching would drop its package repositories. Check out a branch with default/regions/$region, or remove $region_file to use global defaults."
-  fi
-}
-
 link_dev_checkout() {
   local checkout="$1" required
   # Skip file contents only old history holds, like retired theme videos; git
   # fetches whatever a checkout needs when it needs it.
   [[ -d $checkout/.git ]] || git clone --filter=blob:none https://github.com/maitrios/maitri.git "$checkout"
-  validate_dev_region "$checkout"
 
   # Check the destination before changing /etc/maitri.conf or sudo's path.
   # An existing checkout is not pulled automatically and may be too old.
@@ -126,6 +104,19 @@ platform=$(maitri-hw-platform) || fail "Cannot tell this machine's platform; not
 templates=$(maitri_pacman_templates "$platform") || exit 1
 [[ -f $templates/pacman-$pacman_channel.conf && -f $templates/mirrorlist-$pacman_channel ]] ||
   fail "maitri has no $pacman_channel channel for $platform; nothing changed."
+
+# sudo remembers a password per terminal and script(1) opens a new one, so start
+# the update's log here: the update this hands off to then asks no second time.
+if [[ -z ${MAITRI_UPDATE_LOGGED:-} ]]; then
+  # Run under script as maitri-update runs itself, restoring the caller's SHELL.
+  if [[ ${SHELL@a} == *x* ]]; then
+    printf -v script_command 'export SHELL=%q; ' "$SHELL"
+  else
+    script_command='unset SHELL; '
+  fi
+  script_command+="$(printf '%q ' "$0" "$@"); exit \$?"
+  exec env MAITRI_UPDATE_LOGGED=1 SHELL=/usr/bin/bash script -qefc "$script_command" "/tmp/maitri-update.log"
+fi
 
 if [[ $channel == "dev" ]]; then
   confirm_dev || { echo "Cancelled."; exit 0; }

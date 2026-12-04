@@ -1,3 +1,3 @@
 if maitri-hw-asus-rog; then
-  maitri-pkg-add asusctl
+  MAITRI_PKG_DEFER=1 maitri-pkg-add asusctl
 fi

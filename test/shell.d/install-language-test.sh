@@ -41,8 +41,11 @@ export XDG_CONFIG_HOME=$work/config MAITRI_LANGUAGE_FILE=$work/language SEED_LOG
 for command in sudo pkexec locale-gen maitri-notification-send dbus-update-activation-environment; do
   printf '#!/bin/bash\necho "%s $*" >>"$SEED_LOG"\n' "$command" >"$work/stubs/$command"
 done
+# A language's font is recorded, never set on this machine.
+printf '#!/bin/bash\necho "maitri-font-set headless=${MAITRI_FONT_HEADLESS:-} args=$# $1" >>"$SEED_LOG"\n%s\n' 'exit ${FONT_SET_EXIT:-0}' >"$work/stubs/maitri-font-set"
 chmod +x "$work/stubs/"*
-seed() { : >"$SEED_LOG"; MAITRI_PATH=$ROOT PATH="$work/stubs:$ROOT/bin:$PATH" "$ROOT/bin/maitri-language" seed "$@" </dev/null; }
+mkdir -p "$work/home"
+seed() { : >"$SEED_LOG"; HOME=$work/home MAITRI_PATH=$ROOT PATH="$work/stubs:$ROOT/bin:$PATH" "$ROOT/bin/maitri-language" seed "$@" </dev/null; }
 seed zh-CN
 [[ $(<"$MAITRI_LANGUAGE_FILE") == zh-CN ]] || fail "seeding persists the preset language"
 grep -qx 'export LANG=zh_CN.UTF-8' "$XDG_CONFIG_HOME/uwsm/env.d/50-maitri-language" || fail "seeding sets the session LANG for the first login"
@@ -51,36 +54,25 @@ if seed xx 2>/dev/null; then fail "seeding rejects unknown codes"; fi
 printf 'da\n' >"$MAITRI_LANGUAGE_FILE"
 seed zh-CN
 [[ $(<"$MAITRI_LANGUAGE_FILE") == da ]] || fail "seeding keeps a language the user already chose"
+! grep -q '^maitri-font-set ' "$SEED_LOG" || fail "a kept language sets no font" "$(<"$SEED_LOG")"
 ! grep -q '^dbus-update-activation-environment ' "$SEED_LOG" || fail "seeding needs no session bus" "$(<"$SEED_LOG")"
 pass "seeding sets the user's language and session LANG without elevating or notifying"
 
-# A deferred install's region, settled at first boot against the owner's
-# timezone; the function is taken from owner setup itself.
-eval "$(sed -n '/^configure_region() {$/,/^}$/p' "$ROOT/bin/maitri-provision-owner")"
-region_root=$scratch/region
-mkdir -p "$region_root/maitri/default/regions/cn" "$region_root/maitri/bin" "$region_root/etc/maitri"
-printf 'Asia/Shanghai\nAsia/Urumqi\n' >"$region_root/maitri/default/regions/cn/timezones"
-printf '#!/bin/bash\necho "apply $*" >>"$REGION_LOG"\n' >"$region_root/maitri/bin/maitri-apply-pacman"
-chmod +x "$region_root/maitri/bin/maitri-apply-pacman"
-export MAITRI_FORM_DEFAULTS=$region_root/etc/maitri/form-defaults MAITRI_REGION_FILE=$region_root/etc/maitri/region \
-  MAITRI_PACMAN_CONF=$region_root/etc/pacman.conf MAITRI_REGION_TARGET=$region_root REGION_LOG=$region_root/log
-printf '[maitri]\nServer = https://pkgs.maitri.cn/stable/$arch\nServer = https://pkgs.omarchy.org/stable/$arch\n' >"$MAITRI_PACMAN_CONF"
-settle() {
-  timezone=$1
-  printf 'cn\n' >"$MAITRI_REGION_FILE"
-  : >"$REGION_LOG"
-  MAITRI_PATH=$region_root/maitri configure_region
-  [[ -e $MAITRI_REGION_FILE ]] && cat "$MAITRI_REGION_FILE" || echo global
-}
-printf 'KEYBOARD=Chinese (Simplified, Pinyin)\nTIMEZONE=Asia/Shanghai\nREGION=cn\n' >"$MAITRI_FORM_DEFAULTS"
-for case in Asia/Shanghai:cn UTC:cn Europe/Copenhagen:cn Asia/Hong_Kong:global Hongkong:global Asia/Macau:global Asia/Macao:global Asia/Taipei:global ROC:global; do
-  [[ $(settle "${case%%:*}") == "${case#*:}" ]] || fail "an owner in ${case%%:*} gets the ${case#*:} region"
-  if [[ ${case#*:} == global ]]; then
-    grep -qx "apply stable $region_root" "$REGION_LOG" || fail "leaving China re-renders pacman for the installed channel" "$(cat "$REGION_LOG")"
-  else
-    [[ ! -s $REGION_LOG ]] || fail "keeping the region leaves pacman alone"
-  fi
-done
-printf 'KEYBOARD=English (US)\n' >"$MAITRI_FORM_DEFAULTS"
-[[ $(settle Asia/Taipei) == cn && ! -s $REGION_LOG ]] || fail "a region the media did not choose is left alone"
-pass "a deferred install settles the media's region against the owner's timezone, and Hong Kong, Macau and Taiwan are always World"
+# A language with a font of its own starts the install on it, headless and
+# only for a user without one; a language without one leaves the default.
+rm -f "$MAITRI_LANGUAGE_FILE"
+seed zh-CN
+grep -qxF 'maitri-font-set headless=1 args=1 Maple Mono NF CN' "$SEED_LOG" || fail "a Simplified Chinese install starts on Maple Mono NF CN, set headless" "$(<"$SEED_LOG")"
+rm -f "$MAITRI_LANGUAGE_FILE"
+seed da
+! grep -q '^maitri-font-set ' "$SEED_LOG" || fail "a language without a font keeps the default" "$(<"$SEED_LOG")"
+rm -f "$MAITRI_LANGUAGE_FILE"
+FONT_SET_EXIT=1 seed zh-CN 2>"$work/font-error" || fail "a font that cannot be set does not fail the install"
+grep -q '^maitri-font-set ' "$SEED_LOG" && [[ -s $work/font-error ]] || fail "a font that cannot be set is tried and warned about"
+mkdir -p "$work/home/.config/fontconfig"
+: >"$work/home/.config/fontconfig/fonts.conf"
+rm -f "$MAITRI_LANGUAGE_FILE"
+seed zh-CN
+! grep -q '^maitri-font-set ' "$SEED_LOG" || fail "an install keeps a font already picked" "$(<"$SEED_LOG")"
+rm "$work/home/.config/fontconfig/fonts.conf"
+pass "an install in a language with its own font starts on it, headless, unless one was picked"

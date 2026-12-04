@@ -4,7 +4,7 @@ o.window({ tag = "floating-window" }, { center = true })
 o.window({ tag = "floating-window" }, { size = { 875, 600 } })
 
 o.window(
-  "(org.maitri.btop|org.maitri.terminal|org.maitri.bash|org.codeberg.dnkl.foot|org.gnome.NautilusPreviewer|org.gnome.Evince|maitri|About|TUI.float|imv|mpv)",
+  "(org.maitri.btop|org.maitri.terminal|org.maitri.bash|org.codeberg.dnkl.foot|org.gnome.NautilusPreviewer|org.gnome.Papers|maitri|About|TUI.float)",
   {
     tag = "+floating-window",
   }
@@ -30,6 +30,22 @@ o.window("org.maitri.about", { size = { 920, 480 } })
 o.window("dev.tensaku.Tensaku", { float = true })
 o.window("dev.tensaku.Tensaku", { center = true })
 o.window("org.gnome.Calculator", { float = true })
+
+-- Files' Space preview floats over the file manager, at the size it picks
+-- to fit the screen.
+o.window("folio-preview", { float = true })
+
+-- Files is the file chooser other apps get through the portal (see
+-- hyprland-portals.conf), and its dialogs float as the GTK ones did.
+o.window("folio-chooser", { tag = "+floating-window" })
+
+o.window("omacalc", { float = true })
+
+-- Omaview sizes its window to the picture or video it opens, so it floats and
+-- centers without the standard float's fixed size.
+o.window("omaview", { float = true })
+o.window("omaview", { center = true })
+o.window("omaview", { no_anim = true })
 
 -- Fullscreen screensaver.
 o.window("org.maitri.screensaver", { fullscreen = true })

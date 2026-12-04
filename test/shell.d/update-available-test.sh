@@ -90,10 +90,15 @@ esac
 SH
 chmod +x "$stub_bin/git"
 
+# Most cases describe a system that has been through maitri update once.
+mkdir -p "$test_tmp/home/.local/state/maitri/done"
+touch "$test_tmp/home/.local/state/maitri/done/first-update"
+
 run_checker() {
   MAITRI_PATH="${TEST_MAITRI_PATH:-/usr/share/maitri}" \
+    HOME="${TEST_HOME:-$test_tmp/home}" \
     TEST_GIT_LOG="$git_log" \
-    PATH="$stub_bin:$PATH" \
+    PATH="$stub_bin:$ROOT/bin:$PATH" \
     "$ROOT/bin/maitri-update-available"
 }
 
@@ -211,3 +216,15 @@ grep -Fx 'maitri-dev-checkout 1 new commit on origin/main' "$stdout" >/dev/null 
   fail "update checker reports cached dev commits after a fetch failure" "$(cat "$stdout")"
 [[ ! -s $stderr ]] || fail "update checker keeps dev fetch failures quiet" "$(cat "$stderr")"
 pass "update checker uses cached dev state when fetching is unavailable"
+
+if capture_checker "$stdout" "$stderr" \
+  TEST_CHECKUPDATES=updates \
+  TEST_INSTALLED_PACKAGE=maitri \
+  TEST_HOME="$test_tmp/fresh-home"; then
+  status=0
+else
+  status=$?
+fi
+[[ $status -eq 0 ]] || fail "update checker reports package updates before the first maitri update"
+grep -q '^linux ' "$stdout" || fail "update checker counts any package before the first maitri update" "$(cat "$stdout")"
+pass "update checker counts any package update before the first maitri update"

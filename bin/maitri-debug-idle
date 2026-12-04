@@ -3,7 +3,7 @@
 # maitri:summary=Show idle, screensaver, and lock diagnostics
 # maitri:group=debug
 # maitri:args=[log-lines]
-# maitri:examples=maitri debug idle | maitri-debug-idle 400
+# maitri:examples=maitri-debug-idle | maitri-debug-idle 400
 
 lines=${1:-200}
 if [[ ! $lines =~ ^[0-9]+$ ]]; then
@@ -32,24 +32,24 @@ journalctl -t maitri-shell -n "$lines" --no-pager --quiet 2>/dev/null || true
 
 section "Relevant processes"
 ps -eo pid=,args= \
-  | grep -E 'quickshell -n -p|maitri-system-sleep-monitor|systemd-inhibit.*Lock screen before suspend|org\.maitri\.screensaver|maitri-screensaver|(^|/| )ttfx( |$)' \
+  | grep -E 'quickshell -n -p|maitri-system-sleep-monitor|systemd-inhibit.*Lock screen before suspend|maitri-screensaver' \
   | grep -v grep || true
 
 section "Sleep lock service"
 systemctl --user status maitri-sleep-lock.service --no-pager 2>/dev/null || true
 
+clients=$(hyprctl clients -j 2>/dev/null) || clients='[]'
+
 section "Hyprland screensaver clients"
-hyprctl clients -j 2>/dev/null \
-  | jq -r '.[] | select(.class == "org.maitri.screensaver" or .initialClass == "org.maitri.screensaver") | [.pid,.class,.initialClass,.title,.focusHistoryID] | @tsv' || true
+jq -r '.[] | select(.mapped and .class == "org.maitri.screensaver") | [.pid,.class,.title] | @tsv' <<<"$clients" || true
 
 section "Idle inhibitors"
-hyprctl clients -j 2>/dev/null \
-  | jq -r '.[] | select(.inhibitingIdle == true or ((.tags // []) | index("noidle"))) | [.pid,.class,.title,((.tags // []) | join(",")),.inhibitingIdle] | @tsv' || true
+jq -r '.[] | select(.inhibitingIdle == true or ((.tags // []) | index("noidle"))) | [.pid,.class,.title,((.tags // []) | join(",")),.inhibitingIdle] | @tsv' <<<"$clients" || true
 
 section "Screensaver detector"
-if hyprctl clients -j 2>/dev/null | jq -e '.[] | select(.class == "org.maitri.screensaver" or .initialClass == "org.maitri.screensaver")' >/dev/null; then
-  echo "running-window"
-elif pgrep -f '[o]rg.maitri.screensaver' >/dev/null; then
+if jq -e 'any(.[]; .mapped and .class == "org.maitri.screensaver")' <<<"$clients" >/dev/null; then
+  echo "running-client"
+elif pgrep -f '^(/usr)?/bin/bash (.*[/])?maitri-screensaver$' >/dev/null; then
   echo "running-process"
 elif maitri-toggle-enabled screensaver-off; then
   echo "disabled"

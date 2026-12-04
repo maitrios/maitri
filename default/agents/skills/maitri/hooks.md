@@ -14,7 +14,7 @@ file first, if one exists.
 ├── battery-low.d/          # Low battery (percentage in $1)
 ├── font-set.d/             # After font change (font name in $1)
 ├── post-boot.d/            # After the desktop starts
-├── post-update.d/          # At the end of `maitri update`, after privileged work
+├── post-update.d/          # Late in `maitri update`, after packages, migrations and service restarts
 ├── pre-refresh-pacman.d/   # After `maitri refresh pacman` re-syncs the package config, before it updates packages
 └── theme-set.d/            # After theme change (theme slug in $1)
 ```
@@ -27,4 +27,4 @@ echo "Theme changed to: $THEME_NAME"
 # Add custom actions here
 ```
 
-Update-related hooks run as your user with your PATH, inside the update's sudo authorization, so a hook that invokes `sudo` does not prompt again. `post-update` runs after the system packages, migrations and service restarts. `pre-refresh-pacman` runs after `maitri refresh pacman` re-syncs the package config and before the package transaction, so custom repositories and `IgnorePkg` entries shape that transaction.
+Both package hooks run as your user with your PATH. `post-update` runs inside `maitri update`'s sudo authorization, so a hook that invokes `sudo` does not prompt again; it comes after the system packages, migrations and service restarts, and before mise tools, AUR packages and the boot-file check. `pre-refresh-pacman` runs inside `maitri refresh pacman` (which channel switches and `maitri reinstall` use, not `maitri update`), right after it writes the new package config with sudo and before the package transaction, so custom repositories and `IgnorePkg` entries shape that transaction.

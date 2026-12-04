@@ -43,6 +43,12 @@ copy_boundary_file install/helpers/pacman.sh
 # Channel changes copy the platform's templates; the copy itself is a stand-in.
 cp -r "$ROOT/default/pacman" "$SUDO_TEST_ROOT/default/"
 
+# The update prints its messages through maitri-i18n, in English here.
+copy_boundary_file bin/maitri-i18n
+mkdir -p "$SUDO_TEST_ROOT/default/i18n/en"
+cp "$ROOT/default/i18n/en/cli.json" "$SUDO_TEST_ROOT/default/i18n/en/"
+cp "$ROOT/default/i18n/plural.jq" "$ROOT/default/i18n/locales.json" "$SUDO_TEST_ROOT/default/i18n/"
+
 # Channel changes ask for the platform. x86 unless a test says otherwise, so no
 # test reads the host's hardware.
 cat >"$SUDO_TEST_ROOT/bin/maitri-hw-platform" <<'STUB'
@@ -123,7 +129,7 @@ case "$step" in
 esac
 STUB
 chmod +x "$SUDO_TEST_ROOT/bin/test-step"
-for step in maitri-update-lock maitri-update-requires-free-space maitri-update-confirm maitri-update-pkg-prune maitri-snapshot maitri-update-stay-awake maitri-update-dev maitri-update-boot maitri-update-keyring maitri-update-system-pkgs maitri-migrate maitri-hook maitri-update-aur-pkgs maitri-update-mise maitri-update-orphan-pkgs maitri-update-analyze-logs maitri-shell maitri-update-restart maitri-pkg-aur-accessible maitri-notification-dismiss maitri-restart-shell pacman systemd-run cp yay; do
+for step in maitri-update-lock maitri-update-requires-free-space maitri-update-confirm maitri-update-pkg-prune maitri-snapshot maitri-update-stay-awake maitri-update-dev maitri-update-boot maitri-update-keyring maitri-update-system-pkgs maitri-migrate maitri-hook maitri-update-aur-pkgs maitri-restart-browser maitri-update-mise maitri-update-orphan-pkgs maitri-update-bat-cache maitri-update-pacnew maitri-update-wallpapers maitri-update-analyze-logs maitri-done maitri-shell maitri-update-restart maitri-pkg-aur-accessible maitri-notification-dismiss maitri-restart-shell pacman systemd-run cp yay; do
   ln -s test-step "$SUDO_TEST_ROOT/bin/$step"
 done
 ln -s ../bin/test-step "$SUDO_TEST_ROOT/mock/pacman"

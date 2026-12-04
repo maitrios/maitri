@@ -11,7 +11,7 @@ maitri-mac
 maitri-mac-boot
 
 # Picks the startup volume (macOS or maitri) from Linux.
-asahi-bless
+aurora-bless
 
 # Hardware video decode.
 avd-fw

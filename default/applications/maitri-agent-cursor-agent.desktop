@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Cursor CLI
+Comment=Start Cursor CLI in a terminal
+Exec=maitri-agent --agent cursor-agent --app-id=org.maitri.cursor-agent
+Icon=maitri-agent-cursor-agent
+X-maitri-Titlebar-Icon=maitri-agent-cursor-agent-logo
+StartupWMClass=org.maitri.cursor-agent
+Terminal=false
+Type=Application
+Categories=Development;
+X-maitri-Dock-Click=new

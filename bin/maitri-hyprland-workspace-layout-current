@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# maitri:summary=Print the layout of a workspace: dwindle, scrolling, or floating
+# maitri:summary=Print the layout of a workspace: dwindle, floating, or scrolling
 # maitri:args=[workspace-id]
 
 if [[ -n $1 ]]; then

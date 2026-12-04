@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Qwen Code
+Comment=Start Qwen Code in a terminal
+Exec=maitri-agent --agent qwen --app-id=org.maitri.qwen
+Icon=maitri-agent-qwen
+X-maitri-Titlebar-Icon=maitri-agent-qwen-logo
+StartupWMClass=org.maitri.qwen
+Terminal=false
+Type=Application
+Categories=Development;
+X-maitri-Dock-Click=new

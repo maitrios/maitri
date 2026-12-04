@@ -1,0 +1,71 @@
+#!/usr/bin/python3 -I
+
+# maitri:summary=Render the themed maitri shutdown icon PNG
+# maitri:args=<accent> <output>
+# maitri:hidden=true
+
+import colorsys
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+SHUTDOWN_ART = Path("/usr/share/maitri/default/splash/shutdown.svg")
+
+
+def shade_bands(accent_hex: str) -> list[bytes]:
+  r = int(accent_hex[0:2], 16) / 255.0
+  g = int(accent_hex[2:4], 16) / 255.0
+  b = int(accent_hex[4:6], 16) / 255.0
+  h, l, s = colorsys.rgb_to_hls(r, g, b)
+
+  # Clamp the midpoint lightness and floor the shadow bands so very dark or very
+  # light accents keep all five steps crisp and legible against black.
+  mid = max(0.45, min(0.72, l))
+  lightnesses = (
+      min(0.92, mid + (1.0 - mid) * 0.62),
+      min(0.84, mid + (1.0 - mid) * 0.30),
+      mid,
+      max(0.28, mid * 0.66),
+      max(0.18, mid * 0.38),
+  )
+  saturations = (s, s, s, s * 0.65, s * 0.50)
+
+  bands = []
+  for li, si in zip(lightnesses, saturations):
+    rr, gg, bb = colorsys.hls_to_rgb(h, li, si)
+    bands.append(bytes((round(rr * 255), round(gg * 255), round(bb * 255))))
+  return bands
+
+
+def tint(svg: str, accent_hex: str) -> str:
+  for index, color in enumerate(shade_bands(accent_hex)):
+    svg = svg.replace(f"@band{index}@", f"#{color.hex()}")
+  return svg
+
+
+def main() -> int:
+  if len(sys.argv) != 3:
+    print("Usage: maitri-theme-set-splash-icon <accent> <output>", file=sys.stderr)
+    return 1
+
+  accent_hex = sys.argv[1].lstrip("#").lower()
+  output_path = sys.argv[2]
+
+  if not re.fullmatch(r"[0-9a-f]{6}", accent_hex):
+    print(
+        f"maitri-theme-set-splash-icon: expected six hex digits, got '{sys.argv[1]}'",
+        file=sys.stderr,
+    )
+    return 1
+
+  svg = tint(SHUTDOWN_ART.read_text(encoding="utf-8"), accent_hex)
+  return subprocess.run(
+      ["/usr/bin/rsvg-convert", "-w", "180", "-h", "180", "-o", output_path],
+      input=svg,
+      text=True,
+  ).returncode
+
+
+if __name__ == "__main__":
+  raise SystemExit(main())

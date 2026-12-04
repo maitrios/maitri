@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Pi
+Comment=Start Pi in a terminal
+Exec=maitri-agent --agent pi --app-id=org.maitri.pi
+Icon=maitri-agent-pi
+X-maitri-Titlebar-Icon=maitri-agent-pi-logo
+StartupWMClass=org.maitri.pi
+Terminal=false
+Type=Application
+Categories=Development;
+X-maitri-Dock-Click=new

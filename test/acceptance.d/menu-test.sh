@@ -15,7 +15,7 @@ if [[ -f $CONFIG_FILE ]]; then
 fi
 
 restore_bar_config() {
-  maitri-shell shell hide maitri.menu >/dev/null 2>&1 || true
+  maitri-menu close >/dev/null 2>&1 || true
 
   if ((config_existed)); then
     mkdir -p "$(dirname "$CONFIG_FILE")"
@@ -62,31 +62,29 @@ source_file=$DEFAULTS_FILE
 ((config_existed)) && source_file=$CONFIG_FILE
 original_position=$(jq -r '.bar.position // "top"' "$source_file")
 
-maitri-shell shell summon maitri.menu '{"menu":"root"}' >/dev/null
-wait_until "root menu opens" 15 layer_on_overlay "maitri-menu"
-wait_until "root menu content is visible" 15 screen_contains "Apps"
+maitri-menu summon root >/dev/null
+wait_until "root menu opens" 15 layer_present "vicinae"
+wait_until "root menu content is visible" 15 screen_contains "Appearance"
 screenshot "success-menu-01-root"
 
-wtype -k Down -k Down -k Down
+maitri-menu summon appearance.top-bar >/dev/null
+wait_until "top bar submenu is visible" 15 screen_contains "Position Bar"
+screenshot "success-menu-02-top-bar-submenu"
+
+wtype "Position Bar"
 sleep 1
-screenshot "success-menu-02-style-selected"
+screenshot "success-menu-03-position-selected"
 wtype -k Return
+wait_until "position submenu is visible" 15 screen_contains "Left Bar"
+screenshot "success-menu-04-position-submenu"
 
-wait_until "style submenu is visible" 15 screen_contains "Theme"
-screenshot "success-menu-03-style-submenu"
-
-wtype -k Down -k Down -k Down -k Down -k Return
+wtype "Left Bar"
 sleep 1
-screenshot "success-menu-04-menu-bar-submenu"
-
+screenshot "success-menu-05-left-selected"
 wtype -k Return
-sleep 1
-screenshot "success-menu-05-position-submenu"
-
-wtype -k Down -k Down -k Return
 wait_until "menu bar position changes to left" 20 bar_position_is "left"
 wait_until "menu bar becomes vertical" 20 bar_is_vertical
-wait_until "menu closes after selecting a position" 15 layer_absent "maitri-menu"
+wait_until "menu closes after selecting a position" 15 layer_absent "vicinae"
 screenshot "success-menu-06-bar-left"
 
 if ((config_existed)); then

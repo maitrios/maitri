@@ -16,10 +16,13 @@ trap 'rm -rf "$test_tmp"' EXIT
 # (which sudoers reads as "any arguments"), widens a grant and fails here. A new
 # drop-in needs a row: the grant it carries is reviewed here or nowhere.
 declare -A expected=(
+  [maitri-chromium-claude]='%wheel ALL=(root) NOPASSWD: /usr/bin/maitri-install-chromium-claude ""'
   [maitri-dns]='%wheel ALL=(root) NOPASSWD: /usr/bin/maitri-dns Cloudflare, /usr/bin/maitri-dns Google, /usr/bin/maitri-dns DHCP'
-  [maitri-locale-generate]="%wheel ALL=(root) NOPASSWD: $(jq -r 'keys | sort | map("/usr/bin/maitri-locale-generate " + .) | join(", ")' "$registry")"
+  [maitri-locale-generate]="%wheel ALL=(root) NOPASSWD: $(jq -rs 'add | keys | map("/usr/bin/maitri-locale-generate " + .) | join(", ")' "$registry" "$ROOT/default/i18n/regions.json")"
   [maitri-passwd-tries]='Defaults passwd_tries=10'
+  [maitri-sudo-no-lecture]='Defaults lecture=never'
   [maitri-sudo-timeout]='Defaults timestamp_timeout=10'
+  [maitri-theme-splash]='%wheel ALL=(root) NOPASSWD: /usr/bin/maitri-theme-set-splash-colors [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f] [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f] [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f] [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'
   [maitri-tzupdate]='%wheel ALL=(root) NOPASSWD: /usr/bin/timedatectl ^set-timezone [A-Za-z0-9_+][A-Za-z0-9_+.-]*(/[A-Za-z0-9_+][A-Za-z0-9_+.-]*)*$'
 )
 
@@ -58,7 +61,8 @@ fi
 # Mirrors how sudoers matches one NOPASSWD command list against an invocation:
 # the command path must be equal; an entry without arguments admits any; an
 # argument spec wrapped in ^...$ is an extended regex and anything else an
-# fnmatch glob, either one matched against the arguments joined by spaces.
+# fnmatch glob, either one matched against the arguments joined by spaces; and
+# "" admits only no arguments at all.
 sudoers_permits() {
   local dropin=$1 command=$2 args="${*:3}" spec entry pattern
   local -a entries
@@ -70,7 +74,9 @@ sudoers_permits() {
       return 0
     elif [[ $entry == "$command "* ]]; then
       pattern=${entry#"$command "}
-      if [[ $pattern == "^"*'$' ]]; then
+      if [[ $pattern == '""' ]]; then
+        [[ -z $args ]] && return 0
+      elif [[ $pattern == "^"*'$' ]]; then
         [[ $args =~ $pattern ]] && return 0
       else
         # shellcheck disable=SC2053 # the rule's argument is a glob
@@ -100,8 +106,12 @@ maitri-tzupdate|refuse|/usr/bin/timedatectl|set-timezone /etc/localtime
 maitri-tzupdate|refuse|/usr/bin/timedatectl|set-timezone America//New_York
 maitri-tzupdate|refuse|/usr/bin/timedatectl|set-ntp false
 maitri-tzupdate|refuse|/usr/bin/tzupdate|
+maitri-chromium-claude|permit|/usr/bin/maitri-install-chromium-claude|
+maitri-chromium-claude|refuse|/usr/bin/maitri-install-chromium-claude|--anything
+maitri-chromium-claude|refuse|/usr/bin/maitri-install-chromium-claude|/etc/shadow
 ROWS
 pass "the timezone rule admits zone names and refuses everything else"
+pass "the Claude extension rule admits the helper with no arguments and nothing else"
 
 # --- Root halves resolve helpers from a trusted PATH ---
 
@@ -271,6 +281,29 @@ maitri-dns|maitri-dns|Custom|pkexec /usr/bin/maitri-dns Custom
 ROWS
 pass "helpers take the passwordless sudo grant where it reaches and polkit elsewhere"
 
+# The Claude extension installer takes no arguments and exits before elevating
+# once this machine already has the extension seeded, so it is only probed
+# where it would still elevate.
+claude_extension_elevation() {
+  : >"$test_tmp/elevation"
+  STUB_DROPIN="${1:+$sudoers_dir/$1}" ELEVATION_LOG="$test_tmp/elevation" PATH="$stub_bin:$PATH" \
+    bash "$ROOT/bin/maitri-install-chromium-claude" </dev/null >/dev/null 2>&1 || true
+  cat "$test_tmp/elevation"
+}
+if [[ -f /usr/share/chromium/extensions/fcoeoabgfenejglbffodgkkbkcdhcgfn.json &&
+  -f /usr/share/google-chrome/extensions/fcoeoabgfenejglbffodgkkbkcdhcgfn.json &&
+  -f /usr/share/microsoft-edge/extensions/fcoeoabgfenejglbffodgkkbkcdhcgfn.json ]]; then
+  skip "the Claude extension is already seeded here; skipping its elevation check"
+else
+  got=$(claude_extension_elevation maitri-chromium-claude)
+  [[ $got == "sudo /usr/bin/maitri-install-chromium-claude" ]] ||
+    fail "the Claude extension installer takes the passwordless grant without a terminal" "got: $got"
+  got=$(claude_extension_elevation "")
+  [[ $got == "pkexec /usr/bin/maitri-install-chromium-claude" ]] ||
+    fail "the Claude extension installer falls back to polkit without the grant" "got: $got"
+  pass "the Claude extension installer takes the passwordless grant and polkit elsewhere"
+fi
+
 # expect_rejected <drop-in> <command> [args...]
 expect_rejected() {
   if STUB_DROPIN="$sudoers_dir/$1" ELEVATION_LOG="$test_tmp/elevation" PATH="$stub_bin:$PATH" \
@@ -281,7 +314,7 @@ expect_rejected() {
   [[ -z $got ]] || fail "$2 rejects '${*:3}' before elevating" "got: $got"
 }
 
-for bad in Quad9 "Cloudflare;id" "Cloudflare Google"; do
+for bad in AliDNS Quad9 "Cloudflare;id" "Cloudflare Google"; do
   expect_rejected maitri-dns maitri-dns "$bad"
 done
 expect_rejected maitri-dns maitri-dns Cloudflare Google

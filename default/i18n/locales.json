@@ -207,7 +207,8 @@
     "formatLocale": "zh-CN",
     "locale": "zh_CN.UTF-8",
     "decimal": ".",
-    "zeroDigit": "0"
+    "zeroDigit": "0",
+    "font": "Maple Mono NF CN"
   },
   "pl": {
     "name": "Polski",

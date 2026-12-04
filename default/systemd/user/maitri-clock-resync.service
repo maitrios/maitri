@@ -1,0 +1,11 @@
+[Unit]
+Description=Restart the bar clock after the system clock jumped
+# The same environment maitri-sleep-lock waits for: the IPC call finds the
+# running shell through MAITRI_PATH and WAYLAND_DISPLAY. -q makes a shell that
+# is not running, or still starting, a success rather than a failed unit.
+ConditionEnvironment=MAITRI_PATH
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/maitri-shell -q maitri.clock resync

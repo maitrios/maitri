@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=DeepSeek Harness
+Comment=Start DeepSeek Harness in a terminal
+Exec=maitri-agent --agent dsh --app-id=org.maitri.dsh
+Icon=maitri-agent-dsh
+X-maitri-Titlebar-Icon=maitri-agent-dsh-logo
+StartupWMClass=org.maitri.dsh
+Terminal=false
+Type=Application
+Categories=Development;
+X-maitri-Dock-Click=new

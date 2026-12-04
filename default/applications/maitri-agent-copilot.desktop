@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=GitHub Copilot
+Comment=Start GitHub Copilot in a terminal
+Exec=maitri-agent --agent copilot --app-id=org.maitri.copilot
+Icon=maitri-agent-copilot
+X-maitri-Titlebar-Icon=maitri-agent-copilot-logo
+StartupWMClass=org.maitri.copilot
+Terminal=false
+Type=Application
+Categories=Development;
+X-maitri-Dock-Click=new

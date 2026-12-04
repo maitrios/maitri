@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Grok Build
+Comment=Start Grok Build in a terminal
+Exec=maitri-agent --agent grok --app-id=org.maitri.grok
+Icon=maitri-agent-grok
+X-maitri-Titlebar-Icon=maitri-agent-grok-logo
+StartupWMClass=org.maitri.grok
+Terminal=false
+Type=Application
+Categories=Development;
+X-maitri-Dock-Click=new

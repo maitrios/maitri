@@ -25,6 +25,8 @@ if [[ $1 == "cp" && $3 != /etc/* ]]; then
     /etc/pacman.d/mirrorlist) /usr/bin/cp "$3" "$REFRESH_TEST_ETC/mirrorlist" ;;
   esac
 fi'
+write_stub maitri-hw-platform '#!/bin/bash
+echo x86'
 write_stub maitri-hook '#!/bin/bash
 echo "hook $*" >>"$REFRESH_TEST_LOG"'
 write_stub maitri-update-pacman '#!/bin/bash
@@ -39,7 +41,7 @@ mkdir -p "$etc_dir"
 refresh() {
   : >"$log"
   rm -f "$etc_dir"/*
-  MAITRI_PATH="$ROOT" REFRESH_TEST_LOG="$log" REFRESH_TEST_ETC="$etc_dir" PATH="$stub_bin:$PATH" "$ROOT/bin/maitri-refresh-pacman" "$@" >"$test_tmp/output" 2>&1
+  MAITRI_REGION_FILE="$test_tmp/region" MAITRI_PATH="$ROOT" REFRESH_TEST_LOG="$log" REFRESH_TEST_ETC="$etc_dir" PATH="$stub_bin:$PATH" "$ROOT/bin/maitri-refresh-pacman" "$@" >"$test_tmp/output" 2>&1
 }
 
 copied() {

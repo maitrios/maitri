@@ -7,7 +7,7 @@ Fonts does not have: the maitri logo and the agent and app brand marks. The
 menu draws one by naming the font on an entry:
 
 ```jsonc
-"setup.default.agent.grok": {"icon":"","iconFont":"maitri","label":"Grok", ...}
+"install.ai.desktop.grok-bot": {"icon":"","iconFont":"maitri","label":"Grok Bot", ...}
 ```
 
 Without `iconFont`, an entry's `icon` is drawn in the menu font, so reach for

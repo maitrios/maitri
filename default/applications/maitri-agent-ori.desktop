@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Ori
+Comment=Start Ori in a terminal
+Exec=maitri-agent --agent ori --app-id=org.maitri.ori
+Icon=maitri-agent-ori
+X-maitri-Titlebar-Icon=maitri-agent-ori-logo
+StartupWMClass=org.maitri.ori
+Terminal=false
+Type=Application
+Categories=Development;
+X-maitri-Dock-Click=new

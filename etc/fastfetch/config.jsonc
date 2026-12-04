@@ -26,9 +26,15 @@
       "key": " PC"
     },
     {
-      "type": "cpu",
+      "type": "command",
       "key": "│ ├",
-      "showPeCoreCount": true
+      "text": "maitri-branding-about-cpu name"
+    },
+    {
+      "type": "command",
+      "key": " ",
+      "format": "│ │   {result}",
+      "text": "maitri-branding-about-cpu details"
     },
     {
       "type": "gpu",
@@ -46,11 +52,7 @@
     },
     {
       "type": "memory",
-      "key": "│ ├"
-    },
-    {
-      "type": "swap",
-      "key": "└ └󰓡"
+      "key": "└ └"
     },
     {
       "type": "custom",
@@ -77,6 +79,11 @@
       "text": "channel=$(maitri-version-channel); echo \"$channel\""
     },
     {
+      "type": "title",
+      "key": "│ ├󰟀",
+      "format": "{host-name}"
+    },
+    {
       "type": "kernel",
       "key": "│ ├"
     },
@@ -87,10 +94,6 @@
     {
       "type": "de",
       "key": " DE"
-    },
-    {
-      "type": "terminal",
-      "key": "│ ├"
     },
     {
       "type": "packages",

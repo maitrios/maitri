@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Amp
+Comment=Start Amp in a terminal
+Exec=maitri-agent --agent amp --app-id=org.maitri.amp
+Icon=maitri-agent-amp
+X-maitri-Titlebar-Icon=maitri-agent-amp-logo
+StartupWMClass=org.maitri.amp
+Terminal=false
+Type=Application
+Categories=Development;
+X-maitri-Dock-Click=new

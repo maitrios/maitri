@@ -25,13 +25,13 @@ HOME="$work/home" PATH="$work/bin:$PATH" bash "$ROOT/install/user/first-run/enab
 if grep -E 'owed\.service|/usr/share/owe/' "$TEST_CALLS"; then
   fail "fresh installs leave OWE alone"
 fi
-grep -Fx 'systemctl --user enable --now hyprmoncfgd.service' "$TEST_CALLS" >/dev/null || fail "fresh installs enable their user units"
+grep -Fx 'systemctl --user enable --no-reload hyprmoncfgd.service' "$TEST_CALLS" >/dev/null || fail "fresh installs enable their user units"
 pass "fresh installs enable their user units and leave OWE alone"
 
 : >"$TEST_CALLS"
 HOME="$work/home" PATH="$work/bin:$PATH" TEST_INPUT_FAIL=1 bash "$ROOT/install/user/first-run/enable-user-units.sh"
 grep -Fx 'maitri-input-method configure --defaults' "$TEST_CALLS" >/dev/null
-grep -Fx 'systemctl --user enable --now bt-agent.service' "$TEST_CALLS" >/dev/null
+grep -Fx 'systemctl --user enable --no-reload bt-agent.service' "$TEST_CALLS" >/dev/null
 pass "failed input defaults do not block enabling first-run services"
 
 cat >"$work/bin/ffmpegthumbnailer" <<'SH'

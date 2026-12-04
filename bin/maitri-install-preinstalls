@@ -9,18 +9,13 @@ if gum confirm --affirmative "$(maitri-i18n common.yes)" --negative "$(maitri-i1
   # Recreates the shipped .desktop launchers (web apps and TUIs).
   maitri-refresh-applications || exit 1
 
-  # Re-enable maitri's default mise tools for this user and rebuild their shims.
-  if ! maitri-mise-default-tools enable; then
-    echo -e "\nCould not restore mise tools. Preinstalls remain marked as removed."
-    exit 1
-  fi
-
   # Mirrors the list in maitri-remove-preinstalls; both track maitri-base.packages
   if ! maitri-pkg-add \
     libreoffice-fresh \
     pinta \
     obsidian \
-    moonlight-qt; then
+    fantasi \
+    flowtunes; then
     echo -e "\nPreinstalls are still marked as removed. Fix the errors above and try again."
     exit 1
   fi

@@ -93,7 +93,9 @@ for family in aarch64-qualcomm aarch64-n1x aarch64-gb10; do
     done < <(names_of "$family")
   done
 done
-grep -Fxq linux-maitri <<<"$(names_of aarch64-n1x)" || fail "the N1x list names its kernel"
+for package in linux-aarch64-headers nvidia-open-dkms; do
+  grep -Fxq "$package" <<<"$(names_of aarch64-n1x)" || fail "N1x defaults include $package"
+done
 ! grep -Eq 'proart|asus|xps' <<<"$(names_of aarch64-n1x)" || fail "a single N1x model's packages stay with its hardware setup"
 pass "Snapdragon, the N1x and the GB10 add their own lists, and only they do"
 
@@ -137,6 +139,11 @@ cat >"$work/stubs/maitri-refresh-pacman" <<'SH'
 printf 'refresh %s\n' "$*" >>"$STUB_LOG"
 [[ -z ${REFRESH_FAILS:-} ]]
 SH
+# INSTALLED names the packages pacman reports as installed.
+cat >"$work/stubs/pacman" <<'SH'
+#!/bin/bash
+[[ $1 == "-Q" && $2 == "--" ]] && grep -Fxq "$3" <<<"${INSTALLED:-}"
+SH
 chmod +x "$work/stubs/"*
 
 for platform in aarch64 x86; do
@@ -149,6 +156,20 @@ for platform in aarch64 x86; do
     fail "$platform: reinstall installs the platform's default set" "$(tail -n 1 "$STUB_LOG")"
 done
 pass "maitri-reinstall-pkgs installs the platform's default set"
+
+# A JACK server the ARM migration kept would be removed for pipewire-jack, so
+# it is left out there.
+grep -Fxq pipewire-jack "$work/aarch64.packages" || fail "aarch64 defaults include pipewire-jack"
+export STUB_LOG="$work/jack.log"
+expected="-Syu --noconfirm --ask 4 --needed $(grep -vx pipewire-jack "$work/aarch64.packages" | tr '\n' ' ')"
+for server in jack2 jack; do
+  : >"$STUB_LOG"
+  INSTALLED=$server MAITRI_PROC_ROOT="$work/aarch64/proc" PATH="$work/stubs:$work/aarch64/bin:$ROOT/bin:$PATH" \
+    maitri-reinstall-pkgs
+  [[ $(tail -n 1 "$STUB_LOG") == "${expected% }" ]] ||
+    fail "aarch64: reinstall keeps an installed $server" "$(tail -n 1 "$STUB_LOG")"
+done
+pass "maitri-reinstall-pkgs leaves pipewire-jack out where jack or jack2 is installed"
 
 # Reinstall requests the platform's default channel explicitly; a failed refresh
 # stops the reinstall.
@@ -181,3 +202,14 @@ if PATH="$failing_bin:$work/stubs:$ROOT/bin:$PATH" maitri-reinstall-pkgs >/dev/n
 fi
 ! grep -q -- '--needed' "$STUB_LOG" || fail "reinstall installs nothing when the platform cannot be told" "$(cat "$STUB_LOG")"
 pass "maitri-reinstall-pkgs stops when the platform cannot be told"
+
+# Optional mirror lists stay free of duplicates and do not overlap base or each other.
+other=$(names "$ROOT/install/maitri-other.packages")
+other_aarch64=$(names "$ROOT/install/maitri-other-aarch64.packages")
+[[ -z $(sort <<<"$other" | uniq -d) ]] || fail "maitri-other.packages has no duplicate entries" "$(sort <<<"$other" | uniq -d)"
+[[ -z $(sort <<<"$other_aarch64" | uniq -d) ]] || fail "maitri-other-aarch64.packages has no duplicate entries" "$(sort <<<"$other_aarch64" | uniq -d)"
+overlap_base=$(comm -12 <(sort <<<"$base") <(sort <<<"$other"))
+[[ -z $overlap_base ]] || fail "maitri-other.packages does not duplicate maitri-base.packages" "$overlap_base"
+overlap_other=$(comm -12 <(sort <<<"$other") <(sort <<<"$other_aarch64"))
+[[ -z $overlap_other ]] || fail "maitri-other.packages and maitri-other-aarch64.packages do not overlap" "$overlap_other"
+pass "optional mirror lists have no duplicates or overlap with base or each other"

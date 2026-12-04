@@ -38,4 +38,6 @@ for mode in sharp rounded; do
 done
 
 maitri-restart-hyprctl
+# T3 Code reads the new rounding from Hyprland, so it follows after the reload.
+maitri-theme-set-t3code || true
 maitri-notification-send -g 󰘇 "$LABEL"

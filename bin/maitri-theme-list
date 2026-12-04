@@ -1,9 +1,27 @@
 #!/bin/bash
 
 # maitri:summary=List available themes
+# maitri:args=[--folders]
 # maitri:examples=maitri theme list | maitri theme set "Spark"
 
-{
-  find ~/.config/maitri/themes/ -mindepth 1 -maxdepth 1 \( -type d -o -type l \) -printf '%f\n'
-  find "$MAITRI_PATH/themes/" -mindepth 1 -maxdepth 1 -type d -printf '%f\n'
-} | sort -u | sed -E 's/(^|-)([a-z])/\1\u\2/g; s/-/ /g'
+# --folders prints folder names for pickers that need the paths.
+shopt -s nullglob
+themes=$({
+  find ~/.config/maitri/themes/ -mindepth 1 -maxdepth 1 \
+    \( -type d -o -type l \) -printf '%f\n' 2>/dev/null
+  for theme in "$MAITRI_PATH"/themes/*/; do
+    theme=${theme%/}
+    printf '%s\n' "${theme##*/}"
+  done
+} | sort -u | while IFS= read -r theme; do
+  # A user overlay on a built-in theme follows its hardware requirement.
+  if [[ ! -f $MAITRI_PATH/themes/$theme/hardware ]] || maitri-theme-available "$theme"; then
+    printf '%s\n' "$theme"
+  fi
+done)
+
+if [[ ${1:-} == "--folders" ]]; then
+  echo "$themes"
+else
+  sed -E 's/(^|-)([a-z])/\1\u\2/g; s/-/ /g' <<<"$themes"
+fi

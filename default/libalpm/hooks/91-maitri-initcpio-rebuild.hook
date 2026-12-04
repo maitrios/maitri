@@ -1,0 +1,12 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = maitri-settings
+Target = maitri-settings-dev
+
+[Action]
+Description = Checking maitri initramfs inputs...
+When = PostTransaction
+Depends = maitri
+Exec = /usr/bin/maitri-boot-sync-initcpio --pacman-hook

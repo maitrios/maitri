@@ -91,7 +91,10 @@ cp "$ROOT/themes/spark/colors.toml" "$state/theme/colors.toml"
 MAITRI_TEST_GUM_PICK=Nightly run_installer || fail "installing after an update succeeds" "$(cat "$test_tmp/output")"
 [[ $(cat "$test_tmp/channel") == "nightly" ]] || fail "the channel picked at the prompt is installed"
 [[ -f $state/theme/t3code.json && -f $palette ]] || fail "the missing palette is rendered and published"
-cmp -s "$state/theme/t3code.json" "$palette" || fail "T3 receives the current theme's palette"
+jq -e --slurpfile staged "$state/theme/t3code.json" --rawfile chrome "$state/theme/t3code.css" '
+  del(.css) == ($staged[0] | del(.css)) and
+  (.css | startswith(":root { --maitri-radius:") and endswith($chrome | rtrimstr("\n")))
+' "$palette" >/dev/null || fail "T3 receives the current palette and generated chrome"
 grep -q 'T3 selected maitri' "$test_tmp/output" || fail "the published palette is selected"
 grep -q 'Opening T3 Code' "$test_tmp/output" || fail "the themed app opens"
 [[ $(cat "$test_tmp/dropped") == "t3code-bin t3code-nightly-bin" ]] || fail "the T3 Code packages go once the app is themed"
@@ -108,10 +111,13 @@ MAITRI_TEST_GUM_PICK=Stable run_installer || fail "installing stable succeeds" "
 pass "the prompt chooses between the stable and nightly channels"
 
 # Preserve an already rendered palette, including a user-supplied color.
-jq '.accent = "#abcdef"' "$state/theme/t3code.json" >"$test_tmp/palette.json"
+jq '.accent = "#abcdef" | .css = ".custom { color: #abcdef; }"' "$state/theme/t3code.json" >"$test_tmp/palette.json"
 cp "$test_tmp/palette.json" "$state/theme/t3code.json"
 run_installer stable || fail "installing with an existing palette succeeds" "$(cat "$test_tmp/output")"
-cmp -s "$test_tmp/palette.json" "$palette" || fail "an existing palette is published without re-staging"
+jq -e --slurpfile staged "$test_tmp/palette.json" '
+  del(.css) == ($staged[0] | del(.css)) and
+  (.css | startswith(":root { --maitri-radius:") and endswith($staged[0].css))
+' "$palette" >/dev/null || fail "an existing palette is published without re-staging and its CSS comes last"
 pass "an existing palette is used without refreshing the current theme"
 
 rm -f "$test_tmp/channel"

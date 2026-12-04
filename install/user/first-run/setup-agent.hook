@@ -2,10 +2,11 @@
 
 set -e
 
-# maitri ships no default agent, so invite once rather than picking one. An
+# maitri ships no default agent, so invite once rather than picking one: the
+# agents panel opens on its setup, a subscription, a key, or a local model. An
 # agent already chosen means the invitation has nothing to offer.
 if [[ -z $(maitri-default-agent) ]] && maitri-done ensure agent-setup-invitation; then
   maitri-notification-send -u critical -g 󰚩 "$(maitri-i18n firstRun.agentTitle)" \
     "$(maitri-i18n firstRun.agentBody)" \
-    --exec maitri menu summon setup.default.agent
+    --exec maitri-shell maitri.agents open
 fi

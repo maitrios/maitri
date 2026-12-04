@@ -4,11 +4,42 @@ source "$(dirname "${BASH_SOURCE[0]}")/base-test.sh"
 
 require_command lua
 
+for newer_options in false true; do
+  MAITRI_NEWER_OPTIONS="$newer_options" lua - <<'LUA' || fail "look and feel loads before and after a Hyprland upgrade"
+local supported = os.getenv("MAITRI_NEWER_OPTIONS") == "true"
+local newer = { ["misc.bell_sound"] = "default", ["misc.startup_hold_layer"] = "", ["cursor.hide_at_startup"] = false }
+local set = {}
+hl = {
+  get_config = function(key)
+    assert(newer[key] ~= nil, key)
+    if supported then return newer[key] end
+    return nil, "unknown config key '" .. key .. "'"
+  end,
+  config = function(config)
+    for section, options in pairs(config) do
+      for option, value in pairs(options) do
+        local key = section .. "." .. option
+        assert(supported or newer[key] == nil, "unknown config key '" .. key .. "'")
+        set[key] = value
+      end
+    end
+  end,
+  curve = function() end,
+  animation = function() end,
+}
+dofile(os.getenv("ROOT") .. "/default/hypr/looknfeel.lua")
+assert(set["misc.bell_sound"] == (supported and "none" or nil))
+assert(set["misc.startup_hold_layer"] == (supported and "overlay:maitri-background" or nil))
+assert(set["cursor.hide_at_startup"] == (supported or nil))
+LUA
+done
+pass "look and feel mutes bells, holds the splash's frame and hides the startup cursor only when the running compositor supports them"
+
 run_application_bindings() {
   local home="$1"
   local prelude="${2:-}"
 
-  HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_STATE_HOME="$home/.local/state" MAITRI_PATH="$ROOT" MAITRI_BINDING_PRELUDE="$prelude" lua - <<'LUA'
+  MAITRI_REGION_FILE="${MAITRI_REGION_FILE:-$tmpdir/no-region}" HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_STATE_HOME="$home/.local/state" MAITRI_PATH="$ROOT" MAITRI_BINDING_PRELUDE="$prelude" lua - <<'LUA'
 package.path = os.getenv("HOME") .. "/.config/?.lua;" .. os.getenv("MAITRI_PATH") .. "/?.lua;" .. package.path
 
 local prelude = os.getenv("MAITRI_BINDING_PRELUDE") or ""
@@ -39,7 +70,7 @@ run_maitri_bindings() {
   local home="$1"
   local prelude="${2:-}"
 
-  HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_STATE_HOME="$home/.local/state" MAITRI_PATH="$ROOT" MAITRI_BINDING_PRELUDE="$prelude" lua - <<'LUA'
+  MAITRI_REGION_FILE="${MAITRI_REGION_FILE:-$tmpdir/no-region}" HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_STATE_HOME="$home/.local/state" MAITRI_PATH="$ROOT" MAITRI_BINDING_PRELUDE="$prelude" lua - <<'LUA'
 package.path = os.getenv("HOME") .. "/.config/?.lua;" .. os.getenv("MAITRI_PATH") .. "/?.lua;" .. package.path
 
 local function proxy()
@@ -124,6 +155,12 @@ if grep -Fq $'SUPER + SHIFT + ALT + G	GitHub' <<<"$variable_output"; then
 fi
 pass "preinstalled binding variable skips optional application bindings"
 
+printf 'cn\n' >"$tmpdir/region-cn"
+region_output=$(MAITRI_REGION_FILE="$tmpdir/region-cn" run_application_bindings "$fresh_home")
+grep -Fq $'SUPER + SHIFT + Y\tYouTube' <<<"$region_output" ||
+  fail "legacy region settings still load the default app bindings"
+pass "legacy region settings still load the default app bindings"
+
 no_bindings_home="$tmpdir/no-bindings-home"
 mkdir -p "$no_bindings_home"
 no_bindings_output=$(run_maitri_bindings "$no_bindings_home" 'maitri_default_bindings = false') ||
@@ -133,18 +170,14 @@ pass "default binding variable disables all maitri bindings"
 
 dictation_home="$tmpdir/dictation-home"
 missing_bin="$tmpdir/missing-bin"
-mkdir -p "$dictation_home" "$missing_bin"
+mkdir -p "$dictation_home/.config/maitri/defaults" "$missing_bin"
 ln -s "$(command -v lua)" "$missing_bin/lua"
 ln -s "$(command -v lspci)" "$missing_bin/lspci"
 ln -s "$(command -v sort)" "$missing_bin/sort"
 dictation_output=$(PATH="$missing_bin" run_maitri_bindings "$dictation_home") ||
   fail "unconfigured dictation leaves application shortcuts available"
 if grep -Fq 'dictation' <<<"$dictation_output"; then fail "unconfigured dictation leaves application shortcuts available"; fi
-cat > "$missing_bin/maitri-default-dictation" <<'SH'
-#!/bin/bash
-echo future-backend
-SH
-chmod +x "$missing_bin/maitri-default-dictation"
+printf 'future-backend\n' > "$dictation_home/.config/maitri/defaults/dictation"
 dictation_output=$(PATH="$missing_bin" run_maitri_bindings "$dictation_home") ||
   fail "a selected backend that is not installed leaves application shortcuts available"
 if grep -Fq 'dictation' <<<"$dictation_output"; then fail "a selected backend that is not installed leaves application shortcuts available"; fi
@@ -182,13 +215,29 @@ mkdir -p "$scratchpad_home"
 scratchpad_output=$(run_maitri_bindings "$scratchpad_home")
 grep -Fqx $'SUPER + S	Toggle scratchpad' <<<"$scratchpad_output" ||
   fail "scratchpad keeps its existing toggle binding"
-grep -Fqx $'SUPER + grave	Toggle Quake console' <<<"$scratchpad_output" ||
+grep -Fqx $'SUPER + code:49	Toggle Quake console' <<<"$scratchpad_output" ||
   fail "Quake console has its own toggle binding"
 grep -Fqx $'SUPER + ALT + S	Move window to scratchpad' <<<"$scratchpad_output" ||
   fail "scratchpad keeps its existing move binding"
-grep -Fqx $'SUPER + SHIFT + grave	Move window to Quake console' <<<"$scratchpad_output" ||
+grep -Fqx $'SUPER + SHIFT + code:49	Move window to Quake console' <<<"$scratchpad_output" ||
   fail "Quake console has its own move binding"
 pass "scratchpad and Quake console have separate bindings"
+
+# Hyprland matches a keysym bind against what a key types without Shift, so a
+# bind on / moves to the key US types / on where / needs Shift, unless that key
+# types a letter there instead: F on bépo, where it would take Super + F.
+passwords_key() {
+  local home="$tmpdir/layout-$1-$2"
+  mkdir -p "$home/.config/maitri"
+  printf 'XKBLAYOUT=%s\nXKBVARIANT=%s\n' "$1" "$2" >"$home/.config/maitri/keyboard-layouts"
+  run_maitri_bindings "$home" | awk -F '\t' '$2 == "Passwords" { print $1 }'
+}
+[[ $(passwords_key us "") == "SUPER + SHIFT + SLASH" ]] || fail "/ binds stay on / where it types without Shift" "$(passwords_key us "")"
+[[ $(passwords_key dk "") == "SUPER + SHIFT + code:61" ]] || fail "/ binds move to the key left of right Shift where / needs Shift" "$(passwords_key dk "")"
+[[ $(passwords_key fr bepo) == "SUPER + SHIFT + SLASH" ]] || fail "/ binds never move onto a letter" "$(passwords_key fr bepo)"
+[[ $(passwords_key rs latin) == "SUPER + SHIFT + code:61" ]] || fail "/ binds move to the key left of right Shift on Serbian Latin" "$(passwords_key rs latin)"
+[[ $(passwords_key "rs,us" ",dvorak") == "SUPER + SHIFT + SLASH" ]] || fail "/ binds stay on / when Serbian Cyrillic promotes US Dvorak" "$(passwords_key "rs,us" ",dvorak")"
+pass "/ binds follow the leading keyboard layout"
 
 # The panel hotkeys claim a row of keys that workspace switching already uses
 # under other modifiers, so the count matters as much as the bindings: a tenth
@@ -211,3 +260,85 @@ grep -Fqx "SUPER + CTRL + D"$'\t'"Display" <<<"$panels_output" ||
   fail "no default binding changes monitor config behind hyprmoncfgd's back"
 pass "the only display binding opens the Display panel"
 
+
+# Native Linux Steam games keep their own window class instead of
+# steam_app_<appid>, so steam.lua detects them from SteamGameId in
+# /proc/<pid>/environ on window.open and starts them fullscreen.
+# Use Lua's own PID (with SteamGameId set) and this shell's PID (without it)
+# so we read real /proc/<pid>/environ files with no background processes.
+unset SteamGameId SteamAppId
+HOME="$fresh_home" MAITRI_PATH="$ROOT" SteamGameId=239820 PLAIN_APP_PID="$$" lua - <<'LUA' || fail "native Steam games fullscreen on open while dialogs and non-Steam apps do not"
+package.path = os.getenv("MAITRI_PATH") .. "/?.lua;" .. package.path
+local handlers, dispatches = {}, {}
+hl = {
+  window_rule = function() end,
+  on = function(event, fn) handlers[event] = fn end,
+  dispatch = function(cmd) table.insert(dispatches, cmd) end,
+  dsp = {
+    window = {
+      tag = function(spec) return { kind = "tag", tag = spec.tag, window = spec.window } end,
+      fullscreen = function(spec) return { kind = "fullscreen", mode = spec.mode, action = spec.action, window = spec.window } end,
+    },
+  },
+}
+require("default.hypr.helpers")
+require("default.hypr.apps.steam")
+local on_open = assert(handlers["window.open"], "steam.lua did not subscribe to window.open")
+local stat = assert(io.open("/proc/self/stat", "r"))
+local game_pid = tonumber(stat:read("*a"):match("^(%d+)"))
+stat:close()
+local plain_pid = tonumber(os.getenv("PLAIN_APP_PID"))
+
+local function check(win)
+  dispatches = {}
+  on_open(win)
+  return dispatches
+end
+
+local native = check({ class = "Gamedevtycoon64-bin", pid = game_pid, floating = false, fullscreen = 0, tags = {} })
+assert(#native == 3 and native[1].kind == "tag" and native[1].tag == "+steam-game", "native game not tagged")
+assert(native[2].kind == "tag" and native[2].tag == "+game", "native game not tagged as a game")
+assert(native[3].kind == "fullscreen" and native[3].mode == "fullscreen" and native[3].action == "set", "native game not fullscreened")
+
+local on_float_ws = check({ class = "Gamedevtycoon64-bin", pid = game_pid, floating = true, fullscreen = 0, tags = { "maitri-mode-opened*" } })
+assert(#on_float_ws == 3 and on_float_ws[3].kind == "fullscreen", "native game on floating workspace not fullscreened")
+
+assert(#check({ class = "Gamedevtycoon64-bin", pid = game_pid, floating = true, fullscreen = 0, tags = {} }) == 0, "floating game dialog should stay floating")
+assert(#check({ class = "google-chrome", pid = game_pid, floating = false, fullscreen = 0, tags = { "chromium-based-browser*" } }) == 0, "browser launched from a game should be ignored")
+assert(#check({ class = "foot", pid = game_pid, floating = false, fullscreen = 0, tags = { "terminal*" } }) == 0, "terminal launched from a game should be ignored")
+assert(#check({ class = "steam", pid = game_pid, floating = false, fullscreen = 0, tags = {} }) == 0, "steam client should be ignored")
+assert(#check({ class = "steam_app_battlenet", pid = game_pid, floating = false, fullscreen = 0, tags = {} }) == 0, "battle.net should be ignored")
+assert(#check({ class = "foot", pid = plain_pid, floating = false, fullscreen = 0, tags = {} }) == 0, "non-Steam window should be ignored")
+LUA
+pass "native Linux Steam games fullscreen on open without affecting dialogs or other apps"
+
+# games.lua keeps the touchpad live while typing only while a game window has
+# focus, and puts back the configured value, including a user's own false.
+MAITRI_PATH="$ROOT" lua - <<'LUA' || fail "touchpad stays live while typing only in games"
+package.path = os.getenv("MAITRI_PATH") .. "/?.lua;" .. package.path
+local handlers, typing = {}, true
+hl = {
+  window_rule = function() end,
+  on = function(event, fn) handlers[event] = fn end,
+  get_config = function() return typing end,
+  config = function(c) typing = c.input.touchpad.disable_while_typing end,
+}
+require("default.hypr.helpers")
+require("default.hypr.apps.games")
+local focus = assert(handlers["window.active"], "games.lua did not subscribe to window.active")
+local game, other = { tags = { "game*" } }, { tags = {} }
+
+focus(game)
+assert(typing == false, "touchpad should stay live while typing in a game")
+focus(game)
+focus(other)
+assert(typing == true, "leaving a game should restore the configured value")
+focus(nil)
+assert(typing == true, "an empty workspace is not a game")
+
+typing = false
+focus(game)
+focus(other)
+assert(typing == false, "a user's own disable_while_typing = false should survive leaving a game")
+LUA
+pass "touchpad stays live while typing only while a game has focus"

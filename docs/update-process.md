@@ -21,7 +21,7 @@ The design goal is:
 
 | Path | Owner | Purpose |
 | --- | --- | --- |
-| `${XDG_RUNTIME_DIR:-/tmp}/maitri-update.lock` | user | Prevent overlapping update runs. Owned by `maitri-update-lock`; compatibility wrappers inherit/respect it. |
+| `${XDG_RUNTIME_DIR}/maitri-update.lock` | user | Prevent overlapping update runs. Owned by `maitri-update-lock`; compatibility wrappers inherit/respect it. If no runtime directory is available, the helper uses the validated mode-0700 `/tmp/maitri-$UID/` fallback. |
 | `${XDG_RUNTIME_DIR}/maitri-update-stay-awake/` | user | Private mode-0700 inhibitor coordination state. If no runtime directory is available, the helper uses the validated mode-0700 `/tmp/maitri-$UID/` fallback. |
 | `/tmp/maitri-update.log` | user | Transcript of `maitri update`, used by `maitri-update-analyze-logs`. |
 | `~/.local/state/maitri/current/` | user | Generated active theme, selected theme name, and current background symlink. |
@@ -129,15 +129,20 @@ maitri-update
   │  installed but unconfigured fails the snapshot loudly, pointing at
   │  install/config/snapper.sh, and the update continues without one)
   ├─ maitri-update-stay-awake start
+  ├─ fast-forward a linked dev checkout
+  ├─ refresh the signing keyrings
   ├─ run system-package updates
   ├─ restart the shell when migrations are pending, so they reach current code
   ├─ run migrations
-  ├─ automatically remove orphan packages and run log analysis
+  ├─ automatically remove orphan packages, repair bat’s theme cache,
+  │  report pending package configs, and refresh the wallpaper manifest
+  ├─ analyze the update log starting after any channel switch output
   ├─ clear the shell update indicator: the update just installed what it showed
   ├─ restart marked services and the shell
   ├─ run the post-update hook, then update mise tools (a failed tool update
   │  warns and the update continues)
-  ├─ update AUR packages
+  ├─ update AUR packages (a failed AUR update warns and the update continues)
+  ├─ quietly restart the browser
   ├─ maitri-update-boot, then stop the keepalive
   │    └─ the platform's boot package proves the boot files boot the updated system
   ├─ maitri-update-stay-awake stop
@@ -161,7 +166,9 @@ Important behavior:
   `maitri-migrate` after pacman finishes.
 - A failure should leave enough output in `/tmp/maitri-update.log` and the
   terminal transcript to debug.
-- The boot check is the [lifecycle dispatch](lifecycle-dispatch.md) operation `update-verify`, a no-op on platforms whose boot chain needs no handling of its own, x86 included: nothing runs and nothing asks for root. It is the last sudo-capable step, after AUR packages, so it also covers the initramfs rebuilds they trigger. When it fails, the update finishes its remaining steps, then exits non-zero without the reboot prompt: the update is not finished. A machine without its platform's boot package at all predates it: the update warns that its boot files were not verified and finishes. There is no check before the packages change: where `maitri-hw-platform` can't tell the platform, the update installs its packages, and the update then fails verification, without the reboot prompt.
+- The boot check is the [lifecycle dispatch](lifecycle-dispatch.md) operation `update-verify`, a no-op on the generic x86 Limine + UKI path. It is the last sudo-capable step, after AUR packages, so it also covers the initramfs rebuilds they trigger. When it fails, the update finishes its remaining steps, then exits non-zero without the reboot prompt: the update is not finished. A machine without its platform's boot package at all predates it: the update warns that its boot files were not verified and finishes. There is no check before the packages change: where `maitri-hw-platform` can't tell the platform, the update installs its packages, and the update then fails verification, without the reboot prompt.
+
+  On x86 and other platforms using the generic boot chain, Limine's pacman hooks rebuild UKIs during kernel upgrades. maitri-settings transactions also check for changed initramfs inputs through `91-maitri-initcpio-rebuild.hook`. See [Boot images and kernel parameters](boot.md).
 
 ## Path 2: direct `sudo pacman -Syu` attempt
 
@@ -195,11 +202,7 @@ definition already being applied a step away. It checks again after waiting for
 the notification server, since that wait is long enough for an update to start
 underneath it.
 
-The notifier reads only its own user's runtime directory, never the `/tmp` path
-`maitri-update` falls back to when `XDG_RUNTIME_DIR` is unset. A shared lock
-file belongs to whoever created it first, so honouring it would let one user
-silence another user's notification. Missing an update and showing a redundant
-toast is the better failure.
+The notifier reads only its own user's runtime directory. When `XDG_RUNTIME_DIR` is unset, `maitri-update-lock` falls back to `/tmp/maitri-$UID/maitri-update.lock` in a validated mode-0700 directory; the notifier does not probe that fallback. An update started without a runtime directory can therefore leave a redundant migration toast, while never trusting a shared `/tmp` lock.
 
 Suppression is why `maitri-update-stay-awake` starts its sleep inhibitor with
 the lock descriptor closed. That inhibitor outlives the step that starts it, so
@@ -239,6 +242,7 @@ maitri-update-available
 - new upstream commits for the active dev-linked checkout
 - `maitri-dev`, when installed
 - otherwise `maitri`, when installed
+- any repository package, until this user's first `maitri update` has upgraded the system (the `first-update` done marker). A machine installed from older media needs that first update even when maitri's own package is current, so this is how first boot prompts for it instead of a toast.
 
 The dev check fetches the checkout's configured upstream before comparing it
 with `HEAD`. A failed fetch is quiet and falls back to the existing remote-
@@ -255,12 +259,12 @@ update icon launches `maitri-update` in a floating terminal.
 ## Channels and versions
 
 Updates install whatever the active channel points at. `maitri-channel-set
-<stable|rc|edge|dev>` switches channels: the three package channels select
-which pacman repo the mirrorlist points at (and swap between the `maitri` and
+<stable|edge|dev>` switches channels: Stable and Edge select which GitHub
+Release supplies the `[maitri]` pacman repository (and swap between the `maitri` and
 `maitri-dev` packages through a guard-allowed pacman run), while `dev` links
 the runtime to a git checkout via the dev-link mechanism, after which
 `maitri update` fast-forwards that checkout instead of upgrading a package.
-The refresh before that swap ignores `maitri-dev` and `maitri-settings-dev` on stable and rc, so an old build of them still listed in those repositories can't replace an edge machine's tree before the swap installs the release.
+The refresh before that swap ignores `maitri-dev` and `maitri-settings-dev` on Stable, so an old build of them still listed in that repository can't replace an edge machine's tree before the swap installs the release.
 Channel switching runs the `pre-refresh-pacman` hook once, during its refresh
 step, after the package config is re-synced and before the refresh transaction. It does not run if the switch fails earlier.
 
@@ -268,8 +272,8 @@ x86_64 has a pacman.conf and mirrorlist for each channel, `default/pacman/pacman
 
 There is no version file at runtime. `maitri-version` derives the version from
 `pacman -Q` on whichever package is installed, or reports `dev (<hash>)` for a
-linked checkout, and `maitri-version-channel` sniffs the mirrorlist and
-pacman.conf to answer which channel is active.
+linked checkout. `maitri-version-channel` reads the active maitri repository
+URL in pacman.conf to identify the package channel.
 
 ## Update-related binaries
 

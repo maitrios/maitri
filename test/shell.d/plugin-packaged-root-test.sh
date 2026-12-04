@@ -67,7 +67,7 @@ const registry = vm.createContext({
 })
 loadFunctions(registrySource, [
   'isSafeEntryPoint', 'validateManifest', 'trustedCapabilities',
-  'stampHostCapabilities', 'parseScanOutput', 'scanCommand'
+  'stampHostCapabilities', 'isWithinDir', 'parseScanOutput', 'scanCommand'
 ], registry)
 
 const command = registry.scanCommand()
