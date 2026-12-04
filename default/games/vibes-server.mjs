@@ -100,11 +100,11 @@ function safeEqual(a, b) {
 }
 
 function parseCookies(header) {
-  // No prototype: a cookie named __proto__ must stay an ordinary key.
-  const out = Object.create(null);
+  // A Map, so a cookie named __proto__ stays an ordinary entry.
+  const out = new Map();
   for (const part of String(header || '').split(';')) {
     const idx = part.indexOf('=');
-    if (idx > 0) out[part.slice(0, idx).trim()] = part.slice(idx + 1).trim();
+    if (idx > 0) out.set(part.slice(0, idx).trim(), part.slice(idx + 1).trim());
   }
   return out;
 }
@@ -1274,7 +1274,7 @@ function verifyShellSecurity(req, { requireToken = true, requireOrigin = false }
     if (!origin || origin !== shellOrigin) return 'Invalid Origin';
   }
   const cookies = parseCookies(req.headers.cookie);
-  if (!safeEqual(cookies.vibes_session || '', sessionCookie)) return 'Missing session';
+  if (!safeEqual(cookies.get('vibes_session') || '', sessionCookie)) return 'Missing session';
   if (requireToken) {
     const tok = req.headers['x-vibes-token'];
     if (!safeEqual(typeof tok === 'string' ? tok : '', apiToken)) return 'Invalid token';
@@ -1338,7 +1338,7 @@ const shellServer = http.createServer(async (req, res) => {
     }
     const givenBoot = url.searchParams.get('boot') || '';
     const cookies = parseCookies(req.headers.cookie);
-    const hasCookie = safeEqual(cookies.vibes_session || '', sessionCookie);
+    const hasCookie = safeEqual(cookies.get('vibes_session') || '', sessionCookie);
     const hasBoot = bootNonce && safeEqual(givenBoot, bootNonce);
     if (!hasBoot && !hasCookie) {
       res.writeHead(403, { 'Content-Type': 'text/plain' });

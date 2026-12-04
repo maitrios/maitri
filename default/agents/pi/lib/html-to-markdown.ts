@@ -69,16 +69,28 @@ const TAG = /<(?:[^>"']|"[^"]*"|'[^']*')*>|[^<]+|</g;
 // Elements whose content is text rather than markup end at their first closing
 // tag, so they go before tokenizing: a < in a script must not open a tag.
 function withoutRawText(html: string): string {
-  // Repeat until nothing changes: removing one block can join the halves of another.
-  let previous: string;
-  do {
-    previous = html;
-    html = html
-      .replace(/<!--[\s\S]*?-->/g, "")
-      .replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "")
-      .replace(/<(script|style|textarea|noscript|template|title)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "");
-  } while (html !== previous);
-  return html;
+  // One left-to-right scan: what is cut out never joins with what is around it.
+  // An unclosed comment or element runs to the end, as it does in a browser.
+  const open = /<!--|<!\[CDATA\[|<(script|style|textarea|noscript|template|title)\b[^>]*>/gi;
+  let out = "";
+  let from = 0;
+  for (let match = open.exec(html); match; match = open.exec(html)) {
+    out += html.slice(from, match.index);
+    let end: number;
+    if (match[1]) {
+      const close = new RegExp(`</${match[1]}\\s*>`, "gi");
+      close.lastIndex = open.lastIndex;
+      const found = close.exec(html);
+      end = found ? found.index + found[0].length : html.length;
+    } else {
+      const terminator = match[0] === "<!--" ? "-->" : "]]>";
+      const at = html.indexOf(terminator, open.lastIndex);
+      end = at < 0 ? html.length : at + terminator.length;
+    }
+    from = end;
+    open.lastIndex = end;
+  }
+  return out + html.slice(from);
 }
 
 function inner(html: string, tag: string): string | undefined {
