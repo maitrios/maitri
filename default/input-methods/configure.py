@@ -58,7 +58,13 @@ def atomic_write(path, text):
   if read(path) == text:
     return False
   path.parent.mkdir(parents=True, exist_ok=True)
-  mode = path.stat().st_mode & 0o777 if path.exists() else 0o644
+  if path.exists():
+    mode = path.stat().st_mode & 0o777
+  else:
+    # mkstemp makes the file private; give a new one the mode an ordinary create would.
+    umask = os.umask(0)
+    os.umask(umask)
+    mode = 0o666 & ~umask
   fd, temporary = tempfile.mkstemp(prefix=".maitri-input-", dir=path.parent)
   try:
     with os.fdopen(fd, "w") as file:

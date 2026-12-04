@@ -152,7 +152,12 @@ function themed(fallback) {
   const palette = { ...fallback };
   for (const key of Object.keys(fallback)) {
     const value = current[key];
-    if (key === 'mode' ? value === 'light' || value === 'dark' : /^#[0-9a-f]{6}$/i.test(value ?? '')) palette[key] = value;
+    if (key === 'mode') {
+      if (value === 'light' || value === 'dark') palette[key] = value === 'light' ? 'light' : 'dark';
+    } else if (/^#[0-9a-f]{6}$/i.test(value ?? '')) {
+      // Rebuilt from its number, so only a colour reaches the markup built from the palette.
+      palette[key] = `#${parseInt(value.slice(1), 16).toString(16).padStart(6, '0')}`;
+    }
   }
   return palette;
 }

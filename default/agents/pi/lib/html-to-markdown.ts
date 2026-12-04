@@ -69,10 +69,16 @@ const TAG = /<(?:[^>"']|"[^"]*"|'[^']*')*>|[^<]+|</g;
 // Elements whose content is text rather than markup end at their first closing
 // tag, so they go before tokenizing: a < in a script must not open a tag.
 function withoutRawText(html: string): string {
-  return html
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "")
-    .replace(/<(script|style|textarea|noscript|template|title)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "");
+  // Repeat until nothing changes: removing one block can join the halves of another.
+  let previous: string;
+  do {
+    previous = html;
+    html = html
+      .replace(/<!--[\s\S]*?-->/g, "")
+      .replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "")
+      .replace(/<(script|style|textarea|noscript|template|title)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "");
+  } while (html !== previous);
+  return html;
 }
 
 function inner(html: string, tag: string): string | undefined {

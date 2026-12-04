@@ -100,7 +100,8 @@ function safeEqual(a, b) {
 }
 
 function parseCookies(header) {
-  const out = {};
+  // No prototype: a cookie named __proto__ must stay an ordinary key.
+  const out = Object.create(null);
   for (const part of String(header || '').split(';')) {
     const idx = part.indexOf('=');
     if (idx > 0) out[part.slice(0, idx).trim()] = part.slice(idx + 1).trim();
@@ -534,8 +535,13 @@ function snapshotGame(slug) {
       const childAbs = path.join(dir, childRel);
       if (entry.isDirectory()) walk(childRel);
       else if (entry.isFile()) {
-        const st = fs.statSync(childAbs);
-        if (st.size <= 2 * 1024 * 1024) snap.set(childRel, fs.readFileSync(childAbs));
+        // Size and read the same open file, so a swap between them can't slip a big one in.
+        const fd = fs.openSync(childAbs, 'r');
+        try {
+          if (fs.fstatSync(fd).size <= 2 * 1024 * 1024) snap.set(childRel, fs.readFileSync(fd));
+        } finally {
+          fs.closeSync(fd);
+        }
       }
     }
   };
