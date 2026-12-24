@@ -43,7 +43,9 @@ ShellRoot {
       exclusionMode: ExclusionMode.Ignore
       WlrLayershell.layer: WlrLayer.Overlay
       WlrLayershell.namespace: "maitri-shutdown-splash"
-      WlrLayershell.cursorShape: Qt.BlankCursor
+      // maitri's Quickshell doesn't carry upstream's layershell cursor patch, so the cursor
+      // is hidden only where Quickshell has the property; otherwise the splash would not load.
+      Component.onCompleted: if ("cursorShape" in WlrLayershell) WlrLayershell.cursorShape = Qt.BlankCursor
 
       Image {
         anchors.centerIn: parent
