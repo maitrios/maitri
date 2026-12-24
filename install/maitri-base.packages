@@ -3,12 +3,14 @@
 #
 # Everything here resolves from the official Arch repos except the packages
 # served from the [maitri] channel (maitrios/maitri-pkgs):
-#   asdcontrol fantasi fish-pure-prompt flowtunes folio herdr helium-browser-bin
-#   hyprland-preview-share-picker hyprmoncfg localsend maitri-fish
-#   maitri-local-ai maitri-mail maitri-nvim maitri-vicinae-extension mise-bin
-#   noto-fonts-cjk-vf omaview pi-coding-agent playwright-cli qtengine
+#   asdcontrol fantasi fish-pure-prompt flowtunes folio greetd herdr
+#   helium-browser-bin hyprland-preview-share-picker hyprmoncfg localsend
+#   maitri-fish maitri-local-ai maitri-mail maitri-nvim maitri-vicinae-extension
+#   mise-bin noto-fonts-cjk-vf omaview pi-coding-agent playwright-cli qtengine
 #   sublime-text-4 tensaku ttf-jetbrains-mono-nerd-basic ttfx tzupdate ufw-docker
-#   vi vicinae-bin visual-studio-code-bin warp-terminal-bin yay
+#   vi vicinae-bin visual-studio-code-bin warp-terminal-bin wlroots0.20 yay
+# greetd and wlroots0.20 are Arch's with the boot splash's patches; Hyprland and
+# Aquamarine stay Arch's own, so the splash handoff modesets (docs/boot-splash.md).
 
 adwaita-cursors
 alsa-utils
