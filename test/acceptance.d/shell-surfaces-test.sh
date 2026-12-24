@@ -100,13 +100,13 @@ if layer_present "vicinae"; then
   fail "app launch test starts with Vicinae closed" "Vicinae is already open"
 fi
 
-if window_present "(?i)pinta"; then
-  fail "app launch test starts with no Pinta window" "a Pinta window is already open"
+if window_present "(?i)localsend"; then
+  fail "app launch test starts with no LocalSend window" "a LocalSend window is already open"
 fi
 
 cleanup_launcher() {
   maitri-menu close >/dev/null 2>&1 || true
-  close_windows "(?i)pinta"
+  close_windows "(?i)localsend"
 }
 trap cleanup_launcher EXIT
 
@@ -114,14 +114,14 @@ maitri-menu summon apps >/dev/null
 wait_until "Vicinae opens" 15 layer_present "vicinae"
 screenshot "success-apps-menu-open"
 
-wtype "pinta"
-wait_until "Pinta appears in search" 15 screen_contains "Pinta"
+wtype "localsend"
+wait_until "LocalSend appears in search" 15 screen_contains "LocalSend"
 screenshot "success-apps-menu-search"
 wtype -k Return
 
-wait_until "Vicinae launches the top search hit" 60 window_present "(?i)pinta"
+wait_until "Vicinae launches the top search hit" 60 window_present "(?i)localsend"
 wait_until "Vicinae closes after launching" 15 layer_absent "vicinae"
 
-close_windows "(?i)pinta"
-wait_until "Pinta window closes" 30 window_absent "(?i)pinta"
+close_windows "(?i)localsend"
+wait_until "LocalSend window closes" 30 window_absent "(?i)localsend"
 trap - EXIT

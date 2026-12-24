@@ -37,7 +37,7 @@ launch_and_verify() {
 apps='terminal|foot|^foot$
 browser|maitri-launch-browser --new-window|(?i)helium
 editor|maitri-launch-editor|(?i)^code$
-paint|pinta|(?i)pinta'
+share|localsend|(?i)localsend'
 
 status=0
 while IFS='|' read -r name command class timeout; do

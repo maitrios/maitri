@@ -12,7 +12,6 @@ if gum confirm --affirmative "$(maitri-i18n common.yes)" --negative "$(maitri-i1
   # Mirrors the list in maitri-remove-preinstalls; both track maitri-base.packages
   if ! maitri-pkg-add \
     libreoffice-fresh \
-    pinta \
     obsidian \
     fantasi \
     flowtunes; then

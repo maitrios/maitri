@@ -119,7 +119,7 @@ for package in "${restored[@]}"; do
 done
 pass "every preinstall is shipped in maitri-base.packages"
 
-for package in obsidian pinta libreoffice-fresh; do
+for package in obsidian libreoffice-fresh; do
   printf '%s\n' "${restored[@]}" | grep -qxF "$package" ||
     fail "preinstalls cover the desktop apps" "$package is missing"
 done
