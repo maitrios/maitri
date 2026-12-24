@@ -176,9 +176,10 @@ machine() {
 ' >"$hw/pci/0000:00:02.0/class"
       ;;
     nouveau | nouveau-proprietary)
-      mkdir -p "$hw/nouveau/0000:01:00.0"
+      mkdir -p "$hw/nouveau/0000:01:00.0/drm/card1/card1-DP-1"
       printf '0x10de
 ' >"$hw/nouveau/0000:01:00.0/vendor"
+      printf 'connected\n' >"$hw/nouveau/0000:01:00.0/drm/card1/card1-DP-1/status"
       if [[ $name == "nouveau-proprietary" ]]; then
         : >"$hw/nvidia.conf"
       fi
