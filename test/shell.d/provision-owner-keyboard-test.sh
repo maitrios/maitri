@@ -1101,7 +1101,10 @@ mkdir -p "$kms/bin"
 source "$ROOT/install/provisioning/setup-form.sh"
 source "$ROOT/install/provisioning/kmscon.sh"
 
-[[ $(maitri_keymap_xkb us) == "us pc105+inet - terminate:ctrl_alt_bksp" ]] || fail "a US keymap types US in kmscon" "$(maitri_keymap_xkb us)"
+# systemd 262.3 dropped +inet from kbd-model-map's US model; both are a US keymap.
+us_xkb=$(maitri_keymap_xkb us)
+[[ $us_xkb == "us pc105 - terminate:ctrl_alt_bksp" || $us_xkb == "us pc105+inet - terminate:ctrl_alt_bksp" ]] ||
+  fail "a US keymap types US in kmscon" "$us_xkb"
 [[ $(maitri_keymap_xkb de-latin1-nodeadkeys) == "de pc105 nodeadkeys terminate:ctrl_alt_bksp" ]] ||
   fail "kmscon types the layout systemd pairs with a keymap" "$(maitri_keymap_xkb de-latin1-nodeadkeys)"
 [[ $(maitri_keymap_xkb cz) == "cz,us - qwerty, grp:shifts_toggle,grp_led:scroll" ]] ||
