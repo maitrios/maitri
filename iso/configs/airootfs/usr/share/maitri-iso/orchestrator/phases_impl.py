@@ -596,15 +596,14 @@ DEFERRED_BOOT_HOOKS = (
 # usr/src/*/dkms.conf and usr/lib/modules/*/pkgbase, and anything but a
 # usr/lib/modules path makes it rebuild the initramfs and UKI for EVERY
 # installed kernel. maitri-apply-system's hardware scripts routinely install
-# such packages (sof-firmware on Intel audio, nvidia-open-dkms, linux-ptl on
-# Panther Lake, linux-t2 on Macs), so the phase can pay for several full UKI
+# such packages (sof-firmware on Intel audio, nvidia-open-dkms, linux-t2 on
+# Macs), so the phase can pay for several full UKI
 # builds. finalize_limine_boot runs limine-update right after, which pipes
 # "rebuild" into the same script and rebuilds every kernel unconditionally —
 # those mid-phase builds are always thrown away, and are stale anyway (nvidia.sh
 # writes its mkinitcpio drop-in after installing the driver).
 #
-# The kernel-removal hooks stay live: they only prune Limine entries, which is
-# exactly what ptl-kernel.sh's "pacman -Rdd linux" needs.
+# The kernel-removal hooks stay live: they only prune Limine entries.
 TARGET_DEFERRED_BOOT_HOOKS = ("90-mkinitcpio-install.hook",)
 
 

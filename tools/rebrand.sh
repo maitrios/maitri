@@ -89,7 +89,7 @@ DELETE_LIST=(
   'test/shell.d/browser-policy-sudoers-test.sh'
   'test/shell.d/theme-set-browser-test.sh'
   # Omarchy 4.0.4 moved every machine onto its bespoke linux-omarchy kernel; maitri stays on
-  # stock linux (plus linux-ptl on Dell XPS Panther Lake), see AGENTS.md.
+  # stock linux, see AGENTS.md.
   'migrations/1789325478.sh'
   'migrations/1789444024.sh'
   'test/shell.d/omarchy-kernel-migration-test.sh'

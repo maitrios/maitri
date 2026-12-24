@@ -1,6 +1,6 @@
 # Boot images and kernel parameters
 
-maitri uses Limine with unified kernel images (UKIs) on x86 and platforms that share the generic boot chain. The stock Arch `linux` kernel is the default, with `linux-ptl` on Dell XPS Panther Lake. Platforms with their own boot packages use [lifecycle dispatch](lifecycle-dispatch.md).
+maitri uses Limine with unified kernel images (UKIs) on x86 and platforms that share the generic boot chain. The stock Arch `linux` kernel is the default on every machine. Platforms with their own boot packages use [lifecycle dispatch](lifecycle-dispatch.md).
 
 Limine reads `/boot/limine.conf`. The default menu configuration ships in `default/limine/limine.conf`, and maitri's UKI settings ship in `etc/limine-entry-tool.d/`. Limine's package hooks rebuild UKIs when kernels change. `limine-snapper-sync` maintains the snapshot entries.
 

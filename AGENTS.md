@@ -196,9 +196,9 @@ maitri is a rebranded fork that tracks Omarchy releases; see [`maitri.md`](maitr
 - fish is the login shell, Helium the browser, VS Code the editor, Amethyst the default theme. Only the six maitri themes ship under `themes/`.
 - `/usr/share/maitri-plugins` is a maitri addition: a fixed first-party plugin root for plugins other packages install, such as `maitri.mail` from `maitri-mail` (see `docs/maitri-shell.md`).
 - `./test/shell` points `MAITRI_PATH` and `PATH` at the checkout so the suites run on any machine.
-- maitri stays on the stock Arch `linux` kernel (`linux-ptl` on Dell XPS Panther Lake). Omarchy 4.0.4's <!-- rebrand:keep -->
+- maitri stays on the stock Arch `linux` kernel on every machine, Dell XPS Panther Lake included (`linux-ptl` was retired in 0.9.0). Omarchy 4.0.4's <!-- rebrand:keep -->
   `linux-omarchy` switch is not taken: its migrations and tests sit in `DELETE_LIST`, and <!-- rebrand:keep -->
-  `install/maitri-other.packages`, `install/hardware/all.sh`, `install/hardware/nvidia.sh`, `install/hardware/intel/ptl-kernel.sh`, the Limine `BOOT_ORDER` and the acceptance kernel check keep their pre-4.0.4 behavior. Keep new device-specific leaves wired into hardware orchestration. Reject downstream kernel packages and their matching prebuilt modules, and use DKMS for supported out-of-tree modules.
+  `install/maitri-other.packages`, `install/hardware/all.sh`, `install/hardware/nvidia.sh`, the Limine `BOOT_ORDER` and the acceptance kernel check keep their pre-4.0.4 behavior. Keep new device-specific leaves wired into hardware orchestration. Reject downstream kernel packages and their matching prebuilt modules, and use DKMS for supported out-of-tree modules.
 - Displays belong to `hyprmoncfgd`, with the vendored `maitri.display` panel
   (`shell/plugins/panels/display/README.md`) as its front end. Omarchy's monitor watcher, clamshell, <!-- rebrand:keep -->
   internal/mirror toggles, scaling shortcuts, recovery unit and Display panel are in `DELETE_LIST`. Never reintroduce a monitor writer or watcher (`test/shell.d/display-ownership-test.sh` guards this). Resolve sync conflicts in the lid-close, sleep-lock and wake commands, the bindings, `config/hypr/hyprland.lua` and `enable-user-units.sh` toward maitri's side, and drop upstream migrations that drive the deleted helpers.
