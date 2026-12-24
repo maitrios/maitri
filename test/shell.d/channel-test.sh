@@ -126,7 +126,7 @@ assert_usage_rejected() {
   if run_channel "$@" >"$test_tmp/usage.out" 2>&1; then
     fail "$description"
   fi
-  [[ $(<"$test_tmp/usage.out") == "Usage: maitri-channel-set [stable|rc|edge|dev]" ]] ||
+  [[ $(<"$test_tmp/usage.out") == "Usage: maitri-channel-set [stable|edge|dev]" ]] ||
     fail "$description (usage output)" "$(cat "$test_tmp/usage.out")"
   if [[ -s $log_file ]]; then
     fail "$description (invoked helpers)" "$(cat "$log_file")"

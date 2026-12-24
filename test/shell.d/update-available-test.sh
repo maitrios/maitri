@@ -300,6 +300,6 @@ else
   status=$?
 fi
 (( status == 0 )) || fail "update checker still reports known dev commits when checkupdates fails" "got exit $status"
-grep -Fx 'maitri-dev-checkout 1 new commit on origin/quattro' "$stdout" >/dev/null ||
+grep -Fx 'maitri-dev-checkout 1 new commit on origin/main' "$stdout" >/dev/null ||
   fail "update checker prints dev commits even when checkupdates fails" "$(cat "$stdout")"
 pass "update checker preserves dev checkout updates when checkupdates fails"

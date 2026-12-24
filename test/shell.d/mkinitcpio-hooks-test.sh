@@ -287,8 +287,8 @@ KERNEL_MODULES="" KERNEL_BUILTINS=thunderbolt assert_composed "a kernel with thu
 # alone, since that is a Mac unlocked through cryptdevice=, so the baseline must
 # give a Mac the systemd line. No kernel modules here: the HID drop-in adds
 # only what modinfo finds.
+# maitri ships no Plymouth, so the Apple drop-in that adds it never finds its hook.
 mac_plymouth_hook="$test_tmp/plymouth-hook"
-touch "$mac_plymouth_hook"
 
 mac_etc() {
   new_etc
@@ -334,15 +334,10 @@ KERNEL_MODULES="" assert_hooks "a busybox encrypt Mac without asahi still gains 
 # An Asahi Arch Linux ARM install (omacom/omarchy-mac-pkgs#65) carries early
 # asahi without busybox encrypt; 90-maitri-mac.conf still pairs asahi with
 # maitri-vendorfw once before encryption/filesystems, and late/existing hooks
-# normalize to the same layout. 00-maitri-hooks.conf preserves an asahi line,
-# so 93-maitri-mac-plymouth adds plymouth when the plymouth hook is installed.
+# normalize to the same layout.
 alarm_asahi="base asahi udev autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck"
 mac_etc "$alarm_asahi"
 KERNEL_MODULES="" assert_hooks "an Asahi ALARM Mac with early asahi gets asahi and maitri-vendorfw before encryption" aarch64-apple "$mac_hooks"
-rm -f "$mac_plymouth_hook"
-mac_etc "$alarm_asahi"
-KERNEL_MODULES="" assert_hooks "an Asahi ALARM Mac without plymouth still gets asahi and maitri-vendorfw before encryption" aarch64-apple "${mac_hooks/ plymouth / }"
-touch "$mac_plymouth_hook"
 
 late_asahi="base systemd autodetect microcode modconf kms keyboard sd-vconsole block filesystems asahi fsck"
 mac_etc "$late_asahi"
