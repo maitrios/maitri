@@ -138,7 +138,12 @@ ShellRoot {
     userConfigFile.setText(JSON.stringify(payload, null, 2) + "\n")
   }
 
-  readonly property var barConfig: shellConfig && Util.isPlainObject(shellConfig.bar) ? shellConfig.bar : builtinShellConfig.bar
+  function effectiveBarConfig() {
+    var config = shellConfig
+    return config && Util.isPlainObject(config.bar) ? config.bar : builtinShellConfig.bar
+  }
+
+  readonly property var barConfig: effectiveBarConfig()
   onBarConfigChanged: {
     if (bar && "barConfig" in bar)
       bar.barConfig = shell.barConfigFor(shell.activeBarManifest)
@@ -492,7 +497,7 @@ ShellRoot {
 
   function pluginFirstPartyServiceFor(cacheKey, pluginId, requestedId) {
     var id = String(requestedId || "")
-    var allowed = ["maitri.idle", "maitri.media", "maitri.nightlight", "maitri.notifications", "maitri.remote-session"]
+    var allowed = ["maitri.idle", "maitri.media", "maitri.nightlight", "maitri.notifications", "maitri.remote-session", "maitri.system-update"]
     if (allowed.indexOf(id) === -1) return null
     var proxyKey = cacheKey + "::" + id
     if (_pluginFirstPartyServiceApis[proxyKey]) return _pluginFirstPartyServiceApis[proxyKey]
@@ -560,6 +565,10 @@ ShellRoot {
     api.peers = Qt.binding(function() {
       var target = service()
       return target && Array.isArray(target.peers) ? target.peers : []
+    })
+    api.updateAvailable = Qt.binding(function() {
+      var target = service()
+      return target ? target.updateAvailable === true : false
     })
     var next = ({})
     for (var existing in _pluginFirstPartyServiceApis) next[existing] = _pluginFirstPartyServiceApis[existing]
@@ -636,7 +645,7 @@ ShellRoot {
     // property, even though the resulting proxy is otherwise acyclic.
     var firstPartyServices = ({})
     if (barCapabilities) {
-      var serviceIds = ["maitri.idle", "maitri.media", "maitri.nightlight", "maitri.notifications", "maitri.remote-session"]
+      var serviceIds = ["maitri.idle", "maitri.media", "maitri.nightlight", "maitri.notifications", "maitri.remote-session", "maitri.system-update"]
       for (var i = 0; i < serviceIds.length; i++) {
         var serviceId = serviceIds[i]
         firstPartyServices[serviceId] = shell.pluginFirstPartyServiceFor(cacheKey, key, serviceId)
@@ -669,7 +678,8 @@ ShellRoot {
         return shell.summon(shell.pluginRegistry.resolveEnabledId(requestedId), payloadJson)
       },
       _hide: function(requestedId) {
-        if (!shell.pluginOwnsTarget(key, requestedId)
+        var dockHidingMenu = requestedId === "maitri.menu" && shell.pluginOwnsTarget(key, "maitri.dock")
+        if (!dockHidingMenu && !shell.pluginOwnsTarget(key, requestedId)
             && !shell.barPluginMayControl(currentManifest(), requestedId)) return false
         return shell.hide(shell.pluginRegistry.resolveEnabledId(requestedId))
       },
@@ -1285,6 +1295,10 @@ ShellRoot {
       console.warn("summon: plugin not enabled, not summoning:", id)
       return false
     }
+    if (id === shell.pluginRegistry.resolveEnabledId("maitri.menu")) {
+      var dock = shell.firstPartyServiceFor("maitri.dock")
+      if (dock && typeof dock.closeApps === "function") dock.closeApps()
+    }
     // Bar widgets take no payload; payloadJson is dropped on this path.
     if (shell.isBarWidgetPanelPlugin(id)) {
       var summoned = shell.bar && typeof shell.bar.summonBarWidget === "function"
@@ -1319,12 +1333,47 @@ ShellRoot {
       if (!hidden) console.warn("hide: no live bar widget for:", id)
       return hidden === true
     }
+    delete pendingPayloads[id]
     invokeIfLoaded(id, "close", null)
     if (!openPanelIds[id]) return true
     var next = ({})
     for (var k in openPanelIds) if (k !== id) next[k] = openPanelIds[k]
     openPanelIds = next
     return true
+  }
+
+  function hideAll() {
+    var ids = Object.keys(openPanelIds)
+    for (var i = 0; i < ids.length; i++) shell.hide(ids[i])
+
+    if (shell.bar && typeof shell.bar.closePopouts === "function") {
+      shell.bar.closePopouts()
+    } else if (shell.bar) {
+      var plugins = shell.pluginRegistry.installedPlugins
+      for (var id in plugins) {
+        if (!shell.isBarWidgetPanelPlugin(id)) continue
+        var widgets = typeof shell.bar.moduleWidgets === "function" ? shell.bar.moduleWidgets(id) : []
+        if (!widgets.length) {
+          try {
+            if (shell.isPluginOpen(id)) shell.hide(id)
+          } catch (error) {
+            console.warn("bar widget " + id + " close() threw:", error)
+          }
+          continue
+        }
+        for (var j = 0; j < widgets.length; j++) {
+          var widget = widgets[j]
+          try {
+            if (widget && widget.opened !== false && typeof widget.close === "function") widget.close()
+          } catch (error) {
+            console.warn("bar widget " + id + " close() threw:", error)
+          }
+        }
+      }
+    }
+    // The apps grid is owned by the dock service, not a summoned panel.
+    var dock = shell.firstPartyServiceFor("maitri.dock")
+    if (dock && typeof dock.closeApps === "function") dock.closeApps()
   }
 
   function isPluginOpen(pluginId) {
@@ -1533,6 +1582,8 @@ ShellRoot {
 
   function syncPluginWidgets() {
     var plugins = shell.pluginRegistry.installedPlugins
+    // Config changes can trigger a sync before the barConfig binding refreshes.
+    var placement = { bar: shell.effectiveBarConfig() }
     var seen = ({})
 
     for (var pluginId in plugins) {
@@ -1565,7 +1616,7 @@ ShellRoot {
         firstParty: !!manifest.__isFirstParty
       }
 
-      var placed = shell.pluginRegistry.inBar(pluginId)
+      var placed = shell.pluginRegistry.findEntryLocation(placement, pluginId).kind === "bar"
       if (!placed) {
         // Keep metadata in the registry so the bar editor and plugin listings
         // still see the widget, without compiling its QML tree until placed.
@@ -2149,6 +2200,10 @@ ShellRoot {
 
     function hide(id: string): void {
       shell.hide(id)
+    }
+
+    function hideAll(): void {
+      shell.hideAll()
     }
 
     function toggle(id: string, payloadJson: string): void {

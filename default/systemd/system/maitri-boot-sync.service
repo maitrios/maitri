@@ -1,8 +1,0 @@
-[Unit]
-Description=Publish maitri boot images and snapshot boot entries
-RequiresMountsFor=/var/lib/maitri/boot /boot /efi
-ConditionPathExists=/var/lib/maitri/boot/state
-
-[Service]
-Type=oneshot
-ExecStart=/usr/bin/maitri-boot-sync sync

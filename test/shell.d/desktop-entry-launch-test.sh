@@ -11,18 +11,20 @@ mock_bin="$test_tmp/bin"
 test_home="$test_tmp/home"
 mkdir -p "$mock_bin" "$test_home"
 
-cat >"$mock_bin/maitri-pkg-add" <<'SH'
+for command in maitri-pkg-add maitri-pkg-aur-add; do
+  cat >"$mock_bin/$command" <<'SH'
 #!/bin/bash
 printf 'pkg:%s\n' "$*" >>"$MAITRI_TEST_LOG"
 exit "${MAITRI_TEST_PKG_STATUS:-0}"
 SH
+done
 
 cat >"$mock_bin/maitri-font-set" <<'SH'
 #!/bin/bash
 printf 'font:%s\n' "$*" >>"$MAITRI_TEST_LOG"
 SH
 
-for command in maitri-pkg-aur-add maitri-install-emacs omazed maitri-theme-set-vscode maitri-install-gaming-gpu-lib32 maitri-lifecycle-dispatch; do
+for command in maitri-install-emacs omazed maitri-theme-set-vscode maitri-theme-refresh maitri-install-gaming-gpu-lib32 maitri-lifecycle-dispatch; do
   cat >"$mock_bin/$command" <<'SH'
 #!/bin/bash
 exit 0
@@ -77,6 +79,13 @@ assert_detached_installer_launch maitri-install-editor-zed dev.zed.Zed
 assert_detached_installer_launch maitri-install-gaming-epic epic-games-launcher
 assert_detached_installer_launch maitri-install-gaming-heroic heroic
 assert_detached_installer_launch maitri-install-gaming-steam steam
+
+for script in maitri-install-editor-emacs maitri-install-editor-helix maitri-install-editor-vscode maitri-install-editor-zed; do
+  if MAITRI_TEST_PKG_STATUS=1 bash "$ROOT/bin/$script" >/dev/null 2>&1; then
+    fail "$script exits non-zero when its package install fails"
+  fi
+done
+pass "editor installers exit non-zero when their package install fails"
 
 bash "$ROOT/bin/maitri-install-and-launch" "Example App" "alpha beta" "Disk Usage"
 presentation_command=$(<"$MAITRI_TEST_PRESENTATION")
@@ -266,3 +275,65 @@ done
 [[ -L $test_tmp/epic-linked/.local/share/com.epicgames.eglv2/settings/app-settings.json && $(jq -c '[.defaultInstallDir, .minimizeToTray]' "$test_tmp/epic-linked/dotfiles/epic-settings.json") == '["/games",false]' ]] ||
   fail "maitri-install-gaming-epic merges defaults through a symlinked settings file"
 pass "maitri-install-gaming-epic disables minimizeToTray by default without overwriting user choices"
+
+# A Secure Boot reminder needs a known disabled state and an available setup menu.
+if require_platform_fixtures "maitri-install-gaming-epic Secure Boot note"; then
+  sb_guid="8be4df61-93ca-11d2-aa0d-00e098032b8c"
+  mkdir -p "$test_tmp"/sys-{off,on,unknown}/firmware/efi/efivars "$test_tmp/sys-bios" "$test_tmp/epic-sb-home" "$test_tmp/epic-sb-bin"
+  printf '\x06\x00\x00\x00\x00' >"$test_tmp/sys-off/firmware/efi/efivars/SecureBoot-$sb_guid"
+  printf '\x06\x00\x00\x00\x01' >"$test_tmp/sys-on/firmware/efi/efivars/SecureBoot-$sb_guid"
+  cat >"$test_tmp/epic-sb-bin/maitri-pkg-present" <<'SH'
+#!/bin/bash
+[[ ${FAKE_SB_PKG:-1} == "1" ]]
+SH
+  cat >"$test_tmp/epic-sb-bin/maitri-boot-backend" <<'SH'
+#!/bin/bash
+printf '%s\n' "${FAKE_BOOT_BACKEND:-systemd-boot}"
+SH
+  cat >"$test_tmp/epic-sb-bin/maitri-boot-switch" <<'SH'
+#!/bin/bash
+[[ $* == "--available" && ${FAKE_SWITCH_AVAIL:-0} == "1" ]]
+SH
+  chmod +x "$test_tmp/epic-sb-bin/"*
+
+  epic_secure_boot_output() {
+    local sys_root=$1
+    shift
+
+    : >"$MAITRI_TEST_LOG"
+    PATH="$test_tmp/epic-sb-bin:$PATH" HOME="$test_tmp/epic-sb-home" MAITRI_SYS_ROOT="$test_tmp/$sys_root" \
+      env "$@" bash "$ROOT/bin/maitri-install-gaming-epic" || return 1
+    wait_for_launch "launch:uwsm-app -- gtk-launch epic-games-launcher"
+  }
+
+  epic_off_out=$(epic_secure_boot_output sys-off) || fail "maitri-install-gaming-epic launches when Secure Boot is off"
+  grep -Fxq "Fortnite requires Secure Boot on Linux. Enable it in Setup > Security > Secure Boot." <<<"$epic_off_out" ||
+    fail "maitri-install-gaming-epic notes Secure Boot when disabled" "$epic_off_out"
+
+  epic_on_out=$(epic_secure_boot_output sys-on) || fail "maitri-install-gaming-epic launches when Secure Boot is on"
+  ! grep -Fq "Setup > Security > Secure Boot" <<<"$epic_on_out" ||
+    fail "maitri-install-gaming-epic stays quiet about Secure Boot when enabled" "$epic_on_out"
+
+  epic_unknown_out=$(epic_secure_boot_output sys-unknown) || fail "maitri-install-gaming-epic launches without a SecureBoot variable"
+  ! grep -Fq "Setup > Security > Secure Boot" <<<"$epic_unknown_out" ||
+    fail "maitri-install-gaming-epic stays quiet when Secure Boot state is unknown" "$epic_unknown_out"
+
+  epic_bios_out=$(epic_secure_boot_output sys-bios) || fail "maitri-install-gaming-epic launches on BIOS systems"
+  ! grep -Fq "Setup > Security > Secure Boot" <<<"$epic_bios_out" ||
+    fail "maitri-install-gaming-epic skips Secure Boot menu hint on BIOS systems" "$epic_bios_out"
+
+  epic_nopkg_out=$(epic_secure_boot_output sys-off FAKE_SB_PKG=0) || fail "maitri-install-gaming-epic launches without maitri-boot-secure"
+  ! grep -Fq "Setup > Security > Secure Boot" <<<"$epic_nopkg_out" ||
+    fail "maitri-install-gaming-epic skips Secure Boot menu hint when maitri-boot-secure is absent" "$epic_nopkg_out"
+
+  epic_limine_unavail_out=$(epic_secure_boot_output sys-off FAKE_BOOT_BACKEND=limine FAKE_SWITCH_AVAIL=0) ||
+    fail "maitri-install-gaming-epic launches when Secure Boot setup is hidden"
+  ! grep -Fq "Setup > Security > Secure Boot" <<<"$epic_limine_unavail_out" ||
+    fail "maitri-install-gaming-epic skips Secure Boot menu hint when switch is unavailable" "$epic_limine_unavail_out"
+
+  epic_limine_avail_out=$(epic_secure_boot_output sys-off FAKE_BOOT_BACKEND=limine FAKE_SWITCH_AVAIL=1) ||
+    fail "maitri-install-gaming-epic launches when Limine switch is available"
+  grep -Fxq "Fortnite requires Secure Boot on Linux. Enable it in Setup > Security > Secure Boot." <<<"$epic_limine_avail_out" ||
+    fail "maitri-install-gaming-epic notes Secure Boot on switchable Limine installs" "$epic_limine_avail_out"
+  pass "maitri-install-gaming-epic notes Secure Boot only when it is off and supported"
+fi

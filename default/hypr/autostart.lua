@@ -19,5 +19,5 @@ hl.on("hyprland.start", function()
   hl.exec_cmd("sleep 2 && " .. o.launch("maitri-drive-automount"))
 
   -- Run post-boot hooks after startup config has loaded.
-  hl.exec_cmd("sleep 2 && maitri-hook post-boot")
+  hl.exec_cmd("sleep 2 && " .. o.launch("maitri-hook post-boot"))
 end)

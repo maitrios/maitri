@@ -1,6 +1,0 @@
-#!/bin/bash
-
-# maitri:summary=Detect whether this machine was installed for no region in particular (docs/regions.md).
-# maitri:hidden=true
-
-[[ $(maitri-region) == "global" ]]

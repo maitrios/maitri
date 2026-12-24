@@ -19,6 +19,7 @@ declare -A expected=(
   [maitri-chromium-claude]='%wheel ALL=(root) NOPASSWD: /usr/bin/maitri-install-chromium-claude ""'
   [maitri-dns]='%wheel ALL=(root) NOPASSWD: /usr/bin/maitri-dns Cloudflare, /usr/bin/maitri-dns Google, /usr/bin/maitri-dns AliDNS, /usr/bin/maitri-dns DHCP'
   [maitri-locale-generate]="%wheel ALL=(root) NOPASSWD: $(jq -rs 'add | keys | map("/usr/bin/maitri-locale-generate " + .) | join(", ")' "$registry" "$ROOT/default/i18n/regions.json")"
+  [maitri-network-speedtest]='%wheel ALL=(root) NOPASSWD: /usr/bin/iw ^dev [A-Za-z0-9_][A-Za-z0-9_.-]* scan abort$'
   [maitri-passwd-tries]='Defaults passwd_tries=10'
   [maitri-sudo-no-lecture]='Defaults lecture=never'
   [maitri-sudo-timeout]='Defaults timestamp_timeout=10'
@@ -110,9 +111,23 @@ maitri-tzupdate|refuse|/usr/bin/tzupdate|
 maitri-chromium-claude|permit|/usr/bin/maitri-install-chromium-claude|
 maitri-chromium-claude|refuse|/usr/bin/maitri-install-chromium-claude|--anything
 maitri-chromium-claude|refuse|/usr/bin/maitri-install-chromium-claude|/etc/shadow
+maitri-network-speedtest|permit|/usr/bin/iw|dev wlan0 scan abort
+maitri-network-speedtest|permit|/usr/bin/iw|dev wlP4p1s0 scan abort
+maitri-network-speedtest|permit|/usr/bin/iw|dev wlp0s20f3 scan abort
+maitri-network-speedtest|permit|/usr/bin/iw|dev wifi_0.1-a scan abort
+maitri-network-speedtest|refuse|/usr/bin/iw|dev wlan0 scan
+maitri-network-speedtest|refuse|/usr/bin/iw|dev wlan0 scan trigger
+maitri-network-speedtest|refuse|/usr/bin/iw|dev wlan0 scan abort extra
+maitri-network-speedtest|refuse|/usr/bin/iw|dev -wlan0 scan abort
+maitri-network-speedtest|refuse|/usr/bin/iw|dev .wlan0 scan abort
+maitri-network-speedtest|refuse|/usr/bin/iw|dev ../wlan0 scan abort
+maitri-network-speedtest|refuse|/usr/bin/iw|dev wlan0 set power_save off
+maitri-network-speedtest|refuse|/usr/bin/iw|reg set US
+maitri-network-speedtest|refuse|/usr/bin/iw|
 ROWS
 pass "the timezone rule admits zone names and refuses everything else"
 pass "the Claude extension rule admits the helper with no arguments and nothing else"
+pass "the speed test rule admits only scan abort on valid interface names"
 
 # --- Root halves resolve helpers from a trusted PATH ---
 

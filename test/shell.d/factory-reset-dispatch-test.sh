@@ -191,6 +191,8 @@ fixture() {
 # The real maitri-boot-partitions reads the factory root's fstab, as on a machine.
 mkdir -p "$tmp/helpers"
 ln -sfn "$ROOT/bin/maitri-boot-partitions" "$tmp/helpers/maitri-boot-partitions"
+printf '#!/bin/bash\necho limine\n' >"$tmp/helpers/maitri-boot-backend"
+chmod +x "$tmp/helpers/maitri-boot-backend"
 
 run() {
   local mode=$1 platform=$2

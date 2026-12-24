@@ -11,4 +11,7 @@
 
 set -euo pipefail
 
-maitri-audio-tuning on
+# The internal speaker sink is unavailable while maitri keeps the DSP off.
+if [[ ! -e /etc/modprobe.d/qualcomm-adsp-nofw.conf ]]; then
+  maitri-audio-tuning on
+fi

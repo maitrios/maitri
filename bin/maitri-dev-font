@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 # maitri:summary=Add branded glyphs to the maitri icon font
-# maitri:subcommand=list [--font PATH] — Show the marks the font carries
-# maitri:subcommand=add <name> <svg-file-or-url> [--codepoint U+E9xx] [--font PATH] — Append a mark from a monochrome SVG
+# maitri:subcommand=list [--font <path>] — Show the marks the font carries
+# maitri:subcommand=add <name> <svg-file-or-url> [--codepoint <codepoint>] [--font <path>] — Append a mark from a monochrome SVG
 # maitri:examples=maitri dev font list | maitri dev font add ollama https://simpleicons.org/icons/ollama.svg
 """Append monochrome SVG marks to default/fonts/maitri/maitri.ttf.
 

@@ -24,7 +24,7 @@ systemctl disable --now snapper-timeline.timer >/dev/null 2>&1 || true
 # Limine lists snapshots through limine-snapper-sync. systemd-boot's snapshot
 # entries come from maitri-boot-sync instead.
 units=(snapper-cleanup.timer)
-if [[ $(maitri-boot-backend) != systemd-boot ]]; then
+if [[ $(maitri-boot-backend) == "limine" ]]; then
   units+=(limine-snapper-sync.service)
 fi
 systemctl enable --now "${units[@]}" >/dev/null 2>&1 || true

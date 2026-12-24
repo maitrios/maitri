@@ -39,6 +39,7 @@ PY
 
 copy_boundary_file bin/maitri-security-functions
 copy_boundary_file bin/maitri-update-pacman
+copy_boundary_file bin/maitri-update-keyring-wkd-sync
 copy_boundary_file install/helpers/pacman.sh
 # Channel changes copy the platform's templates; the copy itself is a stand-in.
 cp -r "$ROOT/default/pacman" "$SUDO_TEST_ROOT/default/"
@@ -73,7 +74,7 @@ if [[ ${1:-} == "-n" && ! -e $SUDO_TEST_CACHE ]]; then
 fi
 [[ ${SUDO_TEST_SUDO_FAIL:-0} != "1" ]] || exit 1
 # A password given once stays good for the rest of the timeout.
-touch "$SUDO_TEST_CACHE"
+[[ ${1:-} == "-n" ]] || touch "$SUDO_TEST_CACHE"
 background=0
 while (( $# )); do
   case "$1" in
@@ -129,10 +130,22 @@ case "$step" in
 esac
 STUB
 chmod +x "$SUDO_TEST_ROOT/bin/test-step"
-for step in maitri-update-lock maitri-update-requires-free-space maitri-update-confirm maitri-update-pkg-prune maitri-snapshot maitri-update-stay-awake maitri-update-dev maitri-update-boot maitri-update-keyring maitri-update-system-pkgs maitri-migrate maitri-hook maitri-update-aur-pkgs maitri-restart-browser maitri-update-mise maitri-update-orphan-pkgs maitri-update-analyze-logs maitri-shell maitri-update-restart maitri-pkg-aur-accessible maitri-notification-dismiss maitri-restart-shell pacman systemd-run cp yay; do
+for step in maitri-update-lock maitri-update-requires-free-space maitri-update-confirm maitri-update-pkg-prune maitri-snapshot maitri-update-stay-awake maitri-update-dev maitri-update-legacy-mac-check maitri-update-boot maitri-update-keyring maitri-update-system-pkgs maitri-update-apple-graphics maitri-migrate maitri-hook maitri-update-aur-pkgs maitri-restart-browser maitri-update-mise maitri-update-orphan-pkgs maitri-update-analyze-logs maitri-shell maitri-update-restart maitri-pkg-aur-accessible maitri-notification-dismiss maitri-restart-shell pacman systemd-run cp yay; do
   ln -s test-step "$SUDO_TEST_ROOT/bin/$step"
 done
 ln -s ../bin/test-step "$SUDO_TEST_ROOT/mock/pacman"
+
+# Default systemctl stub so tests that run bin/maitri-update never touch the
+# host's real archlinux-keyring-wkd-sync units. Tests that exercise the timer
+# pause/resume behavior replace this stub.
+cat >"$SUDO_TEST_ROOT/bin/systemctl" <<'STUB'
+#!/bin/bash
+if [[ ${1:-} == "is-active" ]]; then
+  exit 3
+fi
+exit 0
+STUB
+chmod +x "$SUDO_TEST_ROOT/bin/systemctl"
 
 reset_boundary() {
   : >"$SUDO_TEST_LOG"

@@ -104,6 +104,7 @@ omacalc
 omacut
 omaview
 omawrite
+maitri-boot-secure
 maitri-nvim
 maitri-hyprland-titlebars
 # Local model recipes and their engine.
