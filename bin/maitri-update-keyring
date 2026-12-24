@@ -1,6 +1,7 @@
 #!/bin/bash
 
 # maitri:summary=Ensure the maitri, Arch and (on aarch64) Arch Linux ARM keyring packages are installed and populated
+# maitri:args=[--local]
 # maitri:requires-sudo=true
 
 # maitri-update runs this under set -e as a trusted pre-step, so a failed fetch
@@ -8,39 +9,199 @@
 # signature errors in the middle of the main transaction.
 set -euo pipefail
 
-MAITRI_KEY_FINGERPRINT=B15B4ED7BC9470F1710484ABB9562AC7D0D9EA1F
-MAITRI_KEY_URL=https://raw.githubusercontent.com/maitrios/maitri-pkgs/main/pkgbuilds/maitri-keyring/maitri.gpg
+mode="full"
+if (( $# == 1 )) && [[ $1 == "--local" ]]; then
+  mode="local"
+
+  # Migrations must never prompt, even when sudo authorization expires mid-run.
+  sudo() {
+    if [[ $1 == "-n" ]]; then
+      shift
+    fi
+    command sudo -n "$@"
+  }
+elif (( $# > 0 )); then
+  echo "Unknown option: $*" >&2
+  exit 2
+fi
+
+gnupg_dir=/etc/pacman.d/gnupg
+keyrings_dir=/usr/share/pacman/keyrings
+keyring_gpg=(sudo gpg --homedir "$gnupg_dir" --no-permission-warning --batch)
+maitri_key=B15B4ED7BC9470F1710484ABB9562AC7D0D9EA1F
+maitri_key_url=https://raw.githubusercontent.com/maitrios/maitri-pkgs/main/pkgbuilds/maitri-keyring/maitri.gpg
+alarm_key=68B3537F39A313B3E574D06777193F152BDBE6A6
 
 # Read gpg's machine-readable validity, the field pacman itself goes by: a key
 # that is in the keyring but was never locally signed (only its self signature)
 # is "-", and the pacman master key's local signature makes it "f" (full).
-maitri_key_trusted() {
-  [[ $(sudo gpg --homedir /etc/pacman.d/gnupg --no-permission-warning --batch --with-colons --list-keys "$MAITRI_KEY_FINGERPRINT" 2>/dev/null) =~ (^|$'\n')pub:[fu]: ]]
+key_trusted() {
+  [[ $("${keyring_gpg[@]}" --with-colons --list-keys "$1" 2>/dev/null) =~ (^|$'\n')pub:[fu]: ]]
 }
 
-# Check the key's validity, not just its presence.
-if maitri-pkg-missing maitri-keyring || ! maitri_key_trusted; then
-  # The signing key is not on a keyserver. Bootstrap trust from the keyring
-  # package's own copy when it is on disk, otherwise from the maitri-pkgs repo,
-  # so the [maitri] database and the keyring package itself can be verified.
-  if [[ -f /usr/share/pacman/keyrings/maitri.gpg ]]; then
-    sudo pacman-key --populate maitri
-  elif ! sudo pacman-key --list-keys "$MAITRI_KEY_FINGERPRINT" &>/dev/null; then
-    (
-      keyfile=$(mktemp)
-      trap 'rm -f "$keyfile"' EXIT
-      curl -fsSL "$MAITRI_KEY_URL" -o "$keyfile"
-      sudo pacman-key --add "$keyfile"
-    )
+ensure_local_master_key() {
+  if ! sudo test -d "$gnupg_dir" ||
+    { ! sudo test -s "$gnupg_dir/pubring.gpg" && ! sudo test -s "$gnupg_dir/pubring.kbx"; } ||
+    [[ ! $("${keyring_gpg[@]}" --with-colons --list-secret-keys 2>/dev/null) =~ (^|$'\n')sec: ]]; then
+    sudo pacman-key --init
   fi
-  sudo pacman-key --lsign-key "$MAITRI_KEY_FINGERPRINT"
+}
+
+keyring_trusted() {
+  local trusted_file="$keyrings_dir/$1-trusted"
+  local trusted ownertrust fingerprint trust found=0
+  trusted=$(cat "$trusted_file" 2>/dev/null) || return 1
+  ownertrust=$("${keyring_gpg[@]}" --export-ownertrust 2>/dev/null) || return 1
+
+  while IFS=: read -r fingerprint trust _; do
+    [[ -n $fingerprint && $fingerprint != \#* ]] || continue
+    found=1
+    [[ $'\n'$ownertrust$'\n' == *$'\n'"$fingerprint:$trust:"$'\n'* ]] || return 1
+    key_trusted "$fingerprint" || return 1
+  done <<<"$trusted"
+  (( found ))
+}
+
+repopulate_keyring() {
+  # pacman-key skips importing ownertrust when every master key is already
+  # locally signed, and its updatedb runs before a follow-up import.
+  sudo pacman-key --populate "$1" &&
+    "${keyring_gpg[@]}" --import-ownertrust "$keyrings_dir/$1-trusted" &&
+    sudo pacman-key --updatedb
+}
+
+# A concurrent gpg startup during a pubring.gpg rename (for example while
+# archlinux-keyring-wkd-sync refreshes keys) leaves a stray pubring.kbx that
+# GnuPG prefers over pubring.gpg. That shadows the local master key and leaves
+# trustdb.gpg caching empty validity until rebuilt from exported ownertrust.
+# Stage the replacement trustdb in a private temp directory on the same
+# filesystem and verify it before replacing trustdb.gpg or removing pubring.kbx,
+# so an interrupted repair never leaves the keyring without ownertrust.
+repair_stray_keybox() (
+  local populate_marker="$gnupg_dir/.maitri-populate-pending"
+
+  # Stock ISO installs create /etc/pacman.d/gnupg mode 0700 root:root, so the
+  # desktop user cannot stat files inside it directly.
+  if sudo test -f "$gnupg_dir/pubring.kbx"; then
+    sudo test -s "$gnupg_dir/pubring.gpg" || exit 0
+    if [[ $(sudo gpg --homedir "$gnupg_dir" --no-permission-warning --batch --with-colons --list-keys 2>/dev/null) =~ (^|$'\n')pub:u: ]]; then
+      exit 0
+    fi
+
+    ownertrust=$(sudo gpg --homedir "$gnupg_dir" --no-permission-warning --batch --export-ownertrust 2>/dev/null) || exit 0
+    [[ $ownertrust =~ (^|$'\n')([0-9A-F]{40,}):6: ]] || exit 0
+    master_key=${BASH_REMATCH[2]}
+    if ! [[ $(sudo gpg --homedir "$gnupg_dir" --no-permission-warning --batch --no-default-keyring --keyring "$gnupg_dir/pubring.gpg" --with-colons --list-keys "$master_key" 2>/dev/null) =~ (^|$'\n')pub: ]]; then
+      exit 0
+    fi
+
+    printf '%s\n' "$(maitri-i18n update.repairingKeyring)" >&2
+    tmp_dir=$(sudo mktemp -d "$gnupg_dir/.trustdb.XXXXXX")
+    trap 'sudo rm -rf "$tmp_dir" 2>/dev/null || true' EXIT
+    tmp_trustdb="$tmp_dir/trustdb.gpg"
+    kbx_keys="$tmp_dir/kbx-keys.gpg"
+
+    gpg_ring=(sudo gpg --homedir "$gnupg_dir" --no-permission-warning --batch --no-default-keyring --keyring "$gnupg_dir/pubring.gpg" --trustdb-name "$tmp_trustdb")
+    # Export any public keys found only in the stray keybox before removing it,
+    # without mutating pubring.gpg until the staged trustdb passes verification.
+    # gpg --export exits 0 (with no output) on an empty keybox and fails on I/O
+    # or corruption errors, keeping pubring.kbx untouched if export fails.
+    sudo gpg --homedir "$gnupg_dir" --no-permission-warning --batch --output "$kbx_keys" --export 2>/dev/null
+    printf '%s\n' "$ownertrust" | "${gpg_ring[@]}" --import-ownertrust
+    for trusted in "$keyrings_dir"/*-trusted; do
+      if [[ -s $trusted ]]; then
+        "${gpg_ring[@]}" --import-ownertrust "$trusted"
+      fi
+    done
+    "${gpg_ring[@]}" --check-trustdb
+    if ! [[ $("${gpg_ring[@]}" --with-colons --list-keys "$master_key" 2>/dev/null) =~ (^|$'\n')pub:u: ]]; then
+      echo "Failed to rebuild trust database for master key $master_key" >&2
+      exit 1
+    fi
+
+    sudo gpgconf --homedir "$gnupg_dir" --kill all 2>/dev/null || true
+    # Import keybox-only keys into pubring.gpg while pubring.kbx and trustdb.gpg
+    # are still intact, so a failed import never deletes the keybox.
+    if sudo test -s "$kbx_keys"; then
+      "${gpg_ring[@]}" --import "$kbx_keys"
+    fi
+    # Record pending repopulation before deleting pubring.kbx so an interrupted
+    # or failed pacman-key --populate still retries on the next update.
+    sudo touch "$populate_marker"
+    sudo chmod 644 "$tmp_trustdb"
+    sudo mv -f "$tmp_trustdb" "$gnupg_dir/trustdb.gpg"
+    sudo rm -f "$gnupg_dir/pubring.kbx" "$gnupg_dir/pubring.kbx~" "$gnupg_dir/trustdb.gpg~"
+  elif ! sudo test -f "$populate_marker"; then
+    exit 0
+  fi
+
+  # Repopulate installed keyrings so any key added while pubring.kbx shadowed
+  # pubring.gpg gets locally signed even when --needed skips the package below.
+  sudo pacman-key --populate
+  sudo chmod 644 "$gnupg_dir/trustdb.gpg"
+  sudo rm -f "$populate_marker"
+)
+
+source "$(dirname -- "${BASH_SOURCE[0]}")/maitri-update-keyring-wkd-sync"
+trap 'trap - EXIT HUP INT TERM; resume_keyring_wkd_sync' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+pause_keyring_wkd_sync
+repair_stray_keybox
+ensure_local_master_key
+
+if [[ $mode == "local" ]]; then
+  for keyring in archlinux maitri; do
+    if maitri-pkg-present "$keyring-keyring" && ! keyring_trusted "$keyring"; then
+      if ! repopulate_keyring "$keyring" || ! keyring_trusted "$keyring"; then
+        echo "$keyring signing keys are still not trusted" >&2
+        exit 1
+      fi
+    fi
+  done
+  if maitri-hw-aarch64 && maitri-pkg-present archlinuxarm-keyring && ! key_trusted "$alarm_key"; then
+    sudo pacman-key --populate archlinuxarm
+    if ! key_trusted "$alarm_key"; then
+      echo "Arch Linux ARM's signing key $alarm_key is still not trusted" >&2
+      exit 1
+    fi
+  fi
+  exit 0
+fi
+
+for keyring in archlinux maitri; do
+  if maitri-pkg-present "$keyring-keyring" && ! keyring_trusted "$keyring"; then
+    # The signed refresh below can replace a stale keyring that fails to populate.
+    repopulate_keyring "$keyring" || true
+  fi
+done
+
+# The signing key is not on a keyserver. Bootstrap trust from the keyring
+# package's own copy when it is on disk, otherwise from the maitri-pkgs repo,
+# so the [maitri] database and the keyring package itself can be verified.
+# A subshell, so its trap removes the downloaded key file however a step fails
+# under set -e.
+add_maitri_key() (
+  if [[ -f $keyrings_dir/maitri.gpg ]]; then
+    sudo pacman-key --populate maitri
+  elif ! "${keyring_gpg[@]}" --list-keys "$maitri_key" &>/dev/null; then
+    keyfile=$(mktemp)
+    trap 'rm -f "$keyfile"' EXIT
+    curl -fsSL "$maitri_key_url" -o "$keyfile"
+    sudo pacman-key --add "$keyfile"
+  fi
+)
+
+if maitri-pkg-missing maitri-keyring || ! key_trusted "$maitri_key"; then
+  add_maitri_key
+  sudo pacman-key --lsign-key "$maitri_key"
 
   # This is generally not a good idea, but this is a special case because we're going to be updating
   # the full set of packages in maitri-update-system-pkgs right after this (and it needs latest keyring)!
   sudo pacman -Sy
   maitri-pkg-add maitri-keyring
-
-  sudo pacman-key --list-keys "$MAITRI_KEY_FINGERPRINT"
 fi
 
 # Arch Linux ARM signs every package in its repositories, archlinux-keyring
@@ -52,14 +213,9 @@ fi
 # the package with the refresh below. The shipped copy needs no keyserver:
 # keyserver.ubuntu.com, the only one that carried it, went down with the rest
 # of Canonical on 11 November 2026, and a failed fetch stops this update.
-alarm_key=68B3537F39A313B3E574D06777193F152BDBE6A6
 alarm_keyring_missing=0
 
-alarm_key_trusted() {
-  [[ $(sudo gpg --homedir /etc/pacman.d/gnupg --no-permission-warning --batch --with-colons --list-keys "$alarm_key" 2>/dev/null) =~ (^|$'\n')pub:[fu]: ]]
-}
-
-if maitri-hw-aarch64 && ! alarm_key_trusted; then
+if maitri-hw-aarch64 && ! key_trusted "$alarm_key"; then
   if maitri-pkg-present archlinuxarm-keyring; then
     sudo pacman-key --populate archlinuxarm
   else
@@ -72,8 +228,8 @@ fi
 # Ensure we have the latest archlinux-keyring and maitri-keyring, maintainer
 # keys might have changed.
 # --needed installs only a newer keyring: new or revoked keys reach the repos
-# as a new package version, and an installed version was populated when it
-# went in, so reinstalling the same one only repeats that populate.
+# as a new package version. The trust checks above handle installed keyrings
+# that still need to be populated.
 # An aarch64 machine's Arch Linux ARM repositories are signed with keys of
 # their own, so its keyring is kept current the same way.
 keyrings=(archlinux-keyring maitri-keyring)
@@ -117,15 +273,22 @@ fi
 echo -e "\e[32m\n$(maitri-i18n update.signingKeys)\e[0m"
 sudo pacman "$sync_flag" --needed --noconfirm "${keyrings[@]}" >/dev/null 2> >(grep -vE '^warning: [a-z0-9@._+-]+-keyring-[^ ]+ is up to date -- skipping$' >&2)
 
-if maitri-hw-aarch64 && ! alarm_key_trusted; then
+for keyring in archlinux maitri; do
+  if ! keyring_trusted "$keyring" && { ! repopulate_keyring "$keyring" || ! keyring_trusted "$keyring"; }; then
+    echo "$keyring signing keys are still not trusted" >&2
+    exit 1
+  fi
+done
+
+if maitri-hw-aarch64 && ! key_trusted "$alarm_key"; then
   echo "Arch Linux ARM's signing key $alarm_key is still not trusted" >&2
   exit 1
 fi
 
 # Say "correct" only once the key verifiably is trusted: before the failure
 # checks above, a failed fetch or reinstall still ended here with exit 0.
-if ! maitri_key_trusted; then
-  echo "maitri's signing key $MAITRI_KEY_FINGERPRINT is still not trusted" >&2
+if ! key_trusted "$maitri_key"; then
+  echo "maitri's signing key $maitri_key is still not trusted" >&2
   exit 1
 fi
 echo "$(maitri-i18n update.keysCorrect)"

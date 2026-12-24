@@ -4,11 +4,11 @@
 # maitri:group=network
 # maitri:subcommand=status [--json] — Show Ethernet interfaces, carrier, link speed, and IP details
 # maitri:subcommand=list [--json] — List saved Ethernet connection profiles
-# maitri:subcommand=connect [interface|profile] [--json] — Connect an Ethernet interface or profile
+# maitri:subcommand=connect [<interface-or-profile>] [--json] — Connect an Ethernet interface or profile
 # maitri:subcommand=disconnect [interface] [--json] — Disconnect an Ethernet interface
-# maitri:subcommand=dhcp [interface|profile] [--json] — Configure an Ethernet connection for automatic DHCP
-# maitri:subcommand=static <ip/prefix> --gateway <gw> [--dns <ip,...>] [interface|profile] — Set a static IPv4 address
-# maitri:subcommand=forget <profile|uuid> [--json] — Delete saved Ethernet connection profile(s)
+# maitri:subcommand=dhcp [<interface-or-profile>] [--json] — Configure an Ethernet connection for automatic DHCP
+# maitri:subcommand=static <ip/prefix> --gateway <gw> [--dns <ip,...>] [<interface-or-profile>] — Set a static IPv4 address
+# maitri:subcommand=forget <profile-or-uuid> [--json] — Delete saved Ethernet connection profile(s)
 # maitri:examples=maitri network ethernet status | maitri network ethernet connect | maitri network ethernet static 192.168.1.50/24 --gateway 192.168.1.1 --dns 1.1.1.1 | maitri network ethernet dhcp
 
 """Human- and agent-friendly CLI for wired Ethernet management via NetworkManager."""

@@ -23,6 +23,12 @@ shift
 # its short name, so a MagicDNS name does not spill into every message.
 name="${machine%%.*}"
 
+if maitri-cmd-missing tailscale; then
+  maitri-notification-send -g "󰒊" -u critical "$(maitri-i18n tailscale.sendFailed "$name")" \
+    "$(maitri-i18n tailscale.notInstalled)"
+  exit 1
+fi
+
 files=("$@")
 
 if ((${#files[@]} == 0)); then

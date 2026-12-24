@@ -234,7 +234,17 @@ if refresh invalid; then fail "invalid explicit channel is refused"; fi
 [[ -z $(events) ]] || fail "invalid explicit channel changes nothing" "$(events)"
 pass "an invalid explicit channel changes nothing"
 
-# An ARM platform, which has no templates, or a machine whose platform can't
+reset_boundary
+status=0
+"$SUDO_TEST_ROOT/bin/maitri-refresh-pacman" stable extra >"$boundary_tmp/stdout" 2>"$boundary_tmp/stderr" || status=$?
+(( status == 2 )) || fail "extra arguments exit with status 2" "status $status: $(cat "$boundary_tmp/stderr")"
+[[ ! -s $boundary_tmp/stdout ]] || fail "extra arguments write nothing to stdout" "$(cat "$boundary_tmp/stdout")"
+grep -Fqx "Usage: maitri refresh pacman [stable|rc|edge]" "$boundary_tmp/stderr" ||
+  fail "extra arguments print usage on stderr" "$(cat "$boundary_tmp/stderr")"
+[[ ! -s $SUDO_TEST_LOG ]] || fail "extra arguments run no copy, hook, package, or sudo command" "$(cat "$SUDO_TEST_LOG")"
+pass "extra arguments exit with usage and change nothing"
+
+# A channel the platform has no template for, or a machine whose platform can't
 # be told, stops before anything changes.
 for platform in aarch64 aarch64-apple; do
   reset_boundary

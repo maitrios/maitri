@@ -303,6 +303,15 @@ DELETE_LIST=(
   '.oligarchyrc'
   'agents/skills/oligarchy-tests.md'
   'oligarchy-tests'
+  # Upstream 4.6.1/4.6.2 additions maitri drops: the Secure Boot setup and its package, and the moves from DKMS to
+  # linux-omarchy's prebuilt IPU7, NVIDIA and xpadneo modules (maitri stays on the stock kernel with DKMS).
+  'bin/omarchy-setup-security-secure-boot'
+  'bin/omarchy-setup-security-secure-boot-resume'
+  'migrations/1796232342.sh'
+  'migrations/1796247972.sh'
+  'migrations/1796287624.sh'
+  'migrations/1796296710.sh'
+  'migrations/1796300946.sh'
 )
 
 # Stock upstream themes are not shipped; only maitri's own live in themes/.

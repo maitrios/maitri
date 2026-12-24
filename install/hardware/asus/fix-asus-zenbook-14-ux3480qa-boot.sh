@@ -1,8 +1,9 @@
-# Disk unlock and sleep on the ASUS Zenbook 14 UX3480QA (Snapdragon X
-# X1-26-100).
+# Disk unlock and sleep on the ASUS Zenbook 14 UX3480QA/UX3480QAB (Snapdragon
+# X X1-26-100).
 
 mkinitcpio_dir=${MAITRI_ZENBOOK_UX3480QA_MKINITCPIO_DIR:-/etc/mkinitcpio.conf.d}
 sleep_config_dir=${MAITRI_ZENBOOK_UX3480QA_SLEEP_CONFIG_DIR:-/etc/systemd/sleep.conf.d}
+limine_config_dir=${MAITRI_ZENBOOK_UX3480QA_LIMINE_CONFIG_DIR:-/etc/limine-entry-tool.d}
 dt_root=${MAITRI_ZENBOOK_UX3480QA_DT_ROOT:-/sys/firmware/devicetree/base}
 
 if maitri-hw-aarch64-qualcomm && maitri-hw-match "UX3480QA"; then

@@ -8,7 +8,10 @@ o.bind("SUPER + CTRL + O", "Toggle menu", "maitri-menu toggle toggle")
 o.bind("SUPER + CTRL + H", "Hardware menu", "maitri-menu toggle hardware")
 o.bind("SUPER + SHIFT + code:201", "maitri menu", "maitri-menu toggle root")
 o.bind("SUPER + ESCAPE", "System menu", "maitri-menu toggle system")
-o.bind("XF86PowerOff", "Power menu", "maitri-menu toggle system", { locked = true })
+-- Not locked: a locked session hides the menu until unlock, and the key
+-- doubles as the fingerprint reader on Macs and some laptops, so a press
+-- to wake the lock and unlock with a finger left the menu open behind it.
+o.bind("XF86PowerOff", "Power menu", "maitri-menu toggle system")
 o.bind("SUPER + K", "Keybindings", "maitri-launch-vicinae vicinae://launch/@maitrios/maitri/keybindings")
 o.bind("SUPER + ALT + K", "Tmux keybindings", "maitri-menu-tmux-keybindings")
 o.bind("SUPER + CTRL + K", "Herdr keybindings", "maitri-menu-herdr-keybindings")

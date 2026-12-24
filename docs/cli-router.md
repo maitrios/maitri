@@ -9,6 +9,8 @@ how it presents and routes; the keys are documented in
 This document covers what that guide does not: how resolution and dispatch
 actually work.
 
+When `bin/maitri` runs outside `/usr/bin` (for example, in a dev-linked checkout), it also searches `MAITRI_SYSTEM_BIN_DIR` (defaulting to `/usr/bin`, or empty to disable the fallback) for separately packaged `maitri-*` binaries. `MAITRI_BIN_DIR` always wins on duplicate filenames. The fallback skips executables linked from the installed maitri runtime at `/usr/share/maitri/bin`, so removed commands stay removed and aliases for renamed commands reach the checkout.
+
 ## How a binary becomes routes
 
 The stem after `maitri-` splits at the first hyphen: `maitri-theme-set` gets
@@ -70,11 +72,7 @@ so `maitri foo run -- --help` forwards the flag. `--json` alongside `--help`
 switches the help output to the command's JSON record; `--json` alone is just
 an argument for the command.
 
-Bare invocations are also guarded. If a command declares required arguments
-(its `args` metadata, minus `[bracketed]` optional parts, is non-empty) and
-none were given, the router shows help instead of executing — `maitri theme
-set` prints usage rather than running an interactive setter. A bare group name
-with child commands shows the group help.
+The router checks the command's `args` metadata on a bare invocation. A top-level `|` separates alternatives. Pipes inside brackets, parentheses or angle brackets stay within their alternative. The router runs the command if any alternative is empty after removing bracketed optional groups and their repetition markers (`[...]...`). Otherwise it prints help. For example, `maitri theme set` prints usage because it requires a theme name, while `maitri boot switch` runs because its first alternative contains only optional flags. A bare group name with child commands shows the group help.
 
 Dispatch is `exec`: the router process is replaced, the binary sees only the leftover arguments, and the exit code is the binary's own. The router itself exits 127 for unknown routes or missing binaries, and 1 for a bare command missing its required arguments, after showing its help. A bare group showing its help, and an explicit `--help`, exit 0.
 
@@ -110,8 +108,7 @@ examples, aliases, `filename_route`, and `routes` (the union of everything
 that resolves to the binary). Per-command JSON comes from `maitri <route>
 --help --json`.
 
-`maitri commands --check` is the metadata lint, run by `test/cli`. It fails
-on:
+`maitri commands --check` is the metadata lint, run by `test/cli`. It stays scoped to `MAITRI_BIN_DIR` rather than the fallback system directory, so compiled binaries packaged into `/usr/bin` do not fail checkout checks and conflicts against packaged-only binaries are outside its scope. It fails on:
 
 - route collisions between binaries
 - a missing explicit `# maitri:summary=` — a plain-comment fallback renders

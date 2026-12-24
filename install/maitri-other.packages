@@ -54,6 +54,11 @@ vulkan-intel
 vulkan-radeon
 vulkan-asahi
 
+# AMD GPU monitoring (ROCm SMI)
+amdsmi
+rocminfo
+rocm-smi-lib
+
 # Surface laptop support packages
 linux-firmware-marvell
 
@@ -90,3 +95,6 @@ ath12k-board-fallback
 # FaceTime HD cameras on Intel Macs
 facetimehd-dkms
 facetimehd-firmware-fetcher
+
+# Xbox controllers over Bluetooth
+xpadneo-dkms

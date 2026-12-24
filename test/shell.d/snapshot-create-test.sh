@@ -30,6 +30,9 @@ echo 4.0.0
 STUB
 chmod +x "$fake_bin/maitri-version"
 
+printf '#!/bin/bash\necho limine\n' >"$fake_bin/maitri-boot-backend"
+chmod +x "$fake_bin/maitri-boot-backend"
+
 # Snapper with no configs: list-configs prints only the CSV header.
 cat >"$fake_bin/snapper" <<'STUB'
 #!/bin/bash

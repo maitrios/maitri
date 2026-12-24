@@ -73,8 +73,10 @@ for command in \
   systemd-inhibit \
   maitri-update-dev \
   maitri-update-pkg-prune \
+  maitri-update-legacy-mac-check \
   maitri-update-keyring \
   maitri-update-system-pkgs \
+  maitri-update-apple-graphics \
   maitri-migrate \
   maitri-update-aur-pkgs \
   maitri-restart-browser \

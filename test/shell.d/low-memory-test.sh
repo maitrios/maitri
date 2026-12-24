@@ -9,12 +9,20 @@ trap 'rm -rf "$test_tmp"' EXIT
 
 zram_dir="$test_tmp/zram-generator.conf.d"
 sysctl_dir="$test_tmp/sysctl.d"
+systemd_dir="$test_tmp/systemd"
+floors=(
+  "$systemd_dir/system/user.slice.d/zz-maitri-low-memory.conf"
+  "$systemd_dir/system/user-.slice.d/zz-maitri-low-memory.conf"
+  "$systemd_dir/system/user@.service.d/zz-maitri-low-memory.conf"
+  "$systemd_dir/user/session.slice.d/zz-maitri-low-memory.conf"
+)
 meminfo="$test_tmp/meminfo"
 
 run_low_memory() {
   MAITRI_MEMINFO="$meminfo" \
     MAITRI_ZRAM_DIR="$zram_dir" \
     MAITRI_SYSCTL_DIR="$sysctl_dir" \
+    MAITRI_SYSTEMD_DIR="$systemd_dir" \
     bash "$ROOT/install/hardware/low-memory.sh"
 }
 
@@ -24,11 +32,42 @@ run_low_memory
   fail "8 GiB install writes low-memory zram and sysctl overrides"
 pass "8 GiB installs write low-memory zram and swappiness overrides"
 
-printf 'MemTotal:       12000000 kB\n' >"$meminfo"
+for floor in "${floors[@]}"; do
+  grep -Fqx 'MemoryMin=12.5%' "$floor" || fail "8 GiB install scales the memory floor in ${floor#$systemd_dir/}" "$(cat "$floor" 2>/dev/null || true)"
+done
+grep -Fqx '[Service]' "${floors[2]}" && grep -Fqx '[Slice]' "${floors[3]}" ||
+  fail "memory floors use the section their unit type reads"
+pass "8 GiB installs scale the desktop's memory floors to an eighth of RAM"
+
+printf 'MemTotal:       16000000 kB\n' >"$meminfo"
+rm -f "$zram_dir/95-maitri-low-memory.conf" "$sysctl_dir/zz-maitri-low-memory.conf"
+run_low_memory
+[[ -f $zram_dir/95-maitri-low-memory.conf && -f $sysctl_dir/zz-maitri-low-memory.conf ]] ||
+  fail "16 GiB installs write the compressed-swap profile"
+for floor in "${floors[@]}"; do
+  [[ ! -e $floor ]] || fail "12 GiB and larger installs keep the 1G memory floors" "$floor"
+done
+pass "12-16 GiB installs get the compressed-swap profile and keep the 1G memory floors"
+
+printf 'MemTotal:       17825792 kB\n' >"$meminfo"
+run_low_memory
+[[ -f $zram_dir/95-maitri-low-memory.conf && ! -e ${floors[0]} ]] || fail "17 GiB exactly still gets the compressed-swap profile"
+printf 'MemTotal:       17825793 kB\n' >"$meminfo"
+run_low_memory
+[[ ! -e $zram_dir/95-maitri-low-memory.conf ]] || fail "just over 17 GiB keeps the default profile"
+printf 'MemTotal:        9437184 kB\n' >"$meminfo"
+run_low_memory
+grep -Fqx 'MemoryMin=12.5%' "${floors[0]}" || fail "9 GiB exactly still scales the memory floors"
+printf 'MemTotal:        9437185 kB\n' >"$meminfo"
+run_low_memory
+[[ ! -e ${floors[0]} && -f $zram_dir/95-maitri-low-memory.conf ]] || fail "just over 9 GiB drops the floors and keeps compressed swap"
+pass "the 9 and 17 GiB boundaries fall where the profile says"
+
+printf 'MemTotal:       32000000 kB\n' >"$meminfo"
 run_low_memory
 [[ ! -e $zram_dir/95-maitri-low-memory.conf && ! -e $sysctl_dir/zz-maitri-low-memory.conf ]] ||
-  fail "12 GiB and larger installs remove stale low-memory overrides"
-pass "12 GiB and larger installs keep the default profile and clean up stale overrides"
+  fail "32 GiB and larger installs remove stale low-memory overrides"
+pass "32 GiB and larger installs keep the default profile and clean up stale overrides"
 
 printf 'MemTotal:        4000000 kB\n' >"$meminfo"
 run_low_memory
@@ -59,24 +98,19 @@ run_high_memory
   fail "just below 56 GiB stays uncapped"
 pass "just below 56 GiB stays uncapped"
 
-# 56 GiB exact threshold writes cap reserving 11 GiB (57344 - 11264 = 46080M)
-# and bounding swap at 4 GiB so cgroup OOM fires before systemd-oomd's 90% zram limit.
+# 56 GiB exact threshold writes cap reserving 11 GiB (57344 - 11264 = 46080M).
 printf 'MemTotal:       58720256 kB\n' >"$meminfo"
 run_high_memory
 grep -Fqx 'MemoryMax=46080M' "$graphical_cap" ||
   fail "56 GiB boundary reserves 11 GiB outside app-graphical.slice" "$(cat "$graphical_cap" 2>/dev/null || true)"
-grep -Fqx 'MemorySwapMax=4096M' "$graphical_cap" ||
-  fail "56 GiB boundary caps app-graphical.slice swap below systemd-oomd's zram threshold" "$(cat "$graphical_cap" 2>/dev/null || true)"
-pass "56 GiB boundary writes app-graphical.slice MemoryMax and MemorySwapMax"
+pass "56 GiB boundary writes app-graphical.slice MemoryMax with 11 GiB reserve"
 
 # 128 GiB machine (~125 GiB MemTotal) reserves 11 GiB -> 116736M.
 printf 'MemTotal:      131072000 kB\n' >"$meminfo"
 run_high_memory
 grep -Fqx 'MemoryMax=116736M' "$graphical_cap" ||
   fail "128 GiB machine reserves 11 GiB outside app-graphical.slice" "$(cat "$graphical_cap" 2>/dev/null || true)"
-grep -Fqx 'MemorySwapMax=4096M' "$graphical_cap" ||
-  fail "128 GiB machine caps app-graphical.slice swap below systemd-oomd's zram threshold" "$(cat "$graphical_cap" 2>/dev/null || true)"
-pass "128 GiB machine reserves 11 GiB and caps swap outside app-graphical.slice"
+pass "128 GiB machine reserves 11 GiB outside app-graphical.slice"
 
 # Corrupt or missing /proc/meminfo on a fresh directory exits cleanly and writes nothing.
 printf 'corrupt\n' >"$meminfo"

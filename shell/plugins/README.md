@@ -36,6 +36,7 @@ User-installed plugins live alongside these conceptually but on disk under
 | Battery       | `maitri.battery`         | `service`               | `services/battery/Service.qml`        |
 | Idle          | `maitri.idle`            | `service`               | `services/idle/Service.qml`           |
 | Night light   | `maitri.nightlight`      | `service`               | `services/nightlight/Service.qml`     |
+| System update | `maitri.system-update`   | `service`, `bar-widget` | `services/system-update/Service.qml`, `services/system-update/BarWidget.qml` |
 | Remote session | `maitri.remote-session` | `service`               | `services/remote-session/Service.qml` |
 | Lock screen   | `maitri.lock`            | `service`               | `lock/Service.qml`                    |
 | Fingerprint   | `maitri.fingerprint`     | `panel`                 | `panels/fingerprint/Panel.qml`        |

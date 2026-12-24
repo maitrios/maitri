@@ -12,6 +12,7 @@
   //                  Reserved for established names users already type; new entries
   //                  should not normally add any.
   //   iconFont       font family used for the icon glyph, when it differs from the menu font
+  //   important      true ranks this entry above others matching a search equally well
   //   title          header text shown when the submenu is open; defaults to label
   //   when           shell condition; hide row when it fails
   //   checked        shell condition; append ✓ when it succeeds
@@ -339,7 +340,7 @@
   "install.ai.cli.oh-my-pi": {"icon":"","iconFont":"maitri","label":"Oh My Pi","disabled":"maitri-pkg-present oh-my-pi","action":"maitri-launch-floating-terminal-with-presentation 'maitri-install-ai-cli omp'"},
   "install.ai.cli.ori": {"icon":"","iconFont":"maitri","label":"Ori","disabled":"maitri-pkg-present openrouter-ori","action":"maitri-launch-floating-terminal-with-presentation 'maitri-install-ai-cli ori'"},
   "install.ai.cli.qwen": {"icon":"","iconFont":"maitri","label":"Qwen Code","disabled":"maitri-pkg-present qwen-code","action":"maitri-launch-floating-terminal-with-presentation 'maitri-install-ai-cli qwen'"},
-  "install.ai.cli.ollama": {"icon":"","iconFont":"maitri","label":"Ollama","disabled":"maitri-cmd-present ollama","action":"if maitri-cmd-present nvidia-smi; then ollama_pkg=ollama-cuda; elif maitri-cmd-present rocminfo; then ollama_pkg=ollama-rocm; else ollama_pkg=ollama; fi; maitri-install-app Ollama \"$ollama_pkg\""},
+  "install.ai.cli.ollama": {"icon":"","iconFont":"maitri","label":"Ollama","disabled":"maitri-cmd-present ollama","action":"if maitri-cmd-present nvidia-smi; then ollama_pkg=ollama-cuda; elif maitri-cmd-present rocminfo; then ollama_pkg=ollama-rocm; elif maitri-hw-aarch64-apple; then ollama_pkg=ollama-vulkan; else ollama_pkg=ollama; fi; maitri-install-app Ollama \"$ollama_pkg\""},
   "install.cli.cloudflare": {"icon":"󰅟","label":"Cloudflare","disabled":"maitri-pkg-present cloudflare-cli","action":"maitri-launch-floating-terminal-with-presentation maitri-pkg-add-curated cloudflare-cli"},
   "install.cli.github": {"icon":"","label":"GitHub","disabled":"maitri-pkg-present github-cli","action":"maitri-launch-floating-terminal-with-presentation maitri-pkg-add-curated github-cli"},
   "install.cli.hunk": {"icon":"","label":"Hunk","disabled":"maitri-pkg-present hunk","action":"maitri-launch-floating-terminal-with-presentation maitri-pkg-add-curated hunk"},
@@ -354,7 +355,7 @@
   "install.gaming.vibes": {"icon":"󰊴","label":"Game Vibes","action":"maitri-launch-floating-terminal-with-presentation maitri-games-vibes-install"},
   "install.gaming.geforce-now": {"icon":"󰢹","label":"NVIDIA GeForce NOW","when":"maitri-hw-x86","disabled":"flatpak info com.nvidia.geforcenow","action":"maitri-launch-floating-terminal-with-presentation maitri-install-gaming-geforce-now"},
   "install.gaming.xbox-cloud": {"icon":"","label":"Xbox Cloud Gaming","disabled":"[[ -f \"$HOME/.local/share/applications/Xbox Cloud Gaming.desktop\" ]]","action":"maitri-launch-floating-terminal-with-presentation maitri-install-gaming-xbox-cloud"},
-  "install.gaming.xbox-controllers": {"icon":"󰂯","label":"Xbox Controllers","disabled":"maitri-pkg-present xpadneo-dkms","action":"maitri-launch-floating-terminal-with-presentation maitri-install-gaming-xbox-controllers"},
+  "install.gaming.xbox-controllers": {"icon":"󰂯","label":"Xbox Controllers","disabled":"{ maitri-pkg-present xpadneo || maitri-pkg-present xpadneo-dkms; } && maitri-apply-bluetooth-privacy --check","action":"maitri-launch-floating-terminal-with-presentation maitri-install-gaming-xbox-controllers"},
   "install.gaming.moonlight": {"icon":"󰖔","label":"Moonlight","disabled":"maitri-pkg-present moonlight-qt","action":"maitri-install-and-launch Moonlight moonlight-qt com.moonlight_stream.Moonlight"},
   "install.gaming.battlenet": {"icon":"","label":"Battle.net","when":"maitri-hw-x86","disabled":"[[ -d $HOME/Games/battlenet ]]","action":"maitri-launch-floating-terminal-with-presentation maitri-install-gaming-battlenet"},
   "install.gaming.lutris": {"icon":"","label":"Lutris","when":"maitri-hw-x86","disabled":"maitri-pkg-present lutris","action":"maitri-launch-floating-terminal-with-presentation maitri-install-gaming-lutris"},
@@ -464,7 +465,7 @@
   "remove.gaming.minecraft": {"icon":"󰍳","label":"Minecraft","when":"maitri-pkg-present minecraft-launcher","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-gaming-minecraft"},
   "remove.gaming.geforce-now": {"icon":"󰢹","label":"NVIDIA GeForce NOW","when":"flatpak info com.nvidia.geforcenow","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-gaming-geforce-now"},
   "remove.gaming.xbox-cloud": {"icon":"","label":"Xbox Cloud Gaming","when":"[[ -f \"$HOME/.local/share/applications/Xbox Cloud Gaming.desktop\" ]]","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-gaming-xbox-cloud"},
-  "remove.gaming.xbox-controllers": {"icon":"󰖺","label":"Xbox Controllers (󰂯)","when":"maitri-pkg-present xpadneo-dkms","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-gaming-xbox-controllers"},
+  "remove.gaming.xbox-controllers": {"icon":"󰖺","label":"Xbox Controllers (󰂯)","when":"maitri-pkg-present xpadneo || maitri-pkg-present xpadneo-dkms","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-gaming-xbox-controllers"},
   "remove.gaming.moonlight": {"icon":"󰖔","label":"Moonlight","when":"maitri-pkg-present moonlight-qt","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-gaming-moonlight"},
   "remove.gaming.battlenet": {"icon":"","label":"Battle.net","when":"[[ -d $HOME/Games/battlenet ]]","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-gaming-battlenet"},
   "remove.gaming.lutris": {"icon":"","label":"Lutris","when":"maitri-pkg-present lutris","action":"maitri-launch-floating-terminal-with-presentation maitri-remove-gaming-lutris"},
@@ -494,7 +495,7 @@
   "remove.development.elixir.phoenix": {"icon":"","label":"Phoenix","when":"[[ -d $HOME/.local/share/mise/installs/elixir ]]","action":"maitri-launch-floating-terminal-with-presentation 'maitri-remove-dev-env phoenix'"},
 
   // Update
-  "update.maitri": {"icon":"","iconFont":"maitri","label":"maitri","action":"maitri-launch-floating-terminal-with-presentation maitri-update"},
+  "update.maitri": {"icon":"","iconFont":"maitri","label":"maitri","important":true,"action":"maitri-launch-floating-terminal-with-presentation maitri-update"},
   "update.channel": {"icon":"󰔫","label":"Channel"},
   "update.config": {"icon":"","label":"Config","title":"Reset to default"},
   "update.themes": {"icon":"󰸌","label":"Extra Themes","when":"maitri-theme-extras","action":"maitri-launch-floating-terminal-with-presentation maitri-theme-update"},

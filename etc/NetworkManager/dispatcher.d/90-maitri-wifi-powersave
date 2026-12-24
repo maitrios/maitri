@@ -1,0 +1,11 @@
+#!/bin/bash
+
+# Re-apply battery-only Wi-Fi power save after NetworkManager activates a
+# wireless connection (maitri-wifi-powersave.conf starts every link off).
+iface=${1:-}
+action=${2:-}
+
+[[ $action == "up" && -n $iface && -d /sys/class/net/$iface/wireless ]] || exit 0
+[[ -x /usr/bin/maitri-network-wifi-powersave ]] || exit 0
+
+exec /usr/bin/maitri-network-wifi-powersave auto "$iface"
