@@ -19,24 +19,21 @@ if [[ ! -f $src ]]; then
 fi
 
 pkg_installed=0
-pkg_ver=""
 if maitri-pkg-present intel-lpmd; then
   pkg_installed=1
-  pkg_ver=$(pacman -Q intel-lpmd | awk '{print $2}')
   exec_start=$(systemctl show -p ExecStart --value intel_lpmd.service)
   if [[ $exec_start == *" -c"* || $exec_start == *" --config"* ]]; then
     exit 0
   fi
 fi
 
-# Perform privileged hook comparison, config inspection, version gating,
+# Perform privileged hook comparison, config inspection,
 # reload, and removal in one elevated call so authentication or read failures
 # leave the migration pending, while custom hooks or overrides are preserved.
-sudo bash -euo pipefail -s -- "$src" "$dst" "$pkg_installed" "$pkg_ver" <<'ROOT'
+sudo bash -euo pipefail -s -- "$src" "$dst" "$pkg_installed" <<'ROOT'
 src=$1
 dst=$2
 pkg_installed=$3
-pkg_ver=$4
 config_dir=/etc/intel_lpmd
 config="$config_dir/intel_lpmd_config_F6_M189.xml"
 restart_marker=/run/maitri/lpmd-lnl-restart-pending
@@ -56,11 +53,10 @@ if [[ -d $config_dir ]] && compgen -G "$config_dir/intel_lpmd_config_F6_M189_T*.
 fi
 
 if (( pkg_installed )); then
-  if (( $(vercmp "$pkg_ver" 0.1.1.r0.gb35a559-1) < 0 )); then
-    echo "Waiting for intel-lpmd 0.1.1.r0.gb35a559-1 (Lunar Lake Mode=-1) before removing wake-boost hook" >&2
-    exit 75
-  fi
-
+  # maitri ships Arch's intel-lpmd, not upstream's patched build, so the version this
+  # waited for never arrives and kept every later migration pending. The model's
+  # shipped config decides instead: Arch's 0.1.1 already runs Lunar Lake and
+  # Panther Lake at Mode=-1, and leaves Arrow Lake-H and Wildcat Lake at Mode=0.
   [[ -f $config ]] || exit 0
   lnl_mode=$(xmllint --xpath 'normalize-space(/Configuration/Mode)' "$config")
   [[ $lnl_mode == "-1" ]] || exit 0
