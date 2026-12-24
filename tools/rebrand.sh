@@ -307,6 +307,7 @@ DELETE_LIST=(
   # linux-omarchy's prebuilt IPU7, NVIDIA and xpadneo modules (maitri stays on the stock kernel with DKMS).
   'bin/omarchy-setup-security-secure-boot'
   'bin/omarchy-setup-security-secure-boot-resume'
+  'test/shell.d/setup-security-secure-boot-test.sh'
   'migrations/1796232342.sh'
   'migrations/1796247972.sh'
   'migrations/1796287624.sh'
