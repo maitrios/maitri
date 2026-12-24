@@ -45,7 +45,9 @@ done
 printf '#!/bin/bash\necho "maitri-font-set headless=${MAITRI_FONT_HEADLESS:-} args=$# $1" >>"$SEED_LOG"\n%s\n' 'exit ${FONT_SET_EXIT:-0}' >"$work/stubs/maitri-font-set"
 chmod +x "$work/stubs/"*
 mkdir -p "$work/home"
-seed() { : >"$SEED_LOG"; HOME=$work/home MAITRI_PATH=$ROOT PATH="$work/stubs:$ROOT/bin:$PATH" "$ROOT/bin/maitri-language" seed "$@" </dev/null; }
+# maitri ships no language font; give Simplified Chinese upstream's so the seeding path stays covered.
+jq '."zh-CN".font = "Maple Mono NF CN"' "$ROOT/default/i18n/locales.json" >"$work/locales.json"
+seed() { : >"$SEED_LOG"; HOME=$work/home MAITRI_PATH=$ROOT MAITRI_LOCALES_JSON="$work/locales.json" PATH="$work/stubs:$ROOT/bin:$PATH" "$ROOT/bin/maitri-language" seed "$@" </dev/null; }
 seed zh-CN
 [[ $(<"$MAITRI_LANGUAGE_FILE") == zh-CN ]] || fail "seeding persists the preset language"
 grep -qx 'export LANG=zh_CN.UTF-8' "$XDG_CONFIG_HOME/uwsm/env.d/50-maitri-language" || fail "seeding sets the session LANG for the first login"

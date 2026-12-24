@@ -31,7 +31,7 @@ const basePackages = fs.readFileSync(path.join(root, 'install/maitri-base.packag
 const fontRows = menuItems.filter((item) => item.id.startsWith('install.style.font.') && /^maitri-install-font /.test(item.action || ''))
   .map((item) => [...item.action.matchAll(/'([^']*)'|(\S+)/g)].map((m) => m[1] ?? m[2]).slice(1))
 const languageFonts = codes.filter((code) => registry[code].font)
-assert(languageFonts.length > 0, 'some language names a font of its own')
+// maitri dropped upstream's Maple Mono NF CN for Simplified Chinese, so no language names a font today.
 const unshipped = languageFonts.filter((code) => !fontRows.some(([, pkg, family]) => family === registry[code].font && basePackages.includes(pkg)))
 assert(unshipped.length === 0, 'every language font is one Install > Style > Font offers from a package the base install carries', JSON.stringify(unshipped))
 assertEqual(enMenu.root.label, 'Go', 'English menu catalog carries the injected root label')

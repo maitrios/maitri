@@ -5,11 +5,10 @@
 # served from the [maitri] channel (maitrios/maitri-pkgs):
 #   asdcontrol fantasi fish-pure-prompt flowtunes folio herdr helium-browser-bin
 #   hyprland-preview-share-picker hyprmoncfg localsend maitri-fish
-#   maitri-local-ai maitri-mail maitri-nvim maitri-vicinae-extension
-#   maplemono-nf-cn-basic mise-bin noto-fonts-cjk-vf omaview pi-coding-agent
-#   playwright-cli qtengine sublime-text-4 tensaku ttf-jetbrains-mono-nerd-basic
-#   ttfx tzupdate ufw-docker vi vicinae-bin visual-studio-code-bin
-#   warp-terminal-bin yay
+#   maitri-local-ai maitri-mail maitri-nvim maitri-vicinae-extension mise-bin
+#   noto-fonts-cjk-vf omaview pi-coding-agent playwright-cli qtengine
+#   sublime-text-4 tensaku ttf-jetbrains-mono-nerd-basic ttfx tzupdate ufw-docker
+#   vi vicinae-bin visual-studio-code-bin warp-terminal-bin yay
 
 adwaita-cursors
 alsa-utils
@@ -105,7 +104,6 @@ maitri-mail
 maitri-nvim
 maitri-vicinae-extension
 man-db
-maplemono-nf-cn-basic
 mariadb-libs
 mise-bin
 nano
