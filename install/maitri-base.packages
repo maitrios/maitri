@@ -3,15 +3,13 @@
 #
 # Everything here resolves from the official Arch repos except the packages
 # served from the [maitri] channel (maitrios/maitri-pkgs):
-#   asdcontrol fish-pure-prompt herdr helium-browser-bin
-#   hyprland-preview-share-picker hyprmoncfg localsend maitri-fish maitri-mail
-#   maitri-nvim maitri-vicinae-extension mise-bin sublime-text-4
-#   tensaku ttf-jetbrains-mono-nerd-basic ttfx tzupdate
-#   ufw-docker vi vicinae-bin visual-studio-code-bin warp-terminal-bin
-#   xdg-terminal-exec yay
-# The 4.6 defaults also need recipes for fantasi, flowtunes, folio, maitri-local-ai,
-# maplemono-nf-cn-basic, noto-fonts-cjk-vf, omaview,
-# pi-coding-agent, playwright-cli and qtengine before this list can ship.
+#   asdcontrol fantasi fish-pure-prompt flowtunes folio herdr helium-browser-bin
+#   hyprland-preview-share-picker hyprmoncfg localsend maitri-fish
+#   maitri-local-ai maitri-mail maitri-nvim maitri-vicinae-extension
+#   maplemono-nf-cn-basic mise-bin noto-fonts-cjk-vf omaview pi-coding-agent
+#   playwright-cli qtengine sublime-text-4 tensaku ttf-jetbrains-mono-nerd-basic
+#   ttfx tzupdate ufw-docker vi vicinae-bin visual-studio-code-bin
+#   warp-terminal-bin yay
 
 adwaita-cursors
 alsa-utils
