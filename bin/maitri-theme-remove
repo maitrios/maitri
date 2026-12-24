@@ -52,7 +52,7 @@ if [[ $CURRENT_THEME_NAME == "$THEME_NAME" ]]; then
   if [[ -d $MAITRI_PATH/themes/$THEME_NAME ]]; then
     maitri-theme-set "$THEME_NAME"
   else
-    maitri-theme-set "tokyo-night"
+    maitri-theme-set "amethyst"
   fi
 fi
 

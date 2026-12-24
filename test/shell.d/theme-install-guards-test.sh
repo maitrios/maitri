@@ -230,14 +230,14 @@ pass "a theme is removed by the name maitri-theme-list shows"
 # when the folder was an overlay on one. Removing any other theme leaves the current one alone.
 themes="$test_tmp/home/.config/maitri/themes"
 state="$test_tmp/home/.local/state/maitri/current"
-mkdir -p "$themes/other-theme" "$themes/my-theme" "$themes/gruvbox" "$state"
+mkdir -p "$themes/other-theme" "$themes/my-theme" "$themes/harbor" "$state"
 printf 'my-theme\n' >"$state/theme.name"
 
 remove_theme "Other Theme" || fail "maitri-theme-remove removes a theme that is not in use" "$(cat "$test_tmp/out")"
-! grep -Fxq "tokyo-night" "$theme_calls" || fail "removing a theme that is not in use does not switch themes" "$(cat "$theme_calls")"
+! grep -Fxq "amethyst" "$theme_calls" || fail "removing a theme that is not in use does not switch themes" "$(cat "$theme_calls")"
 
 remove_theme "My Theme" || fail "maitri-theme-remove removes the theme in use" "$(cat "$test_tmp/out")"
-grep -Fxq "tokyo-night" "$theme_calls" || fail "removing the theme in use switches to the default" "$(cat "$theme_calls")"
+grep -Fxq "amethyst" "$theme_calls" || fail "removing the theme in use switches to the default" "$(cat "$theme_calls")"
 
 # Only the real maitri-theme-set shows whether the overlay was gone before the bundled theme was staged.
 notify_stub="$test_tmp/notify-bin"
@@ -249,16 +249,16 @@ done
 
 run_real() {
   HOME="$test_tmp/home" XDG_RUNTIME_DIR="$test_tmp" MAITRI_PATH="$ROOT" MAITRI_THEME_HEADLESS=1 MAITRI_THEME_SKIP_BACKGROUND=1 \
-    PATH="$notify_stub:$ROOT/bin:$PATH" bash "$ROOT/bin/$1" gruvbox >"$test_tmp/out" 2>&1
+    PATH="$notify_stub:$ROOT/bin:$PATH" bash "$ROOT/bin/$1" harbor >"$test_tmp/out" 2>&1
 }
 
-printf 'background = "#333333"\nforeground = "#cccccc"\naccent = "#654321"\n' >"$themes/gruvbox/colors.toml"
-run_real maitri-theme-set || fail "maitri-theme-set applies an overlay on gruvbox" "$(cat "$test_tmp/out")"
-grep -Fq "#654321" "$state/theme/colors.toml" || fail "an overlay on gruvbox customizes the staged theme"
+printf 'background = "#333333"\nforeground = "#cccccc"\naccent = "#654321"\n' >"$themes/harbor/colors.toml"
+run_real maitri-theme-set || fail "maitri-theme-set applies an overlay on harbor" "$(cat "$test_tmp/out")"
+grep -Fq "#654321" "$state/theme/colors.toml" || fail "an overlay on harbor customizes the staged theme"
 run_real maitri-theme-remove || fail "maitri-theme-remove removes the overlay in use" "$(cat "$test_tmp/out")"
-[[ ! -e $themes/gruvbox && $(cat "$state/theme.name") == "gruvbox" ]] ||
+[[ ! -e $themes/harbor && $(cat "$state/theme.name") == "harbor" ]] ||
   fail "removing an overlay in use keeps the bundled theme of that name" "$(cat "$state/theme.name")"
-cmp -s "$ROOT/themes/gruvbox/colors.toml" "$state/theme/colors.toml" || fail "removing an overlay in use stages the bundled theme without it"
+cmp -s "$ROOT/themes/harbor/colors.toml" "$state/theme/colors.toml" || fail "removing an overlay in use stages the bundled theme without it"
 
 pass "removing the theme in use switches to the default, or to the bundled theme it overlaid"
 
