@@ -1,7 +1,6 @@
 run_logged "$MAITRI_INSTALL/hardware/asus-rog.sh"
 run_logged "$MAITRI_INSTALL/hardware/framework16.sh"
 run_logged "$MAITRI_INSTALL/hardware/razer.sh"
-run_logged "$MAITRI_INSTALL/hardware/xbox-controllers.sh"
 run_logged "$MAITRI_INSTALL/hardware/dell-xps-touchpad-haptics.sh"
 run_logged "$MAITRI_INSTALL/hardware/surface.sh"
 run_logged "$MAITRI_INSTALL/hardware/gb10/sleep.sh"

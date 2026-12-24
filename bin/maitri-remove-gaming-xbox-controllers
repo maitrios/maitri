@@ -12,7 +12,7 @@ echo "Removing Xbox controller Bluetooth support..."
 installer_ran=false
 [[ -e /etc/modules-load.d/xpadneo.conf ]] || maitri-pkg-present xpadneo-dkms && installer_ran=true
 
-maitri-pkg-drop xpadneo linux-maitri-xpadneo linux-maitri-eevdf-xpadneo linux-maitri-muqss-xpadneo xpadneo-dkms
+maitri-pkg-drop xpadneo-dkms
 
 legacy_blacklist=/etc/modprobe.d/blacklist-xpad.conf
 if $installer_ran && [[ -f $legacy_blacklist ]]; then

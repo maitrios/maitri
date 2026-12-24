@@ -308,6 +308,7 @@ DELETE_LIST=(
   'bin/omarchy-setup-security-secure-boot'
   'bin/omarchy-setup-security-secure-boot-resume'
   'test/shell.d/setup-security-secure-boot-test.sh'
+  'install/hardware/xbox-controllers.sh'
   'migrations/1796232342.sh'
   'migrations/1796247972.sh'
   'migrations/1796287624.sh'

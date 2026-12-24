@@ -9,25 +9,8 @@ set -e
 
 echo "Installing Xbox controller Bluetooth support..."
 
-# linux-maitri ships xpadneo prebuilt and signed, the only kind Secure Boot loads; other kernels, or a prebuilt one behind the kernel, use DKMS.
-# Kernels are the packages owning a modules.builtin, which the tree kernel-modules-hook keeps for the running one is not.
-kernels=$(pacman -Qqo /usr/lib/modules/*/modules.builtin 2>/dev/null | sort -u || true)
-kernel=$(pacman -Q linux-maitri 2>/dev/null | cut -d' ' -f2)
-offered=$(pacman -Si linux-maitri-xpadneo 2>/dev/null | grep -o -m1 'linux-maitri=[^ ]*' || true)
-# A kernel pinned with IgnorePkg would leave the module package unable to update; case matches as pacman's fnmatch does.
-pinned=false
-while read -r pattern; do
-  case linux-maitri in $pattern) pinned=true ;; esac
-done < <(LC_ALL=C pacman-conf IgnorePkg 2>/dev/null || true)
-
-if maitri-pkg-present linux-maitri-xpadneo xpadneo; then
-  : # Already set up prebuilt, which a pin added since then does not undo.
-elif [[ $kernels == "linux-maitri" && -n $kernel && $offered == "linux-maitri=$kernel" ]] && ! $pinned && pacman -Si xpadneo &>/dev/null; then
-  # Both packages conflict with xpadneo-dkms, so --ask 4 swaps out a DKMS install in one transaction.
-  sudo pacman -S --noconfirm --needed --ask 4 linux-maitri-xpadneo xpadneo
-else
-  maitri-pkg-add xpadneo-dkms
-fi
+# maitri runs the stock kernel, so xpadneo always comes from DKMS; upstream's prebuilt module for its own kernel isn't taken.
+maitri-pkg-add xpadneo-dkms
 
 # Load xpadneo for Bluetooth controllers while keeping xpad available for USB controllers
 echo hid_xpadneo | sudo tee /etc/modules-load.d/xpadneo.conf >/dev/null
@@ -40,11 +23,7 @@ maitri-apply-bluetooth-privacy
 
 # After a kernel update without a reboot, the module exists only for the kernel that has not booted yet.
 if ! sudo modprobe hid_xpadneo; then
-  if maitri-pkg-present xpadneo-dkms && grep -qs -e '\[integrity\]' -e '\[confidentiality\]' /sys/kernel/security/lockdown; then
-    echo "Secure Boot refuses the driver DKMS built. Xbox controllers load under Secure Boot when linux-maitri is the only kernel."
-  else
-    echo "Reboot to load the Xbox controller driver."
-  fi
+  echo "Reboot to load the Xbox controller driver."
 fi
 
 echo ""
