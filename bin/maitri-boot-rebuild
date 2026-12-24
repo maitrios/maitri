@@ -1,0 +1,26 @@
+#!/bin/bash
+
+# maitri:summary=Rebuild Limine UKIs after an initramfs, kernel or command line change
+# maitri:args=[PKGBASE...]
+# maitri:hidden=true
+# maitri:requires-sudo=true
+
+set -euo pipefail
+
+# Some platforms manage boot images through their own lifecycle package.
+if maitri-cmd-missing limine-mkinitcpio; then
+  exit 0
+fi
+
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+status=0
+limine-mkinitcpio "$@" 2>&1 | tee "$log" || status=$?
+# limine-mkinitcpio may report a failed kernel rebuild and still exit zero.
+if grep -q 'mkinitcpio failed for kernel' "$log"; then
+  status=1
+fi
+if ((status == 0 && $# == 0)) && maitri-cmd-present maitri-boot-sync-initcpio; then
+  maitri-boot-sync-initcpio --record || true
+fi
+exit "$status"

@@ -6,30 +6,43 @@
 browser=$(maitri-cmd-default-browser)
 
 case $browser in
-google-chrome* | brave* | microsoft-edge* | opera* | vivaldi* | helium*) ;;
-*) browser="helium.desktop" ;;
+chromium* | google-chrome* | brave* | microsoft-edge* | opera* | vivaldi* | helium*) browsers=("$browser") ;;
+*) browsers=(helium.desktop google-chrome.desktop chromium.desktop) ;;
 esac
 
 # Read Exec= from the same data dirs maitri-cmd-default-browser searched, as
 # maitri-launch-browser does, so a browser it resolved is one this can start.
 IFS=: read -ra data_dirs <<<"${XDG_DATA_HOME:-$HOME/.local/share}:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 browser_exec=""
-for data_dir in "${data_dirs[@]}"; do
-  entry="$data_dir/applications/$browser"
-  [[ -f $entry ]] || continue
-  browser_exec=$(sed -n 's/^Exec=\([^ ]*\).*/\1/p' "$entry" | head -1)
-  break
+for browser in "${browsers[@]}"; do
+  for data_dir in "${data_dirs[@]}"; do
+    entry="$data_dir/applications/$browser"
+    [[ -f $entry ]] || continue
+    while IFS= read -r line || [[ -n $line ]]; do
+      line=${line%$'\r'}
+      if [[ $line == Exec=* ]]; then
+        browser_exec=${line#Exec=}
+        browser_exec=${browser_exec%% *}
+        break
+      fi
+    done <"$entry"
+    if [[ -n $browser_exec ]] && maitri-cmd-present "$browser_exec"; then
+      break 2
+    fi
+    browser_exec=""
+    break
+  done
 done
 
 # Handing an empty command to uwsm-app surfaces as "Command not found: \"\"",
 # which fails a keybinding silently. A web app runs in a Chromium-based
 # browser, so say that rather than claiming no browser is set.
 if [[ -z $browser_exec ]]; then
-  echo "maitri-launch-webapp: web apps need a Chromium-based browser; install Chromium with 'maitri install browser chromium'" >&2
+  echo "maitri-launch-webapp: web apps need a Chromium-based browser; install Helium with 'maitri install browser helium'" >&2
   maitri-notification-send -u critical -g 󰖟 "$(maitri-i18n browser.webappNeedsChromium)" "$(maitri-i18n browser.webappNeedsChromiumHint)"
   exit 1
 fi
 
 if ! maitri-cmd-browser-handoff "$browser_exec" --app="$1" "${@:2}"; then
-  exec setsid uwsm-app -- $browser_exec --app="$1" "${@:2}"
+  exec setsid uwsm-app -- "$browser_exec" --app="$1" "${@:2}"
 fi

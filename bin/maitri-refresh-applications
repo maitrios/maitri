@@ -2,21 +2,26 @@
 
 # maitri:summary=Ensure default application launchers are installed.
 
-# Copy .desktop declarations
-mkdir -p ~/.local/share/applications
-cp "$MAITRI_PATH"/applications/*.desktop ~/.local/share/applications/
+desktop_dir="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+mkdir -p "$desktop_dir" || exit 1
+list="$MAITRI_PATH/default/regions/global/applications"
+[[ -r $list ]] || exit 1
 
-herdr_entry=~/.local/share/applications/herdr.desktop
-if [[ ! -e $herdr_entry && ! -L $herdr_entry ]]; then
-  cp "$MAITRI_PATH/default/applications/herdr.desktop" "$herdr_entry"
-fi
+launchers=()
+while IFS= read -r name; do
+  launchers+=("$MAITRI_PATH/applications/$name.desktop")
+done < <(sed -e 's/[[:space:]]*#.*//' -e '/^[[:space:]]*$/d' "$list")
 
 if maitri-cmd-present alacritty; then
-  cp "$MAITRI_PATH/default/alacritty/Alacritty.desktop" ~/.local/share/applications/
+  launchers+=("$MAITRI_PATH/default/alacritty/Alacritty.desktop")
+fi
+
+if (( ${#launchers[@]} > 0 )); then
+  cp -t "$desktop_dir" -- "${launchers[@]}" || exit 1
 fi
 
 if [[ -s ~/.local/state/maitri/icons/manifest ]]; then
-  maitri-icons-set >/dev/null
+  maitri-theme-set-icons >/dev/null
 fi
 
-update-desktop-database ~/.local/share/applications
+update-desktop-database "$desktop_dir"

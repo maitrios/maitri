@@ -4,7 +4,7 @@
 # v4l2-relayd re-exposes it at 1280x720 under the same name.
 
 if maitri-hw-elgato-camlink-4k; then
-  maitri-pkg-add v4l2loopback-dkms v4l2loopback-utils v4l2-relayd
+  MAITRI_PKG_DEFER=1 maitri-pkg-add v4l2loopback-dkms v4l2loopback-utils v4l2-relayd
 
   sudo install -Dm644 "$MAITRI_PATH/default/udev/elgato-camlink-4k.rules" /etc/udev/rules.d/71-elgato-camlink-4k.rules
   sudo install -Dm644 "$MAITRI_PATH/default/v4l2-relayd/camlink.conf" /etc/v4l2-relayd.d/camlink.conf

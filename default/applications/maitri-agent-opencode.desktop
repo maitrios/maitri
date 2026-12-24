@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=OpenCode
+Comment=Start OpenCode in a terminal
+Exec=maitri-agent --agent opencode --app-id=org.maitri.opencode
+Icon=maitri-agent-opencode
+X-maitri-Titlebar-Icon=maitri-agent-opencode-logo
+StartupWMClass=org.maitri.opencode
+Terminal=false
+Type=Application
+Categories=Development;
+X-maitri-Dock-Click=new

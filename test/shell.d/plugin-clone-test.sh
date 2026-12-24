@@ -118,6 +118,15 @@ grep -q 'Restored maitri.menu.' <<<"$remove_output" ||
   fail "removing a clone does not report its restored source"
 pass "removing an enabled clone goes through plugin disable and reports its source"
 
+require_command script
+mkdir -p "$TMPDIR/empty-home/.config/maitri/plugins"
+status=0
+remove_output=$(HOME="$TMPDIR/empty-home" MAITRI_PATH="$ROOT" PATH="$TMPDIR/bin:$ROOT/bin:$PATH" \
+  script -qec maitri-plugin-remove /dev/null 2>&1) || status=$?
+(( status == 1 )) && [[ $remove_output == *"no plugins installed"* ]] ||
+  fail "remove with no plugins left says so instead of opening an empty picker" "$remove_output"
+pass "remove with no plugins left says so instead of opening an empty picker"
+
 clone_plugin maitri.active-window >/dev/null
 [[ -f $TMPDIR/home/.config/maitri/plugins/tester.active-window/ActiveWindow.qml ]] ||
   fail "flat bar plugin clone is incomplete"

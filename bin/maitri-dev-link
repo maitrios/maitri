@@ -37,13 +37,10 @@ themes/, applications/, config/. Files installed at fixed system paths
 creation) are NOT covered — for those, use maitri-dev-pkg-test to build
 and install the package from the checkout.
 
-The Plymouth and SDDM themes under /usr/share are the exception: maitri
-plymouth set and maitri refresh plymouth republish them from the checkout,
-reading this link's authorization out of the root-owned /etc/maitri.conf.
-
 Also writes $sudoers_file so sudo resolves maitri-*
-from the checkout instead of the packaged copies. That part takes effect
-immediately, no reboot needed.
+from the checkout instead of the packaged copies, and links every agent
+harness's maitri skills to the checkout's. Those take effect immediately,
+no reboot needed.
 
 Use --no-reboot when another command will handle the reboot prompt.
 USAGE
@@ -116,6 +113,17 @@ sudo install -Dm440 -o root -g root "$staged_sudoers" "$sudoers_file"
 
 echo "Pointed maitri at $target"
 echo "sudo now resolves maitri-* from $target/bin"
+
+# Agents read the skills of the code they run. The checkout's own command
+# does it, since the package's may predate it; a checkout older than the
+# command keeps the links it has.
+if [[ -x $target/bin/maitri-agent-skills-link ]]; then
+  "$target/bin/maitri-agent-skills-link" "$target"
+  echo "Agent skills now link to $target/default/agents/skills"
+fi
+if [[ -x $target/bin/maitri-agent-pi-defaults ]]; then
+  "$target/bin/maitri-agent-pi-defaults" "$target"
+fi
 echo
 
 if (( prompt_reboot )) && gum confirm "Reboot now to activate?"; then

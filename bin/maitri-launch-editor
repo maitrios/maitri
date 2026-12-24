@@ -1,19 +1,24 @@
 #!/bin/bash
 
 # maitri:summary=Launch the default editor selected via maitri defaults.
-# maitri:args=[--inline] <path>
+# maitri:args=[--inline|--terminal] <path>
 
 default_editor="$HOME/.local/state/maitri/defaults/editor"
 
-if [[ ${1:-} == "--inline" ]]; then
-  inline=true
-  shift
-else
-  inline=false
-fi
+# --inline waits for the editor; --terminal also keeps it in the calling
+# terminal, so a window editor gives way to vi.
+inline=false
+terminal=false
+case ${1:-} in
+--inline) inline=true && shift ;;
+--terminal) inline=true && terminal=true && shift ;;
+esac
+
+terminal_editors="nvim vim vi nano micro hx helix fresh"
 
 if [[ -f $default_editor ]]; then
   read -r editor <"$default_editor"
+  editor=${editor:-code}
 else
   editor="code"
 fi
@@ -24,8 +29,30 @@ fi
 # VS Code is the default; fall back to nvim when the chosen editor is missing.
 maitri-cmd-present "$editor" || editor="nvim"
 
+# A window editor can't open in a terminal, nor in a session without a display
+# (SSH, a TTY), so those edit in vi, which works everywhere.
+if [[ $terminal == "true" || -z ${WAYLAND_DISPLAY:-} ]] && [[ " $terminal_editors " != *" ${editor##*/} "* ]]; then
+  editor="vi"
+fi
+
 case "${editor##*/}" in
-nvim | vim | nano | micro | hx | helix | fresh)
+code)
+  if [[ $inline == "true" ]]; then
+    exec "$editor" --wait -- "$@"
+  else
+    exec setsid uwsm-app -- "$editor" -- "$@"
+  fi
+  ;;
+plain)
+  # Plain runs until its window closes, so $EDITOR (git commit, sudoedit)
+  # waits for it inline.
+  if [[ $inline == "true" ]]; then
+    exec "$editor" -- "$@"
+  else
+    exec setsid uwsm-app -- "$editor" -- "$@"
+  fi
+  ;;
+nvim | vim | vi | nano | micro | hx | helix | fresh)
   if [[ $inline == "true" ]]; then
     exec "$editor" -- "$@"
   else

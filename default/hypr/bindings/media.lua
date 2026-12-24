@@ -15,9 +15,9 @@ o.bind("XF86KbdBrightnessDown", "Keyboard brightness down", "maitri-brightness-k
 o.bind("CTRL + XF86MonBrightnessDown", "Keyboard brightness down", "maitri-brightness-keyboard down", { locked = true, repeating = true })
 o.bind("CTRL + XF86MonBrightnessUp", "Keyboard brightness up", "maitri-brightness-keyboard up", { locked = true, repeating = true })
 o.bind("XF86KbdLightOnOff", "Keyboard backlight cycle", "maitri-brightness-keyboard cycle", { locked = true })
-o.bind_toggle("XF86TouchpadToggle", "Toggle touchpad", "touchpad", { locked = true })
-o.bind("XF86TouchpadOn", "Enable touchpad", "maitri-toggle-touchpad on", { locked = true })
-o.bind("XF86TouchpadOff", "Disable touchpad", "maitri-toggle-touchpad off", { locked = true })
+o.bind("XF86TouchpadToggle", "Toggle touchpad", "maitri-device-touchpad", { locked = true })
+o.bind("XF86TouchpadOn", "Enable touchpad", "maitri-device-touchpad on", { locked = true })
+o.bind("XF86TouchpadOff", "Disable touchpad", "maitri-device-touchpad off", { locked = true })
 
 -- Precise volume and brightness controls.
 o.bind("ALT + XF86AudioRaiseVolume", "Volume up precise", "maitri-audio-output-volume +1", { locked = true, repeating = true })

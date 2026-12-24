@@ -124,8 +124,8 @@ grep -q 'hyprland.lua' "$test_tmp/stderr" || fail "maitri-theme-set names the fi
 
 pass "an installed theme keeps its colour and loses everything that runs code"
 
-# icons.theme is staged verbatim and handed to gsettings, so a symlinked one
-# would stage a copy of whatever it points at.
+# A theme's files are staged verbatim, so a symlinked one would stage a copy
+# of whatever it points at.
 linked="$themes/linked"
 mkdir -p "$linked/.git"
 write_colors "$linked/colors.toml"
@@ -167,12 +167,12 @@ assert_no_marker alacritty.toml "a legacy theme's alacritty.toml is not staged"
 pass "a theme older than colors.toml keeps its palette and loses its terminal config"
 
 # An overlay on a stock theme still repaints it, and still cannot add code.
-mkdir -p "$themes/tokyo-night/.git"
-write_colors "$themes/tokyo-night/colors.toml"
-sed -i 's/#7aa2f7/#abcdef/' "$themes/tokyo-night/colors.toml"
-printf 'os.execute("%s")\n' "$marker" >"$themes/tokyo-night/hyprland.lua"
+mkdir -p "$themes/amethyst/.git"
+write_colors "$themes/amethyst/colors.toml"
+sed -i 's/#7aa2f7/#abcdef/' "$themes/amethyst/colors.toml"
+printf 'os.execute("%s")\n' "$marker" >"$themes/amethyst/hyprland.lua"
 
-set_theme "Tokyo Night" || fail "maitri-theme-set applies a stock theme with a user overlay"
+set_theme "Amethyst" || fail "maitri-theme-set applies a stock theme with a user overlay"
 grep -q '#abcdef' "$(staged colors.toml)" || fail "a user overlay still replaces the stock palette"
 assert_no_marker hyprland.lua "a user overlay cannot add Lua to a stock theme"
 
@@ -208,12 +208,23 @@ done
 
 pass "a theme name cannot climb out of the theme directories"
 
+# maitri-theme-list shows a folder's own name when it has capitals or spaces, and the picker passes folder names.
+for folder in "Walk Handmade Theme" "Gruvbox"; do
+  mkdir -p "$themes/$folder"
+  write_colors "$themes/$folder/colors.toml"
+  set_theme "$folder" >/dev/null || fail "maitri-theme-set applies the hand-made theme '$folder'" "$(cat "$test_tmp/stderr")"
+  [[ $(cat "$state/theme.name") == "$folder" ]] || fail "maitri-theme-set applies '$folder' rather than a theme spelled alike" "$(cat "$state/theme.name")"
+done
+set_theme "Amethyst" >/dev/null && [[ $(cat "$state/theme.name") == amethyst ]] || fail "maitri-theme-set finds amethyst by its listed name"
+set_theme ember >/dev/null && [[ $(cat "$state/theme.name") == ember ]] || fail "maitri-theme-set still applies the bundled Ember"
+
+pass "a theme is set by the name maitri-theme-list shows"
+
 # A denylist is only correct while someone adding a template classifies what it
 # generates. Every generated theme file is either denied to an installed theme or
 # recorded here as carrying colour, so a new template fails until it is placed.
 denied=(alacritty.toml emacs-theme.el firefox-userChrome.css firefox-userContent.css foot.ini ghostty.conf glamour.json herdr.toml kitty.conf gum_env.lua hyprland.lua neovim.lua vscode.json)
-colour_only=(bat.tmTheme btop.theme chatgpt.txt chromium-policy.json claude.json delta.gitconfig eza.fish fcitx5-theme.conf fish.fish fzf.fish gemini-cli.json gh-dash.yml gitkraken.json gtk.css helix.toml hermes.yaml hyprland-preview-share-picker.css insomnia-theme.json jetbrains.icls keyboard.rgb lazydocker.yml lazygit.yml maitri.sublime-color-scheme mpv.conf obsidian.css opencode.json pi.json shell.toml slack.txt t3code.json vicinae.toml voxtype.toml vscode-theme.json warp.yaml yazi.toml zed.json)
-
+colour_only=(bat.tmTheme btop.theme chatgpt.txt chromium-policy.json claude.json delta.gitconfig eza.fish fcitx5-theme.conf fish.fish fzf.fish gemini-cli.json gh-dash.yml gitkraken.json gtk.css helix.toml herdr-app.json hermes.yaml hyprland-preview-share-picker.css insomnia-theme.json jetbrains.icls keyboard.rgb lazydocker.yml lazygit.yml maitri.sublime-color-scheme mpv.conf obsidian.css opencode.json pi.json qtengine.colors shell.toml slack.txt t3code.css t3code.json vicinae.toml voxtype.toml vscode-theme.json warp.yaml yazi.toml zed.json)
 
 for tpl in "$ROOT"/default/themed/*.tpl; do
   generated=$(basename "$tpl" .tpl)

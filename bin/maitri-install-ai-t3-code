@@ -57,7 +57,7 @@ done
 if [[ -z $channel ]]; then
   stable=$(maitri-i18n t3code.stable)
   nightly=$(maitri-i18n t3code.nightly)
-  choice=$(gum choose --header "$(maitri-i18n t3code.selectChannel)" "$stable" "$nightly")
+  choice=$(gum choose --header "$(maitri-i18n t3code.selectChannel)" "$stable" "$nightly") || exit 130
   if [[ $choice == "$nightly" ]]; then
     channel="nightly"
   else

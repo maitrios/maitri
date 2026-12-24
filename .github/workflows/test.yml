@@ -26,7 +26,16 @@ jobs:
           pacman -Syu --noconfirm --needed \
             git jq python lua nodejs imagemagick libvips librsvg fontconfig \
             fish zsh plocate util-linux sudo pciutils glib2 which diffutils \
-            ripgrep gum openssh mise gcc neovim python-yaml emacs-nox socat xdg-utils ffmpeg tmux libxkbcommon python-gobject
+            ripgrep gum openssh mise gcc neovim python-yaml emacs-nox socat xdg-utils ffmpeg tmux libxkbcommon python-gobject qt6-declarative quickshell \
+            systemd hyprland
+
+      # Upstream runs these suites on an installed system; the container lacks a
+      # machine ID and a generated en_US locale, which some of them read.
+      - name: Prepare the container like an installed system
+        run: |
+          systemd-machine-id-setup
+          sed -i 's/^#\(en_US.UTF-8 UTF-8\)/\1/' /etc/locale.gen
+          locale-gen
 
       - name: Check out maitri
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

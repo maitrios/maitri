@@ -54,7 +54,7 @@ for platform in $platforms; do
     case $platform in
       x86) expected="maitri core extra multilib " ;;
       aarch64) expected="maitri core extra alarm " ;;
-      aarch64-apple) expected="maitri asahi-alarm core extra alarm " ;;
+      aarch64-apple) expected="maitri core extra alarm " ;;
     esac
     [[ $list == "$expected" ]] || fail "$platform $channel: repositories in order" "$list"
     # x86 takes [maitri] from the channel's GitHub Release on maitri-pkgs and
@@ -85,6 +85,11 @@ for platform in x86; do
 done
 pass "maitri-version-channel names the channel of the x86 templates"
 
+printf '[maitri]\n# Server = https://github.com/maitrios/maitri-pkgs/releases/download/stable\nServer = https://github.com/maitrios/maitri-pkgs/releases/download/edge\n' >"$work/pacman.conf"
+said=$(bash "$work/version-channel")
+[[ $said == "edge" ]] || fail "maitri-version-channel ignores commented-out repository lines" "$said"
+pass "maitri-version-channel ignores commented-out repository lines"
+
 # ── install finalization ─────────────────────────────────────────────────────
 
 finalize_bin=$work/finalize-bin
@@ -105,8 +110,6 @@ target_etc='etc="${2:-/}/etc"'
 grep -Fqx "  $target_etc" "$ROOT/bin/maitri-apply-pacman" || fail "maitri-apply-pacman still names its target etc"
 sed "s|^  $target_etc\$|  etc=\"\${2:-$work}/etc\"|" "$ROOT/bin/maitri-apply-pacman" >"$finalize_root/bin/maitri-apply-pacman"
 chmod +x "$finalize_root/bin/maitri-apply-pacman"
-mkdir -p "$work/install/hardware"
-: >"$work/install/hardware/pacman.sh"
 
 # Finalization asks the image helper whether this is an image build, which root
 # answers from the real /var/lib/maitri; everyone else from the test's root.
@@ -231,7 +234,17 @@ if refresh invalid; then fail "invalid explicit channel is refused"; fi
 [[ -z $(events) ]] || fail "invalid explicit channel changes nothing" "$(events)"
 pass "an invalid explicit channel changes nothing"
 
-# An ARM platform, which has no templates, or a machine whose platform can't
+reset_boundary
+status=0
+"$SUDO_TEST_ROOT/bin/maitri-refresh-pacman" stable extra >"$boundary_tmp/stdout" 2>"$boundary_tmp/stderr" || status=$?
+(( status == 2 )) || fail "extra arguments exit with status 2" "status $status: $(cat "$boundary_tmp/stderr")"
+[[ ! -s $boundary_tmp/stdout ]] || fail "extra arguments write nothing to stdout" "$(cat "$boundary_tmp/stdout")"
+grep -Fqx "Usage: maitri refresh pacman [stable|rc|edge]" "$boundary_tmp/stderr" ||
+  fail "extra arguments print usage on stderr" "$(cat "$boundary_tmp/stderr")"
+[[ ! -s $SUDO_TEST_LOG ]] || fail "extra arguments run no copy, hook, package, or sudo command" "$(cat "$SUDO_TEST_LOG")"
+pass "extra arguments exit with usage and change nothing"
+
+# A channel the platform has no template for, or a machine whose platform can't
 # be told, stops before anything changes.
 for platform in aarch64 aarch64-apple; do
   reset_boundary

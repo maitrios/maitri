@@ -11,18 +11,20 @@ mock_bin="$test_tmp/bin"
 test_home="$test_tmp/home"
 mkdir -p "$mock_bin" "$test_home"
 
-cat >"$mock_bin/maitri-pkg-add" <<'SH'
+for command in maitri-pkg-add maitri-pkg-aur-add; do
+  cat >"$mock_bin/$command" <<'SH'
 #!/bin/bash
 printf 'pkg:%s\n' "$*" >>"$MAITRI_TEST_LOG"
 exit "${MAITRI_TEST_PKG_STATUS:-0}"
 SH
+done
 
 cat >"$mock_bin/maitri-font-set" <<'SH'
 #!/bin/bash
 printf 'font:%s\n' "$*" >>"$MAITRI_TEST_LOG"
 SH
 
-for command in maitri-pkg-aur-add maitri-install-emacs omazed maitri-theme-set-vscode maitri-install-gaming-gpu-lib32 maitri-lifecycle-dispatch; do
+for command in maitri-install-emacs omazed maitri-theme-set-vscode maitri-theme-refresh maitri-install-gaming-gpu-lib32 maitri-lifecycle-dispatch; do
   cat >"$mock_bin/$command" <<'SH'
 #!/bin/bash
 exit 0
@@ -39,6 +41,8 @@ cat >"$mock_bin/maitri-launch-floating-terminal-with-presentation" <<'SH'
 printf '%s\n' "$1" >"$MAITRI_TEST_PRESENTATION"
 SH
 
+# The curated installer is maitri-pkg-add here: what it installs is what is checked.
+ln -s maitri-pkg-add "$mock_bin/maitri-pkg-add-curated"
 chmod +x "$mock_bin"/*
 
 export HOME="$test_home"
@@ -72,15 +76,23 @@ assert_detached_installer_launch() {
 assert_detached_installer_launch maitri-install-editor-emacs emacsclient
 assert_detached_installer_launch maitri-install-editor-vscode code
 assert_detached_installer_launch maitri-install-editor-zed dev.zed.Zed
+assert_detached_installer_launch maitri-install-gaming-epic epic-games-launcher
 assert_detached_installer_launch maitri-install-gaming-heroic heroic
 assert_detached_installer_launch maitri-install-gaming-steam steam
+
+for script in maitri-install-editor-emacs maitri-install-editor-helix maitri-install-editor-vscode maitri-install-editor-zed; do
+  if MAITRI_TEST_PKG_STATUS=1 bash "$ROOT/bin/$script" >/dev/null 2>&1; then
+    fail "$script exits non-zero when its package install fails"
+  fi
+done
+pass "editor installers exit non-zero when their package install fails"
 
 bash "$ROOT/bin/maitri-install-and-launch" "Example App" "alpha beta" "Disk Usage"
 presentation_command=$(<"$MAITRI_TEST_PRESENTATION")
 
 [[ $presentation_command == *'echo Installing\ Example\ App...;'* ]] ||
   fail "generic installer shell-quotes the display name" "$presentation_command"
-[[ $presentation_command == *'maitri-pkg-add alpha beta && (setsid uwsm-app -- gtk-launch Disk\ Usage >/dev/null 2>&1 &)'* ]] ||
+[[ $presentation_command == *'maitri-pkg-add-curated alpha beta && (setsid uwsm-app -- gtk-launch Disk\ Usage >/dev/null 2>&1 &)'* ]] ||
   fail "generic installer waits for packages and detaches only the scoped launch" "$presentation_command"
 pass "generic installer waits for packages and detaches only the scoped launch"
 
@@ -109,13 +121,13 @@ bash "$ROOT/bin/maitri-install-app" "LM Studio" "lmstudio-bin"
 presentation_command=$(<"$MAITRI_TEST_PRESENTATION")
 [[ $presentation_command == *'echo Installing\ LM\ Studio...;'* ]] ||
   fail "install-app shell-quotes the display name" "$presentation_command"
-[[ $presentation_command == *'maitri-pkg-add lmstudio-bin'* ]] ||
+[[ $presentation_command == *'maitri-pkg-add-curated lmstudio-bin'* ]] ||
   fail "install-app still passes the package list through" "$presentation_command"
 pass "install-app shell-quotes the display name"
 
 bash "$ROOT/bin/maitri-install-app" "Example App" "alpha beta"
 presentation_command=$(<"$MAITRI_TEST_PRESENTATION")
-[[ $presentation_command == 'echo Installing\ Example\ App...; maitri-pkg-add alpha beta' ]] ||
+[[ $presentation_command == 'echo Installing\ Example\ App...; maitri-pkg-add-curated alpha beta' ]] ||
   fail "install-app builds the presentation command with no stray argument" "$presentation_command"
 : >"$MAITRI_TEST_LOG"
 run_presentation
@@ -196,11 +208,11 @@ pass "install-app keeps every package when the list is newline-separated"
 
 env SHELLOPTS=errexit bash "$ROOT/bin/maitri-install-app" "Example App" "alpha beta" ||
   fail "install-app builds its command under an inherited errexit"
-[[ $(<"$MAITRI_TEST_PRESENTATION") == 'echo Installing\ Example\ App...; maitri-pkg-add alpha beta' ]] ||
+[[ $(<"$MAITRI_TEST_PRESENTATION") == 'echo Installing\ Example\ App...; maitri-pkg-add-curated alpha beta' ]] ||
   fail "install-app builds the same command under an inherited errexit" "$(<"$MAITRI_TEST_PRESENTATION")"
 env SHELLOPTS=errexit bash "$ROOT/bin/maitri-install-and-launch" "Example App" "alpha beta" "Disk Usage" ||
   fail "install-and-launch builds its command under an inherited errexit"
-grep -Fq 'maitri-pkg-add alpha beta' "$MAITRI_TEST_PRESENTATION" ||
+grep -Fq 'maitri-pkg-add-curated alpha beta' "$MAITRI_TEST_PRESENTATION" ||
   fail "install-and-launch keeps its package list under an inherited errexit" "$(<"$MAITRI_TEST_PRESENTATION")"
 pass "the installers build their command under an inherited errexit"
 
@@ -232,4 +244,96 @@ if grep -Fxq 'PWNED' "$test_tmp/launch-pkg-inject.out"; then
 fi
 grep -Fxq 'pkg:alpha; echo PWNED' "$MAITRI_TEST_LOG" ||
   fail "install-and-launch hands a hostile package list to the package helper as arguments" "$(<"$MAITRI_TEST_LOG")"
+# The launch is detached; wait for it, or it can still be writing the log
+# while the EXIT trap removes the directory.
+wait_for_launch 'launch:uwsm-app -- gtk-launch Disk Usage' ||
+  fail "install-and-launch launches after installing a hostile package list" "$(<"$MAITRI_TEST_LOG")"
 pass "install-and-launch does not run extra commands from a package list"
+
+# maitri-install-gaming-epic seeds minimizeToTray=false without overwriting
+# an existing user choice, and merges through a symlinked settings file.
+epic_settings="$test_home/.local/share/com.epicgames.eglv2/settings/app-settings.json"
+[[ $(jq -c '.minimizeToTray' "$epic_settings") == "false" ]] ||
+  fail "maitri-install-gaming-epic disables minimizeToTray by default" "$(cat "$epic_settings" 2>/dev/null || true)"
+
+mkdir -p "$test_tmp/epic-theirs/.local/share/com.epicgames.eglv2/settings" \
+  "$test_tmp/epic-linked/.local/share/com.epicgames.eglv2/settings" \
+  "$test_tmp/epic-linked/dotfiles"
+printf '{"defaultInstallDir": "/games", "minimizeToTray": true}\n' >"$test_tmp/epic-theirs/.local/share/com.epicgames.eglv2/settings/app-settings.json"
+printf '{"defaultInstallDir": "/games"}\n' >"$test_tmp/epic-linked/dotfiles/epic-settings.json"
+ln -s "$test_tmp/epic-linked/dotfiles/epic-settings.json" "$test_tmp/epic-linked/.local/share/com.epicgames.eglv2/settings/app-settings.json"
+
+for home in "$test_tmp/epic-theirs" "$test_tmp/epic-linked"; do
+  : >"$MAITRI_TEST_LOG"
+  HOME="$home" bash "$ROOT/bin/maitri-install-gaming-epic"
+  wait_for_launch "launch:uwsm-app -- gtk-launch epic-games-launcher" ||
+    fail "maitri-install-gaming-epic launches after updating settings in $home"
+done
+
+[[ $(jq -c '[.defaultInstallDir, .minimizeToTray]' "$test_tmp/epic-theirs/.local/share/com.epicgames.eglv2/settings/app-settings.json") == '["/games",true]' ]] ||
+  fail "maitri-install-gaming-epic keeps a user's own minimizeToTray choice"
+[[ -L $test_tmp/epic-linked/.local/share/com.epicgames.eglv2/settings/app-settings.json && $(jq -c '[.defaultInstallDir, .minimizeToTray]' "$test_tmp/epic-linked/dotfiles/epic-settings.json") == '["/games",false]' ]] ||
+  fail "maitri-install-gaming-epic merges defaults through a symlinked settings file"
+pass "maitri-install-gaming-epic disables minimizeToTray by default without overwriting user choices"
+
+# A Secure Boot reminder needs a known disabled state and an available setup menu.
+if require_platform_fixtures "maitri-install-gaming-epic Secure Boot note"; then
+  sb_guid="8be4df61-93ca-11d2-aa0d-00e098032b8c"
+  mkdir -p "$test_tmp"/sys-{off,on,unknown}/firmware/efi/efivars "$test_tmp/sys-bios" "$test_tmp/epic-sb-home" "$test_tmp/epic-sb-bin"
+  printf '\x06\x00\x00\x00\x00' >"$test_tmp/sys-off/firmware/efi/efivars/SecureBoot-$sb_guid"
+  printf '\x06\x00\x00\x00\x01' >"$test_tmp/sys-on/firmware/efi/efivars/SecureBoot-$sb_guid"
+  cat >"$test_tmp/epic-sb-bin/maitri-pkg-present" <<'SH'
+#!/bin/bash
+[[ ${FAKE_SB_PKG:-1} == "1" ]]
+SH
+  cat >"$test_tmp/epic-sb-bin/maitri-boot-backend" <<'SH'
+#!/bin/bash
+printf '%s\n' "${FAKE_BOOT_BACKEND:-systemd-boot}"
+SH
+  cat >"$test_tmp/epic-sb-bin/maitri-boot-switch" <<'SH'
+#!/bin/bash
+[[ $* == "--available" && ${FAKE_SWITCH_AVAIL:-0} == "1" ]]
+SH
+  chmod +x "$test_tmp/epic-sb-bin/"*
+
+  epic_secure_boot_output() {
+    local sys_root=$1
+    shift
+
+    : >"$MAITRI_TEST_LOG"
+    PATH="$test_tmp/epic-sb-bin:$PATH" HOME="$test_tmp/epic-sb-home" MAITRI_SYS_ROOT="$test_tmp/$sys_root" \
+      env "$@" bash "$ROOT/bin/maitri-install-gaming-epic" || return 1
+    wait_for_launch "launch:uwsm-app -- gtk-launch epic-games-launcher"
+  }
+
+  epic_off_out=$(epic_secure_boot_output sys-off) || fail "maitri-install-gaming-epic launches when Secure Boot is off"
+  grep -Fxq "Fortnite requires Secure Boot on Linux. Enable it in Setup > Security > Secure Boot." <<<"$epic_off_out" ||
+    fail "maitri-install-gaming-epic notes Secure Boot when disabled" "$epic_off_out"
+
+  epic_on_out=$(epic_secure_boot_output sys-on) || fail "maitri-install-gaming-epic launches when Secure Boot is on"
+  ! grep -Fq "Setup > Security > Secure Boot" <<<"$epic_on_out" ||
+    fail "maitri-install-gaming-epic stays quiet about Secure Boot when enabled" "$epic_on_out"
+
+  epic_unknown_out=$(epic_secure_boot_output sys-unknown) || fail "maitri-install-gaming-epic launches without a SecureBoot variable"
+  ! grep -Fq "Setup > Security > Secure Boot" <<<"$epic_unknown_out" ||
+    fail "maitri-install-gaming-epic stays quiet when Secure Boot state is unknown" "$epic_unknown_out"
+
+  epic_bios_out=$(epic_secure_boot_output sys-bios) || fail "maitri-install-gaming-epic launches on BIOS systems"
+  ! grep -Fq "Setup > Security > Secure Boot" <<<"$epic_bios_out" ||
+    fail "maitri-install-gaming-epic skips Secure Boot menu hint on BIOS systems" "$epic_bios_out"
+
+  epic_nopkg_out=$(epic_secure_boot_output sys-off FAKE_SB_PKG=0) || fail "maitri-install-gaming-epic launches without maitri-boot-secure"
+  ! grep -Fq "Setup > Security > Secure Boot" <<<"$epic_nopkg_out" ||
+    fail "maitri-install-gaming-epic skips Secure Boot menu hint when maitri-boot-secure is absent" "$epic_nopkg_out"
+
+  epic_limine_unavail_out=$(epic_secure_boot_output sys-off FAKE_BOOT_BACKEND=limine FAKE_SWITCH_AVAIL=0) ||
+    fail "maitri-install-gaming-epic launches when Secure Boot setup is hidden"
+  ! grep -Fq "Setup > Security > Secure Boot" <<<"$epic_limine_unavail_out" ||
+    fail "maitri-install-gaming-epic skips Secure Boot menu hint when switch is unavailable" "$epic_limine_unavail_out"
+
+  epic_limine_avail_out=$(epic_secure_boot_output sys-off FAKE_BOOT_BACKEND=limine FAKE_SWITCH_AVAIL=1) ||
+    fail "maitri-install-gaming-epic launches when Limine switch is available"
+  grep -Fxq "Fortnite requires Secure Boot on Linux. Enable it in Setup > Security > Secure Boot." <<<"$epic_limine_avail_out" ||
+    fail "maitri-install-gaming-epic notes Secure Boot on switchable Limine installs" "$epic_limine_avail_out"
+  pass "maitri-install-gaming-epic notes Secure Boot only when it is off and supported"
+fi

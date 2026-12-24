@@ -1,0 +1,12 @@
+#!/bin/bash
+
+# maitri:summary=Print limine when the Limine tooling is installed, otherwise none
+# maitri:args=[--managed]
+# maitri:hidden=true
+
+# With a single generic loader, --managed gives the same result.
+if maitri-cmd-present limine-entry-tool; then
+  echo limine
+else
+  echo none
+fi

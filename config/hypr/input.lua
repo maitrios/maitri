@@ -38,10 +38,22 @@
 --       -- Enable the touchpad while typing.
 --       disable_while_typing = false,
 --
---       -- Left-click-and-drag with three fingers.
+--       -- Left-click-and-drag with three fingers. Turn off maitri's
+--       -- three-finger gestures with maitri_default_gestures = false first.
 --       drag_3fg = 1,
+--
+--       -- Make taps only click: a tap followed by a touch-and-move no longer
+--       -- starts a drag or a text selection.
+--       tap_and_drag = false,
 --     },
 --   },
+-- })
+
+-- Ignore the touchpad's three-finger tap. It is a middle click, which pastes
+-- the last selected text in most apps. Limited to the touchpad, so a mouse's
+-- middle button keeps working. Find your touchpad's name with: hyprctl devices
+-- hl.bind("mouse:274", function() end, {
+--   device = { inclusive = true, list = { "your-touchpad-name" } },
 -- })
 
 -- App-specific touchpad scroll speeds.
@@ -50,10 +62,11 @@
 -- o.window("com.mitchellh.ghostty", { scroll_touchpad = 0.2 })
 -- o.window("org.maitri.herdr", { scroll_touchpad = o.cmd_present("ghostty") and 0.2 or 1.5 })
 
--- Enable touchpad gestures for changing workspaces.
+-- Change one of maitri's touchpad gestures by unsetting it first, since
+-- Hyprland rejects a second gesture on the same fingers and direction. This
+-- makes a three-finger swipe move focus instead (helpful on scrolling layout).
 -- See https://wiki.hypr.land/Configuring/Advanced-and-Cool/Gestures/
--- hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
-
--- Enable touchpad gestures for moving focus (helpful on scrolling layout).
+-- hl.gesture({ fingers = 3, direction = "left", action = "unset" })
+-- hl.gesture({ fingers = 3, direction = "right", action = "unset" })
 -- hl.gesture({ fingers = 3, direction = "left", action = function() hl.dispatch(hl.dsp.focus({ direction = "l" })) end })
 -- hl.gesture({ fingers = 3, direction = "right", action = function() hl.dispatch(hl.dsp.focus({ direction = "r" })) end })

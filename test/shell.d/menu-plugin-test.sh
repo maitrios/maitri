@@ -54,12 +54,12 @@ pick() {
   : >"$TMPDIR/calls"
   : >"$TMPDIR/rows"
   HOME="$TMPDIR/home" \
-    PATH="$STUB_DIR:$PATH" \
+    PATH="$STUB_DIR:$ROOT/bin:$PATH" \
     FAKE_PLUGINS="$TMPDIR/plugins.json" \
     FAKE_CALLS="$TMPDIR/calls" \
     FAKE_ROWS="$TMPDIR/rows" \
     FAKE_PICK="$choice" \
-    "$ROOT/bin/maitri-menu-plugin" "$verb" >/dev/null 2>&1
+    "$ROOT/bin/maitri" menu plugin "$verb" >/dev/null
 
   ROWS=$(cat "$TMPDIR/rows")
   CALLS=$(cat "$TMPDIR/calls")
@@ -83,7 +83,7 @@ pass "picker offers the id as subtext on every row"
 pass "picker acts on the row that was picked, not the one that shares its name"
 
 pick remove "$(printf 'Clock\ttester.clock')"
-[[ $CALLS == *"maitri-plugin-remove tester.clock"* ]] \
+[[ $CALLS == *"terminal: maitri-plugin-remove tester.clock"* ]] \
   || fail "picker removes the plugin whose row was picked" "$CALLS"
 pass "picker removes the plugin whose row was picked"
 

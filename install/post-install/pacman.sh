@@ -1,11 +1,12 @@
 # Configure pacman after package installation completes. Offline target package
 # installs use the live ISO's offline pacman.conf until this final restore,
-# which copies the platform's channel templates (install/helpers/pacman.sh) plus
-# this machine's regional additions (maitri-apply-pacman). A Mac's image brings
+# which copies the platform's channel templates (install/helpers/pacman.sh).
+# A Mac's image brings
 # its keyrings, as the ISO does on x86; every other aarch64 platform installs
 # Arch Linux ARM's before its repositories replace the offline ones, and trust
 # every installed keyring before the first signed sync.
 source "$MAITRI_PATH/install/helpers/pacman.sh"
+source "$MAITRI_PATH/install/helpers/pacman-keyring.sh"
 source "$MAITRI_PATH/install/helpers/image-target.sh"
 platform=$(maitri-hw-platform)
 templates=$(maitri_pacman_templates "$platform")
@@ -18,20 +19,21 @@ if (( alarm_keyring )); then
   maitri-pkg-add archlinuxarm-keyring
 fi
 
-# An install built for a channel this platform has no templates for (stable or
-# rc on aarch64) gets the platform's default channel instead.
+# Use the platform's default channel if the install did not request a channel
+# or the requested channel has no template for this platform.
 channel=${MAITRI_MIRROR:-}
 [[ -n $channel && -f $templates/pacman-$channel.conf ]] || channel=$(maitri_pacman_default_channel "$platform")
 "$MAITRI_PATH/bin/maitri-apply-pacman" "$channel"
 
 # An image build leaves the keyring to each machine's first boot, so no two
-# share a master key (install/helpers/image-target.sh).
+# share a master key (install/helpers/image-target.sh). An install's keyring
+# was started at the beginning of system setup (config/pacman-keyring.sh) and
+# lands here, or is made here when it wasn't.
 if (( alarm_keyring )); then
   if maitri_image_init && maitri_image_manifest_present; then
     install -m 0644 /dev/null "$maitri_image_keyring_request"
   else
-    pacman-key --init
-    pacman-key --populate
+    maitri_pacman_keyring_finish
   fi
 fi
 
@@ -41,5 +43,3 @@ if [[ -f $MAITRI_PATH/etc-overrides/cups-cups-files.conf && -f /etc/cups/cups-fi
   install -m 0640 -o root -g cups "$MAITRI_PATH/etc-overrides/cups-cups-files.conf" /etc/cups/cups-files.conf
   rm -f /etc/cups/cups-files.conf.pacnew
 fi
-
-source "$MAITRI_INSTALL/hardware/pacman.sh"

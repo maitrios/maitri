@@ -1,6 +1,7 @@
 #!/bin/bash
 
-# maitri:summary=Launch the maitri screensaver in the default terminal on the system with the correct font configuration.
+# maitri:summary=Launch the maitri screensaver in the default terminal on every display.
+# maitri:args=[force]
 
 # Exit early if screensaver is already running
 pgrep -f '[o]rg.maitri.screensaver' && exit 0

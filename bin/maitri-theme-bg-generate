@@ -1,0 +1,23 @@
+#!/bin/bash
+
+# maitri:summary=Draw a theme background from its colors and the maitri mark
+# maitri:args=<theme-dir>
+# maitri:hidden=true
+
+# A theme with no backgrounds of its own, because maitri-themes-backgrounds
+# isn't installed or the theme ships none, still gets one: the maitri mark in
+# the theme's accent, centered on its background color, as backgrounds/maitri.png.
+
+theme=${1:?Usage: maitri-theme-bg-generate <theme-dir>}
+
+background=$(maitri-theme-color --file "$theme/colors.toml" background 2>/dev/null)
+accent=$(maitri-theme-color --file "$theme/colors.toml" accent 2>/dev/null)
+if [[ -z $background || -z $accent ]]; then
+  echo "maitri-theme-bg-generate: $theme/colors.toml names no background and accent" >&2
+  exit 1
+fi
+
+mkdir -p "$theme/backgrounds"
+magick -size 3840x2160 "xc:$background" \
+  -font "$MAITRI_PATH/default/fonts/maitri/maitri.ttf" -pointsize 432 -fill "$accent" -gravity center -annotate +0+0 $'\uE900' \
+  "$theme/backgrounds/maitri.png"

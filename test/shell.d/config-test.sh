@@ -98,12 +98,15 @@ from pathlib import Path
 
 root = Path(os.environ["ROOT"])
 pkgs_root = Path(os.environ["MAITRI_PKGS_ROOT"])
-settings_pkgbuild_path = pkgs_root / "maitri-settings/PKGBUILD"
-maitri_pkgbuild_path = pkgs_root / "maitri/PKGBUILD"
+# The dev pair packages this checkout's main; the stable pair packages the
+# last release, which lags the tree until the next bump. Check the dev pair,
+# and the stable one only where a checkout has no dev pair.
+settings_pkgbuild_path = pkgs_root / "maitri-settings-dev/PKGBUILD"
+maitri_pkgbuild_path = pkgs_root / "maitri-dev/PKGBUILD"
 if not settings_pkgbuild_path.exists():
-  settings_pkgbuild_path = pkgs_root / "maitri-settings-dev/PKGBUILD"
+  settings_pkgbuild_path = pkgs_root / "maitri-settings/PKGBUILD"
 if not maitri_pkgbuild_path.exists():
-  maitri_pkgbuild_path = pkgs_root / "maitri-dev/PKGBUILD"
+  maitri_pkgbuild_path = pkgs_root / "maitri/PKGBUILD"
 pkgbuild = settings_pkgbuild_path.read_text()
 maitri_pkgbuild = maitri_pkgbuild_path.read_text()
 errors = []
@@ -121,7 +124,10 @@ package_defaults = [
   ("default/systemd/user/maitri-tailscale-receive.service", "/usr/lib/systemd/user/maitri-tailscale-receive.service", "systemd/user/maitri-tailscale-receive.service"),
   ("default/systemd/user/maitri-fcitx5.service", "/usr/lib/systemd/user/maitri-fcitx5.service", "systemd/user/maitri-fcitx5.service"),
   ("default/systemd/user/maitri-crash-watch.service", "/usr/lib/systemd/user/maitri-crash-watch.service", "systemd/user/maitri-crash-watch.service"),
+  ("default/systemd/user/maitri-clock-resync.service", "/usr/lib/systemd/user/maitri-clock-resync.service", "systemd/user/maitri-clock-resync.service"),
+  ("default/systemd/user/maitri-clock-resync.timer", "/usr/lib/systemd/user/maitri-clock-resync.timer", "systemd/user/maitri-clock-resync.timer"),
   ("default/systemd/user/wireplumber.service.d/10-maitri-camera-access.conf", "/usr/lib/systemd/user/wireplumber.service.d/10-maitri-camera-access.conf", "systemd/user/wireplumber.service.d/10-maitri-camera-access.conf"),
+  ("default/systemd/user/wireplumber.service.d/20-maitri-soundwire.conf", "/usr/lib/systemd/user/wireplumber.service.d/20-maitri-soundwire.conf", "systemd/user/wireplumber.service.d/20-maitri-soundwire.conf"),
   ("default/systemd/zram-generator.conf.d/90-maitri.conf", "/usr/lib/systemd/zram-generator.conf.d/90-maitri.conf", "systemd/zram-generator.conf.d/90-maitri.conf"),
   ("default/systemd/system/plocate-updatedb.service.d/10-maitri.conf", "/usr/lib/systemd/system/plocate-updatedb.service.d/10-maitri.conf", "systemd/system/plocate-updatedb.service.d/10-maitri.conf"),
   ("default/libalpm/hooks/05-maitri-passwordless-revoke.hook", "/usr/share/libalpm/hooks/05-maitri-passwordless-revoke.hook", "libalpm/hooks/05-maitri-passwordless-revoke.hook"),
@@ -174,6 +180,7 @@ alpm_hooks = [
   "00-maitri-update-guard.hook",
   "10-maitri-hyprland-reload-pause.hook",
   "90-maitri-hyprland-reload-resume.hook",
+  "90-maitri-boot-splash.hook",
 ]
 for hook in alpm_hooks:
   source = f"default/libalpm/hooks/{hook}"
@@ -358,22 +365,29 @@ HOME="$TMPDIR/home" MAITRI_PATH="$ROOT" maitri-bar transparent true >/dev/null
 HOME="$TMPDIR/home" MAITRI_PATH="$ROOT" maitri-bar transparent toggle >/dev/null
 [[ $(bar_background) == "opaque" ]] || fail "toggling transparency off makes the bar opaque"
 # A shell.json from before background says transparent, which reads as none
-# and is dropped once a background is set.
+# when true and opaque when false, and is dropped once a background is set.
+# Omitting both falls back to none.
 jq '.bar.transparent = true | del(.bar.background)' "$TMPDIR/home/.config/maitri/shell.json" >"$TMPDIR/legacy.json" &&
   mv "$TMPDIR/legacy.json" "$TMPDIR/home/.config/maitri/shell.json"
 [[ $(bar_background) == "none" ]] || fail "an older transparent bar reads as no background"
+jq '.bar.transparent = false | del(.bar.background)' "$TMPDIR/home/.config/maitri/shell.json" >"$TMPDIR/legacy.json" &&
+  mv "$TMPDIR/legacy.json" "$TMPDIR/home/.config/maitri/shell.json"
+[[ $(bar_background) == "opaque" ]] || fail "an older opaque bar reads as opaque"
+jq 'del(.bar.background, .bar.transparent)' "$TMPDIR/home/.config/maitri/shell.json" >"$TMPDIR/legacy.json" &&
+  mv "$TMPDIR/legacy.json" "$TMPDIR/home/.config/maitri/shell.json"
+[[ $(bar_background) == "none" ]] || fail "a bar without a background key defaults to none"
 bar_background glassy >/dev/null
 jq -e '.bar.background == "glassy" and (.bar | has("transparent") | not)' "$TMPDIR/home/.config/maitri/shell.json" >/dev/null ||
   fail "setting a background drops the older transparent flag"
 pass "the older transparent form still sets and reads as the bar background"
 
-# Restoring the default bar also restores its opaque background, and the blur
+# Restoring the default bar also restores its clear background, and the blur
 # behind a glassy one goes with it.
 bar_background glassy >/dev/null
 [[ -f $glass_toggle ]] || fail "a glassy bar has its blur on before defaults"
 HOME="$TMPDIR/home" MAITRI_PATH="$ROOT" maitri-bar defaults >/dev/null
-[[ $(bar_background) == "opaque" && ! -f $glass_toggle ]] || fail "maitri bar defaults turns a glassy bar's blur off"
-pass "restoring the default bar turns a glassy bar's blur off"
+[[ $(bar_background) == "none" && ! -f $glass_toggle ]] || fail "maitri bar defaults restores the clear background and turns a glassy bar's blur off"
+pass "restoring the default bar restores the clear background and turns a glassy bar's blur off"
 
 # A background set by editing shell.json gets its blur when the shell syncs it.
 jq '.bar.background = "glassy"' "$TMPDIR/home/.config/maitri/shell.json" >"$TMPDIR/edited.json" &&
@@ -396,6 +410,20 @@ fi
 chmod u+w "$toggles_dir"
 [[ $(bar_background) == "opaque" && ! -f $glass_toggle ]] || fail "a bar whose blur can't be turned on keeps its old background" "$(bar_background)"
 pass "a bar whose blur can't change keeps its old background"
+
+# A clear bar picks whichever theme color reads over the wallpaper, and asks
+# for a soft mist when neither holds legible contrast.
+if command -v magick >/dev/null; then
+  bar_text_over() {
+    magick -size 64x64 "xc:$1" "$TMPDIR/wallpaper.png"
+    maitri-bar-text-color top 26 "#a9b1d6" "#1a1b26" --background "$TMPDIR/wallpaper.png" --screen 1920x1080
+  }
+
+  [[ $(bar_text_over "#1a1b26") == "#a9b1d6" ]] || fail "legible theme text stays as it is on a clear bar" "$(bar_text_over "#1a1b26")"
+  [[ $(bar_text_over "#e8e8f0") == "#1a1b26" ]] || fail "light wallpaper switches a clear bar to the dark theme color" "$(bar_text_over "#e8e8f0")"
+  [[ $(bar_text_over "#595c6e") == "mist" ]] || fail "low-contrast mid-tone wallpaper requests a soft mist" "$(bar_text_over "#595c6e")"
+  pass "a clear bar picks a legible theme color or requests a soft mist over the wallpaper"
+fi
 
 HOME="$TMPDIR/home" MAITRI_PATH="$ROOT" maitri-bar set maitri.bluetooth enabled false --json
 grep -Fqx 'shell setBarWidget maitri.bluetooth enabled false {}' \
@@ -444,14 +472,14 @@ cat >"$mock_bin/maitri-shell" <<'SH'
 printf 'ok\n'
 SH
 
-cat >"$mock_bin/maitri-installed-service-dropbox" <<'SH'
+cat >"$mock_bin/maitri-runs-dropbox" <<'SH'
 #!/bin/bash
 set -euo pipefail
 
 [[ ${MAITRI_TEST_DROPBOX:-0} == "1" ]]
 SH
 
-cat >"$mock_bin/maitri-installed-service-tailscale" <<'SH'
+cat >"$mock_bin/maitri-runs-tailscale" <<'SH'
 #!/bin/bash
 set -euo pipefail
 

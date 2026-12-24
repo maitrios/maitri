@@ -90,6 +90,28 @@ grep -q '^before-fail$' "$calls" || fail "migration runner started failing migra
 ! grep -q '^after-fail$' "$calls" || fail "migration runner stops failing migration under strict mode"
 pass "migration runner does not mark failed migrations complete"
 
+deferred_root="$test_tmp/deferred-maitri"
+deferred_home="$test_tmp/deferred-home"
+deferred_calls="$test_tmp/deferred-calls"
+mkdir -p "$deferred_root/migrations" "$deferred_home"
+
+cat >"$deferred_root/migrations/100-waiting.sh" <<'SH'
+echo waiting >>"$TEST_CALLS"
+exit 75
+SH
+cat >"$deferred_root/migrations/200-later.sh" <<'SH'
+echo later >>"$TEST_CALLS"
+SH
+
+: >"$dismissals"
+TEST_CALLS="$deferred_calls" run_migrate "$deferred_home" "$deferred_root" >"$test_tmp/deferred.out" ||
+  fail "a migration waiting on a package does not fail the run"
+grep -qx waiting "$deferred_calls" || fail "migration runner started the waiting migration"
+! grep -qx later "$deferred_calls" || fail "a waiting migration holds back the rest of the queue"
+[[ ! -e $deferred_home/.local/state/maitri/migrations/100-waiting.sh ]] || fail "a waiting migration stays pending"
+[[ ! -s $dismissals ]] || fail "a waiting migration keeps the pending-migrations reminder"
+pass "migration runner defers a migration that exits 75"
+
 stdin_root="$test_tmp/stdin-maitri"
 stdin_home="$test_tmp/stdin-home"
 stdin_calls="$test_tmp/stdin-calls"
@@ -114,3 +136,68 @@ grep -q '^after-reader$' "$stdin_calls" ||
   -f $stdin_home/.local/state/maitri/migrations/200-after.sh ]] ||
   fail "migration runner marks both stdin-isolated migrations complete"
 pass "migration queue uses a private file descriptor instead of migration stdin"
+
+# When an older maitri-update stays in memory across pacman -Syu and a package
+# upgrade revokes temporary passwordless sudo, maitri-migrate re-authenticates
+# once before running pending migrations — never during --pending or standalone runs.
+sudo_root="$test_tmp/sudo-maitri"
+sudo_home="$test_tmp/sudo-home"
+sudo_calls="$test_tmp/sudo-calls"
+sudo_log="$test_tmp/sudo-log"
+sudo_bin="$test_tmp/sudo-bin"
+mkdir -p "$sudo_root/migrations" "$sudo_home" "$sudo_bin"
+
+cat >"$sudo_root/migrations/100-needs-sudo.sh" <<'SH'
+echo ran-migration >>"$TEST_CALLS"
+SH
+
+cat >"$sudo_bin/sudo" <<'SH'
+#!/bin/bash
+printf '%s\n' "$*" >>"$TEST_SUDO_LOG"
+if [[ ${1:-} == "-n" ]]; then
+  exit 1
+fi
+[[ ${TEST_SUDO_FAIL:-0} != "1" ]] || exit 1
+exit 0
+SH
+chmod +x "$sudo_bin/sudo"
+
+: >"$sudo_log"
+MAITRI_UPDATE_LOGGED=1 TEST_SUDO_LOG="$sudo_log" PATH="$sudo_bin:$stub_bin:$ROOT/bin:$PATH" \
+  HOME="$sudo_home" MAITRI_PATH="$sudo_root" TEST_EXPECTED_MAITRI_PATH="$sudo_root" \
+  TEST_CALLS="$sudo_calls" TEST_DISMISSALS="$dismissals" \
+  "$ROOT/bin/maitri-migrate" --pending >"$test_tmp/sudo-pending.out"
+[[ ! -s $sudo_log ]] || fail "maitri-migrate --pending must not invoke sudo" "$(cat "$sudo_log")"
+pass "migration --pending never invokes sudo even when update authorization expired"
+
+: >"$sudo_log"
+: >"$sudo_calls"
+TEST_SUDO_LOG="$sudo_log" PATH="$sudo_bin:$stub_bin:$ROOT/bin:$PATH" \
+  HOME="$sudo_home" MAITRI_PATH="$sudo_root" TEST_EXPECTED_MAITRI_PATH="$sudo_root" \
+  TEST_CALLS="$sudo_calls" TEST_DISMISSALS="$dismissals" \
+  "$ROOT/bin/maitri-migrate" >"$test_tmp/sudo-standalone.out"
+[[ ! -s $sudo_log ]] || fail "standalone maitri-migrate must not prompt via update guard" "$(cat "$sudo_log")"
+pass "standalone maitri-migrate leaves sudo prompts to migrations"
+
+rm -f "$sudo_home/.local/state/maitri/migrations/100-needs-sudo.sh"
+: >"$sudo_log"
+: >"$sudo_calls"
+if MAITRI_UPDATE_LOGGED=1 TEST_SUDO_FAIL=1 TEST_SUDO_LOG="$sudo_log" PATH="$sudo_bin:$stub_bin:$ROOT/bin:$PATH" \
+  HOME="$sudo_home" MAITRI_PATH="$sudo_root" TEST_EXPECTED_MAITRI_PATH="$sudo_root" \
+  TEST_CALLS="$sudo_calls" TEST_DISMISSALS="$dismissals" \
+  "$ROOT/bin/maitri-migrate" >"$test_tmp/sudo-fail.out" 2>&1; then
+  fail "maitri-migrate must fail when re-authentication fails during an update"
+fi
+[[ ! -s $sudo_calls ]] || fail "maitri-migrate ran migrations after failed re-authentication" "$(cat "$sudo_calls")"
+pass "maitri-migrate stops before pending migrations when update re-authentication fails"
+
+: >"$sudo_log"
+: >"$sudo_calls"
+MAITRI_UPDATE_LOGGED=1 TEST_SUDO_LOG="$sudo_log" PATH="$sudo_bin:$stub_bin:$ROOT/bin:$PATH" \
+  HOME="$sudo_home" MAITRI_PATH="$sudo_root" TEST_EXPECTED_MAITRI_PATH="$sudo_root" \
+  TEST_CALLS="$sudo_calls" TEST_DISMISSALS="$dismissals" \
+  "$ROOT/bin/maitri-migrate" >"$test_tmp/sudo-ok.out"
+grep -Fxq -- "-n true" "$sudo_log" || fail "maitri-migrate did not check cached sudo during update" "$(cat "$sudo_log")"
+grep -Fxq -- "true" "$sudo_log" || fail "maitri-migrate did not re-authenticate when update sudo expired" "$(cat "$sudo_log")"
+grep -Fxq "ran-migration" "$sudo_calls" || fail "maitri-migrate did not run pending migration after re-auth" "$(cat "$sudo_calls")"
+pass "maitri-migrate re-authenticates before pending migrations when update sudo expired"

@@ -2,6 +2,16 @@
 
 # maitri:summary=Toggle suspend availability in the system menu
 
+if (( $# == 1 )) && [[ $1 == "-h" || $1 == "--help" ]]; then
+  echo "Usage: maitri-toggle-suspend"
+  exit 0
+fi
+
+if (( $# > 0 )); then
+  echo "Usage: maitri-toggle-suspend" >&2
+  exit 1
+fi
+
 if maitri-sleep-disabled; then
   maitri-notification-send -g 󰒲 "$(maitri-i18n suspend.turnedOffOnMachine)"
   exit 0

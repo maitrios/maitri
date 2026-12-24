@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Name=Qwen
+Exec=maitri-launch-webapp https://www.qianwen.com/
+StartupWMClass=chrome-www.qianwen.com__-Default
+Terminal=false
+Type=Application
+Icon=maitri-agent-qwen
+StartupNotify=true

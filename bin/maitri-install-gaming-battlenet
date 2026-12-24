@@ -14,7 +14,7 @@ echo "Installing Battle.net..."
 # Satisfy umu-launcher's lib32-vulkan-driver dependency before --noconfirm
 # can select an NVIDIA provider on an AMD or Intel system.
 maitri-install-gaming-gpu-lib32
-maitri-pkg-add umu-launcher
+maitri-pkg-add umu-launcher steam-devices
 
 # Detect a half-finished prefix from a closed/crashed previous run and offer
 # to wipe it before trying again. Battle.net's installer isn't idempotent.

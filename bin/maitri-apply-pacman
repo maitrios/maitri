@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# maitri:summary=Restore channel and regional pacman defaults in an installed target
+# maitri:summary=Restore channel pacman defaults in an installed target
 # maitri:args=<stable|rc|edge> [target-root] | --render <stable|rc|edge> <output-dir> [target-root]
 # maitri:requires-sudo=true
 # maitri:hidden=true
@@ -33,16 +33,14 @@ case "$channel" in
   *) echo "Invalid pacman channel: $channel" >&2; exit 1 ;;
 esac
 
-# The ISO writes this plain-text marker before target finalization. Missing
-# markers keep existing installations global; never source it as shell code.
-region=global
-if [[ -e $etc/maitri/region ]]; then
+# Older installations may still have a region marker. Package mirrors now
+# use the Global templates for every region.
+if [[ -f $etc/maitri/region ]]; then
   region=$(<"$etc/maitri/region")
+  if [[ $region != "global" ]]; then
+    printf 'Package region %q is no longer supported. Using Global package mirrors.\n' "$region" >&2
+  fi
 fi
-case "$region" in
-  global|cn) ;;
-  *) echo "Unsupported region: $region (expected global or cn)" >&2; exit 1 ;;
-esac
 
 # Each platform has its own channel templates (install/helpers/pacman.sh).
 source "$MAITRI_PATH/install/helpers/pacman.sh"
@@ -54,33 +52,15 @@ if [[ ! -f $templates/pacman-$channel.conf || ! -f $templates/mirrorlist-$channe
 fi
 
 # Build both files before replacing either. Explicit refreshes retain backups;
-# ordinary updates do not call this command or enforce regional defaults.
+# ordinary updates do not call this command or reset repository configuration.
 if [[ -n $render_dir ]]; then
   staging="$render_dir"
 else
   staging=$(mktemp -d)
   trap 'rm -rf "$staging"' EXIT
 fi
-# Regional profiles carry x86 mirrors only so far, so other platforms keep
-# their channel templates as they are.
-if [[ $region == "global" || $platform != "x86" ]]; then
-  cp "$templates/pacman-$channel.conf" "$staging/pacman.conf"
-  cp "$templates/mirrorlist-$channel" "$staging/mirrorlist"
-else
-  profile="$MAITRI_PATH/default/regions/$region/pacman"
-  for fragment in "maitri-$channel.prepend" "mirrorlist-$channel.prepend"; do
-    [[ -r $profile/$fragment ]] || { echo "Region $region lacks $profile/$fragment" >&2; exit 1; }
-  done
-  # pacman tries servers in order, so each regional mirror leads and the
-  # channel's own server stays as the fallback, for [maitri] and for Arch.
-  awk -v fragment="$profile/maitri-$channel.prepend" '
-    { print }
-    $0 == "[maitri]" { while ((getline line < fragment) > 0) print line; found++ }
-    END { exit found == 1 ? 0 : 1 }
-  ' "$templates/pacman-$channel.conf" > "$staging/pacman.conf" ||
-    { echo "pacman-$channel.conf has no single [maitri] section" >&2; exit 1; }
-  cat "$profile/mirrorlist-$channel.prepend" "$templates/mirrorlist-$channel" > "$staging/mirrorlist"
-fi
+cp "$templates/pacman-$channel.conf" "$staging/pacman.conf"
+cp "$templates/mirrorlist-$channel" "$staging/mirrorlist"
 
 if [[ -z $render_dir ]]; then
   mkdir -p "$etc/pacman.d"

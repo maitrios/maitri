@@ -13,8 +13,8 @@ Usage: maitri dev pkg-test [package-name] [path-to-checkout]
 
 Builds and installs an maitri package from a local maitri source
 checkout. Use when changes need to land at fixed system paths (/etc/,
-/usr/lib/systemd/, udev rule bodies, plymouth) that maitri-dev-link
-can't shadow.
+/usr/lib/systemd/, udev rule bodies, the Plymouth theme, the boot splash
+and login screen) that maitri-dev-link can't shadow.
 
 Defaults:
   packages          maitri-settings-dev maitri-dev

@@ -3,6 +3,7 @@
 # maitri:summary=Remove Dropbox and its bar plugin.
 # maitri:requires-sudo=true
 
+echo "Removing Dropbox..."
 dropbox-cli stop 2>/dev/null || true
 maitri-plugin-disable maitri.dropbox
 maitri-pkg-drop dropbox dropbox-cli python-gpgme nautilus-dropbox

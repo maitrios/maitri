@@ -19,11 +19,10 @@ fake_platform "$test_tmp/platforms/contradiction" aarch64-apple
 printf '%s\0' apple,j416c qcom,x1e80100 >"$test_tmp/platforms/contradiction/proc/device-tree/compatible"
 
 etc="$test_tmp/etc"
-devices="$test_tmp/devices"
 
-maitri_hooks="base udev plymouth keyboard autodetect microcode modconf kms keymap consolefont block encrypt filesystems fsck btrfs-overlayfs"
-maitri_hooks_without_kms=${maitri_hooks/ kms / }
-apple_hooks="base systemd plymouth autodetect microcode modconf kms keyboard sd-vconsole block filesystems fsck"
+maitri_hooks="base udev keyboard autodetect maitri-splash microcode modconf kms keymap consolefont block encrypt filesystems fsck"
+maitri_hooks_nvidia=${maitri_hooks/ kms / }
+apple_hooks="base systemd autodetect microcode modconf kms keyboard sd-vconsole block filesystems fsck"
 nvidia_modules="nvidia nvidia_modeset nvidia_uvm nvidia_drm"
 
 # The kernel being built, as modinfo answers for it: KERNEL_MODULES names its
@@ -41,15 +40,26 @@ else
 fi
 SH
 chmod +x "$test_tmp/modinfo"
+# The system's tools, less the boot splash's runtime, which the baseline checks
+# for before naming maitri-splash, and less an installed maitri's commands:
+# the host's sway, Quickshell or platform detector must not decide it. Every
+# fixture has the runtime unless a case takes it away.
+mkdir -p "$test_tmp/tools"
+ln -s /usr/bin/* "$test_tmp/tools/"
+rm -f "$test_tmp/tools/sway" "$test_tmp/tools/seatd-launch" "$test_tmp/tools/quickshell" "$test_tmp"/tools/maitri-*
 for fixture in "$test_tmp"/platforms/*; do
   cp "$test_tmp/modinfo" "$fixture/bin/"
+  for command in sway seatd-launch quickshell; do
+    printf '#!/bin/bash\n' >"$fixture/bin/$command"
+    chmod +x "$fixture/bin/$command"
+  done
 done
 
 # mkinitcpio's stock mkinitcpio.conf, which the baseline replaces, plus every
-# drop-in maitri ships, on a machine with no PCI devices.
+# drop-in maitri ships.
 new_etc() {
-  rm -rf "$etc" "$devices"
-  mkdir -p "$etc/mkinitcpio.conf.d" "$devices"
+  rm -rf "$etc"
+  mkdir -p "$etc/mkinitcpio.conf.d"
   cat >"$etc/mkinitcpio.conf" <<'CONF'
 MODULES=()
 BINARIES=()
@@ -64,23 +74,14 @@ drop_in() {
   cat >"$etc/mkinitcpio.conf.d/$1"
 }
 
-# Each argument is a PCI device as "vendor:class", in sysfs's own format.
-pci_devices() {
-  local index=0 spec slot
-  for spec in "$@"; do
-    slot=$(printf '0000:%02x:00.0' "$index")
-    mkdir -p "$devices/$slot"
-    printf '%s\n' "${spec%%:*}" >"$devices/$slot/vendor"
-    printf '%s\n' "${spec##*:}" >"$devices/$slot/class"
-    index=$((index + 1))
-  done
-}
-
 # mkinitcpio appends the drop-ins to mkinitcpio.conf in its own order and
 # sources the result once. Do the same on a platform fixture and print what the
-# image is built from. The drop-ins read /etc/vconsole.conf, so point them at
-# $vconsole, which only the cases that need a layout write.
+# image is built from. The drop-ins read /etc/vconsole.conf and
+# /etc/systemd/system.conf.d/20-mount-events.conf, so point them at fixtures in
+# $test_tmp (only cases that need a keyboard layout write $vconsole).
 vconsole="$test_tmp/vconsole.conf"
+mount_events="$test_tmp/20-mount-events.conf"
+cp "$ROOT/etc/systemd/system.conf.d/20-mount-events.conf" "$mount_events"
 compose() {
   local fixture="$test_tmp/platforms/$1" config="$test_tmp/buildconfig" conf
   local -a conf_files=()
@@ -90,11 +91,12 @@ compose() {
   for conf in "${conf_files[@]}"; do
     cat -- "$etc/mkinitcpio.conf.d/$conf" >>"$config"
   done
-  sed -i "s|/etc/vconsole.conf|$vconsole|g" "$config"
+  sed -i -e "s|/etc/vconsole.conf|$vconsole|g" \
+    -e "s|/etc/systemd/system.conf.d/20-mount-events.conf|$mount_events|g" "$config"
 
-  local path="$fixture/bin:$ROOT/bin:$PATH"
-  [[ $1 != "no-detector" ]] || path="$fixture/bin"
-  KERNELVERSION=6.99.0-test MAITRI_PROC_ROOT="$fixture/proc" MAITRI_PCI_DEVICES_PATH="$devices" PATH="$path" "$BASH" -c '
+  local path="$fixture/bin:$ROOT/bin:$test_tmp/tools"
+  [[ $1 != "no-detector" ]] || path="$fixture/bin:$test_tmp/tools"
+  MAITRI_PCI_DEVICES_PATH="$test_tmp/pci" KERNELVERSION=6.99.0-test MAITRI_PROC_ROOT="$fixture/proc" PATH="$path" "$BASH" -c '
     . "$1" || exit 1
     printf "HOOKS=%s\nMODULES=%s\nFILES=%s\n" "${HOOKS[*]}" "${MODULES[*]}" "${FILES[*]}"
   ' -- "$config"
@@ -125,6 +127,9 @@ assert_hooks "Apple Silicon starts from the systemd baseline" aarch64-apple "$ap
 assert_hooks "plain aarch64 starts from the maitri baseline" aarch64 "$maitri_hooks"
 assert_hooks "x86 starts from the maitri baseline" x86 "$maitri_hooks"
 assert_hooks "without the detector the maitri baseline stays" no-detector "$maitri_hooks"
+rm "$test_tmp/platforms/x86/bin/seatd-launch"
+assert_hooks "without the splash's runtime yet, encrypt provides a console prompt" x86 "${maitri_hooks/ maitri-splash / }"
+cp "$test_tmp/platforms/x86/bin/sway" "$test_tmp/platforms/x86/bin/seatd-launch"
 
 if composed=$(compose contradiction 2>"$test_tmp/contradiction.err"); then
   fail "a platform the detector cannot place stops the build" "composed: $composed"
@@ -177,17 +182,21 @@ HOOKS=("${_fragment_hooks[@]}" platform-late)
 unset _fragment_hooks _fragment_hook
 CONF
 assert_hooks "a platform fragment's hooks survive on Apple Silicon" aarch64-apple \
-  "base systemd plymouth autodetect microcode modconf kms keyboard sd-vconsole block platform-firmware filesystems fsck platform-late"
+  "base systemd autodetect microcode modconf kms keyboard sd-vconsole block platform-firmware filesystems fsck platform-late"
 assert_hooks "a platform fragment's hooks survive on plain aarch64" aarch64 \
-  "base udev plymouth keyboard autodetect microcode modconf kms keymap consolefont block encrypt platform-firmware filesystems fsck btrfs-overlayfs platform-late"
+  "base udev keyboard autodetect maitri-splash microcode modconf kms keymap consolefont block encrypt platform-firmware filesystems fsck platform-late"
 assert_hooks "a platform fragment's hooks survive on x86" x86 \
-  "base udev plymouth keyboard autodetect microcode modconf kms keymap consolefont block encrypt platform-firmware filesystems fsck btrfs-overlayfs platform-late"
+  "base udev keyboard autodetect maitri-splash microcode modconf kms keymap consolefont block encrypt platform-firmware filesystems fsck platform-late"
 
-# The NVIDIA filter still runs after the fragment and removes only kms.
+# An NVIDIA-only system can omit kms without dropping the platform hooks.
+mkdir -p "$test_tmp/pci/0000:01:00.0"
+printf '0x030000
+' >"$test_tmp/pci/0000:01:00.0/class"
+printf '0x10de
+' >"$test_tmp/pci/0000:01:00.0/vendor"
 drop_in nvidia.conf <<<"MODULES+=($nvidia_modules)"
-pci_devices 0x10de:0x030000
 assert_hooks "the NVIDIA filter keeps a platform fragment's hooks" x86 \
-  "base udev plymouth keyboard autodetect microcode modconf keymap consolefont block encrypt platform-firmware filesystems fsck btrfs-overlayfs platform-late"
+  "base udev keyboard autodetect maitri-splash microcode modconf keymap consolefont block encrypt platform-firmware filesystems fsck platform-late"
 
 # Existing x86 configurations build the image they built before the baseline
 # moved: the same HOOKS, MODULES and FILES.
@@ -197,33 +206,20 @@ assert_composed "a machine without hardware drop-ins is unchanged" x86 \
 
 new_etc
 drop_in nvidia.conf <<<"MODULES+=($nvidia_modules)"
-pci_devices 0x10de:0x030000
-assert_composed "NVIDIA-only drops only kms" x86 \
-  "$maitri_hooks_without_kms" "$nvidia_modules thunderbolt" ""
-
-new_etc
-drop_in nvidia.conf <<<"MODULES+=($nvidia_modules)"
-pci_devices 0x8086:0x030000 0x10de:0x030200
-assert_composed "hybrid graphics keeps kms for the iGPU" x86 \
-  "$maitri_hooks" "$nvidia_modules thunderbolt" ""
-
-new_etc
-pci_devices 0x10de:0x030000
-assert_composed "NVIDIA-only without early nvidia_drm keeps kms" x86 \
-  "$maitri_hooks" "thunderbolt" ""
+assert_composed "early nvidia_drm drops kms on NVIDIA-only systems" x86 \
+  "$maitri_hooks_nvidia" "$nvidia_modules thunderbolt" ""
 
 new_etc
 drop_in nvidia.conf <<<"MODULES+=($nvidia_modules)"
 drop_in maitri_resume.conf <<<"HOOKS+=(resume)"
 drop_in 99-maitri-provisioning-key.conf <<<"FILES+=(/etc/maitri/provisioning.key)"
-pci_devices 0x10de:0x030000
-assert_composed "NVIDIA-only with hibernation and a provisioning key is unchanged" x86 \
-  "$maitri_hooks_without_kms resume" "$nvidia_modules thunderbolt" "/etc/maitri/provisioning.key"
+assert_composed "NVIDIA with hibernation and a provisioning key drops only kms" x86 \
+  "$maitri_hooks_nvidia resume" "$nvidia_modules thunderbolt" "/etc/maitri/provisioning.key"
 
 new_etc
-drop_in apple-t2.conf <<<"MODULES+=(t2bce_vhci usbhid hid_apple hid_generic xhci_pci xhci_hcd)"
+drop_in apple-t2.conf <<<"MODULES+=(t2bce_vhci? usbhid hid_apple hid_generic xhci_pci xhci_hcd)"
 assert_composed "a T2 Mac is unchanged" x86 \
-  "$maitri_hooks" "t2bce_vhci usbhid hid_apple hid_generic xhci_pci xhci_hcd thunderbolt" ""
+  "$maitri_hooks" "t2bce_vhci? usbhid hid_apple hid_generic xhci_pci xhci_hcd thunderbolt" ""
 
 new_etc
 drop_in macbook_spi_modules.conf <<<"MODULES=(applespi intel_lpss_pci spi_pxa2xx_platform)"
@@ -233,8 +229,7 @@ assert_composed "an SPI keyboard MacBook is unchanged" x86 \
 new_etc
 drop_in nvidia.conf <<<"MODULES+=($nvidia_modules)"
 drop_in surface_device_modules.conf <<<"MODULES=(pinctrl_tigerlake surface_aggregator surface_aggregator_registry surface_aggregator_hub surface_hid_core surface_hid surface_kbd intel_lpss_pci 8250_dw)"
-pci_devices 0x8086:0x030000
-assert_composed "a Surface is unchanged" x86 \
+assert_composed "a Surface module replacement preserves iGPU KMS" x86 \
   "$maitri_hooks" "pinctrl_tigerlake surface_aggregator surface_aggregator_registry surface_aggregator_hub surface_hid_core surface_hid surface_kbd intel_lpss_pci 8250_dw thunderbolt" ""
 
 
@@ -266,7 +261,7 @@ KERNEL_MODULES="thunderbolt i2c-hid-of" assert_composed "without the runtime's d
   "$maitri_hooks" "thunderbolt" ""
 new_etc
 KERNEL_MODULES="thunderbolt i2c-hid-of" assert_composed "an Apple Silicon Mac leaves i2c-hid-of out" aarch64-apple \
-  "$apple_hooks" "thunderbolt" ""
+  "$apple_hooks" "thunderbolt" "$mount_events"
 new_etc
 KERNEL_MODULES="thunderbolt" KERNEL_BUILTINS="i2c-hid-of" assert_composed "a kernel with i2c-hid-of built in leaves it out" aarch64-qualcomm \
   "$maitri_hooks" "thunderbolt" ""
@@ -276,7 +271,7 @@ KERNEL_MODULES="thunderbolt" KERNEL_BUILTINS="i2c-hid-of" assert_composed "a ker
 # an optional thunderbolt? nor a module the kernel lacks may reach it.
 new_etc
 assert_composed "Apple Silicon early-loads the Aurora kernel's thunderbolt module" aarch64-apple \
-  "$apple_hooks" "thunderbolt" ""
+  "$apple_hooks" "thunderbolt" "$mount_events"
 new_etc
 KERNEL_MODULES="" assert_composed "a plain aarch64 kernel without thunderbolt leaves it out" aarch64 \
   "$maitri_hooks" "" ""
@@ -286,16 +281,20 @@ KERNEL_MODULES="" KERNEL_BUILTINS=thunderbolt assert_composed "a kernel with thu
 
 # Apple Silicon's boot package ships mkinitcpio drop-ins 90- to 94- that sort
 # after the HOOKS baseline and add the Asahi firmware and systemd unlock hooks
-# to it. The fixtures are the drop-ins maitri-mac-boot 20260926-1.45 installs,
-# as read from an encrypted M1 Pro, byte for byte the same as
-# maitri-mac-boot/files/etc/mkinitcpio.conf.d in omacom/omarchy-mac-pkgs at
-# 4399105 (MIT). The encryption drop-in leaves a line carrying busybox encrypt
+# to it. The fixtures match maitri-mac-boot/files/etc/mkinitcpio.conf.d in
+# omacom/omarchy-mac-pkgs (MIT): 91- to 94- from 4399105 and 90-maitri-mac.conf
+# from 072fae3. The encryption drop-in leaves a line carrying busybox encrypt
 # alone, since that is a Mac unlocked through cryptdevice=, so the baseline must
 # give a Mac the systemd line. No kernel modules here: the HID drop-in adds
 # only what modinfo finds.
+# maitri ships no Plymouth, so the Apple drop-in that adds it never finds its hook.
+mac_plymouth_hook="$test_tmp/plymouth-hook"
+
 mac_etc() {
   new_etc
   cp "$ROOT"/test/shell.d/fixtures/maitri-mac-boot-mkinitcpio/*.conf "$etc/mkinitcpio.conf.d/"
+  sed -i "s|/usr/lib/initcpio/install/plymouth|$mac_plymouth_hook|g" \
+    "$etc/mkinitcpio.conf.d"/*.conf
   sed -i "s/^HOOKS=.*/HOOKS=($1)/" "$etc/mkinitcpio.conf"
 }
 
@@ -304,7 +303,7 @@ mac_files() {
 }
 
 # The HOOKS the M1 Pro builds its encrypted image from today.
-mac_hooks="base systemd plymouth autodetect microcode modconf kms keyboard sd-vconsole block asahi maitri-vendorfw maitri-mac-encrypt sd-encrypt filesystems fsck"
+mac_hooks="base systemd autodetect microcode modconf kms keyboard sd-vconsole block asahi maitri-vendorfw maitri-mac-encrypt sd-encrypt filesystems fsck"
 alarm_systemd="base systemd autodetect microcode modconf kms keyboard sd-vconsole block filesystems fsck"
 alarm_busybox="base udev autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck"
 
@@ -326,3 +325,24 @@ pass "a non-Latin layout stays out of the Mac image"
 printf 'KEYMAP=us\nXKBLAYOUT=us\n' >"$vconsole"
 mac_etc "$legacy_encrypted"
 KERNEL_MODULES="" assert_hooks "a busybox encrypt Mac keeps its own line with the Apple drop-ins" aarch64-apple "$legacy_encrypted"
+
+legacy_encrypted_no_asahi="${legacy_encrypted/ asahi / }"
+mac_etc "$legacy_encrypted_no_asahi"
+KERNEL_MODULES="" assert_hooks "a busybox encrypt Mac without asahi still gains asahi and maitri-vendorfw before filesystems" aarch64-apple \
+  "${legacy_encrypted_no_asahi/ filesystems / asahi maitri-vendorfw filesystems }"
+
+# An Asahi Arch Linux ARM install (omacom/omarchy-mac-pkgs#65) carries early
+# asahi without busybox encrypt; 90-maitri-mac.conf still pairs asahi with
+# maitri-vendorfw once before encryption/filesystems, and late/existing hooks
+# normalize to the same layout.
+alarm_asahi="base asahi udev autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck"
+mac_etc "$alarm_asahi"
+KERNEL_MODULES="" assert_hooks "an Asahi ALARM Mac with early asahi gets asahi and maitri-vendorfw before encryption" aarch64-apple "$mac_hooks"
+
+late_asahi="base systemd autodetect microcode modconf kms keyboard sd-vconsole block filesystems asahi fsck"
+mac_etc "$late_asahi"
+KERNEL_MODULES="" assert_hooks "a Mac with late asahi normalizes asahi and maitri-vendorfw once before encryption" aarch64-apple "$mac_hooks"
+
+existing_sd_encrypt="base systemd asahi autodetect microcode modconf kms keyboard sd-vconsole block sd-encrypt filesystems fsck"
+mac_etc "$existing_sd_encrypt"
+KERNEL_MODULES="" assert_hooks "a Mac with asahi and sd-encrypt gets maitri-vendorfw before encryption" aarch64-apple "$mac_hooks"

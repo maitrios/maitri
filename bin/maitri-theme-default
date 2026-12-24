@@ -1,0 +1,24 @@
+#!/bin/bash
+
+# maitri:summary=Print the theme a new user starts on
+# maitri:hidden=true
+
+# A theme made for this computer (one whose `hardware` file matches it) comes
+# before the default theme in the global profile.
+
+shopt -s nullglob
+
+default_theme=""
+for hardware in "$MAITRI_PATH"/themes/*/hardware; do
+  theme=${hardware%/hardware}
+  theme=${theme##*/}
+  if [[ -z $default_theme ]] && maitri-theme-available "$theme"; then
+    default_theme=$theme
+  fi
+done
+
+if [[ -z $default_theme ]]; then
+  default_theme=$(<"$MAITRI_PATH/default/regions/global/theme")
+fi
+
+echo "$default_theme"

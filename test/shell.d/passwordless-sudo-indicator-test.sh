@@ -18,7 +18,7 @@ press(button, revoke)
 assert(launched.length === 0, 'repeat clicks during revocation cannot open the enable flow')
 revoke.running = false
 press(button, revoke)
-assertDeepEqual(launched, ['maitri-launch-floating-terminal-with-presentation maitri-sudo-passwordless'], 'inactive click still opens interactive setup')
+assert(!revoke.running && launched.length === 0, 'inactive click does not open interactive setup or revoke')
 JS
 
 # Run the public grant flows against the fixture's stand-ins and check the

@@ -1,0 +1,16 @@
+#!/bin/bash
+# Start the real-root splash compositor after the graphical sessions release
+# their seat. Its single client draws the same image as the desktop cover.
+
+set -euo pipefail
+
+export HOME="$RUNTIME_DIRECTORY"
+export XDG_RUNTIME_DIR="$RUNTIME_DIRECTORY"
+export WLR_RENDERER=pixman
+export WLR_LIBINPUT_NO_DEVICES=1
+export QT_QPA_PLATFORM=wayland
+export QT_QUICK_BACKEND=software
+export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+
+chvt 63
+exec seatd-launch -- sway --config /usr/share/maitri/default/splash/shutdown-sway.conf

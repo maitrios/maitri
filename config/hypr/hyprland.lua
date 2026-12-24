@@ -9,6 +9,9 @@ dofile((os.getenv("MAITRI_PATH") or "/usr/share/maitri") .. "/default/hypr/boots
 -- Or disable only bindings for maitri's preinstalled apps/web apps while
 -- keeping core window-manager bindings:
 -- maitri_preinstalled_bindings = false
+--
+-- Disable maitri's default touchpad gestures. Add your own in hypr/input.lua.
+-- maitri_default_gestures = false
 
 -- Load maitri defaults.
 require("default.hypr.maitri")

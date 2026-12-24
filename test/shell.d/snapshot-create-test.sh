@@ -30,6 +30,9 @@ echo 4.0.0
 STUB
 chmod +x "$fake_bin/maitri-version"
 
+printf '#!/bin/bash\necho limine\n' >"$fake_bin/maitri-boot-backend"
+chmod +x "$fake_bin/maitri-boot-backend"
+
 # Snapper with no configs: list-configs prints only the CSV header.
 cat >"$fake_bin/snapper" <<'STUB'
 #!/bin/bash
@@ -44,7 +47,7 @@ chmod +x "$fake_bin/snapper"
 # an unconfigured Snapper has to fail loudly instead of passing for a backup.
 : >"$test_tmp/calls.log"
 set +e
-stderr=$(TEST_LOG="$test_tmp/calls.log" PATH="$fake_bin:$PATH" \
+stderr=$(TEST_LOG="$test_tmp/calls.log" PATH="$fake_bin:$ROOT/bin:$PATH" \
   bash "$snapshot" create 2>&1 >/dev/null)
 status=$?
 set -e
@@ -67,7 +70,7 @@ STUB
 chmod +x "$fake_bin/snapper"
 
 : >"$test_tmp/calls.log"
-TEST_LOG="$test_tmp/calls.log" PATH="$fake_bin:$PATH" \
+TEST_LOG="$test_tmp/calls.log" PATH="$fake_bin:$ROOT/bin:$PATH" \
   bash "$snapshot" create >/dev/null
 
 grep -qFx 'snapper -c root create -c number -d 4.0.0' "$test_tmp/calls.log" ||
@@ -75,6 +78,19 @@ grep -qFx 'snapper -c root create -c number -d 4.0.0' "$test_tmp/calls.log" ||
 grep -qFx 'snapper -c root cleanup number' "$test_tmp/calls.log" ||
   fail "snapshot create prunes older snapshots"
 pass "snapshot create snapshots every configured Snapper config"
+
+cat >"$fake_bin/limine-snapper-restore" <<'STUB'
+#!/bin/bash
+printf 'limine-snapper-restore\n' >>"$TEST_LOG"
+STUB
+chmod +x "$fake_bin/limine-snapper-restore"
+
+: >"$test_tmp/calls.log"
+TEST_LOG="$test_tmp/calls.log" PATH="$fake_bin:$ROOT/bin:$PATH" \
+  bash "$snapshot" restore
+grep -Fxq 'limine-snapper-restore' "$test_tmp/calls.log" ||
+  fail "snapshot restore delegates to Limine" "$(cat "$test_tmp/calls.log")"
+pass "snapshot restore delegates to Limine"
 
 # Snapper being deliberately absent is the one skip that stays quiet, and the
 # update has to keep treating it as such.
@@ -85,7 +101,7 @@ STUB
 chmod +x "$fake_bin/maitri-cmd-missing"
 
 set +e
-TEST_LOG="$test_tmp/calls.log" PATH="$fake_bin:$PATH" \
+TEST_LOG="$test_tmp/calls.log" PATH="$fake_bin:$ROOT/bin:$PATH" \
   bash "$snapshot" create >/dev/null 2>&1
 status=$?
 set -e

@@ -1,6 +1,7 @@
 #!/bin/bash
 
-# maitri:summary=Enable, disable, or toggle the touch functionality of the screen
-# maitri:args=[on|off|toggle]
+# maitri:summary=Enable, disable, or toggle the touchscreen (the old name of maitri-device-touchscreen).
+# maitri:hidden=true
 
-exec maitri-toggle-input-device touchscreen "${1:-toggle}"
+# Kept for bindings, menus and scripts that still call it by this name.
+exec maitri-device-touchscreen "$@"

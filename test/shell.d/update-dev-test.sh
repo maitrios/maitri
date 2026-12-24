@@ -44,7 +44,7 @@ case "$1" in
     ;;
   config)
     case "$2" in
-      remote.origin.url) echo https://github.com/omacom/omarchy.git ;;
+      remote.origin.url) echo https://github.com/maitrios/maitri.git ;;
       remote.origin.promisor) [[ ${TEST_GIT_PROMISOR:-no} == "yes" ]] && echo true ;;
       *) exit 1 ;;
     esac
@@ -61,6 +61,11 @@ case "$1" in
 esac
 SH
 chmod +x "$stub_bin/git"
+cat >"$stub_bin/maitri-i18n" <<'SH'
+#!/bin/bash
+printf '%s\n' "$1"
+SH
+chmod +x "$stub_bin/maitri-i18n"
 
 run_dev_update() {
   MAITRI_PATH="$1" \

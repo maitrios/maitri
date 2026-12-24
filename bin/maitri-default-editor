@@ -1,8 +1,8 @@
 #!/bin/bash
 
 # maitri:summary=Set the default editor used by maitri-launch-editor
-# maitri:args=[code|cursor|zed|sublime_text|helix|vim|emacs|nvim]
-# maitri:examples=maitri default editor | maitri default editor code | maitri default editor helix
+# maitri:args=[plain|code|cursor|zed|sublime_text|helix|vim|emacs|nvim]
+# maitri:examples=maitri default editor | maitri default editor plain | maitri default editor helix
 
 installing=false
 if [[ ${1:-} == "--install" ]]; then
@@ -25,6 +25,7 @@ if (($# == 0)); then
 fi
 
 case "$1" in
+plain) selection="plain"; editor="plain"; name="Plain"; glyph= ;;
 code) selection="code"; editor="code"; name="VSCode"; glyph= ;;
 cursor) selection="cursor"; editor="cursor"; name="Cursor"; glyph= ;;
 zed | zeditor) selection="zed"; editor="zeditor"; name="Zed"; glyph= ;;
@@ -34,7 +35,7 @@ vim) selection="vim"; editor="vim"; name="Vim"; glyph= ;;
 emacs) selection="emacs"; editor="emacs"; name="Emacs"; glyph= ;;
 nvim) selection="nvim"; editor="nvim"; name="Neovim"; glyph= ;;
 *)
-  echo "Usage: maitri-default-editor <code|cursor|zed|sublime_text|helix|vim|emacs|nvim>"
+  echo "Usage: maitri-default-editor <plain|code|cursor|zed|sublime_text|helix|vim|emacs|nvim>"
   exit 1
   ;;
 esac
@@ -44,19 +45,26 @@ if maitri-cmd-missing "$editor"; then
     exec maitri-launch-floating-terminal-with-presentation maitri-default-editor --install "$selection"
   else
     case "$selection" in
+    plain) echo "Installing $name..."; maitri-pkg-add plain ;;
     code) maitri-install-editor-vscode ;;
-    cursor) maitri-pkg-add cursor-bin ;;
+    cursor) echo "Installing $name..."; maitri-pkg-add cursor-bin ;;
     zed) maitri-install-editor-zed ;;
-    sublime_text) maitri-pkg-add sublime-text-4 ;;
+    sublime_text) echo "Installing $name..."; maitri-pkg-add sublime-text-4 ;;
     helix) maitri-install-editor-helix ;;
-    vim) maitri-pkg-add vim ;;
+    vim) echo "Installing $name..."; maitri-pkg-add vim ;;
     emacs) maitri-install-editor-emacs ;;
-    nvim) maitri-pkg-add neovim ;;
+    nvim) echo "Installing $name..."; maitri-pkg-add neovim ;;
     esac || exit 1
   fi
 fi
 
 mkdir -p "$(dirname "$editor_file")"
 printf '%s\n' "$editor" >"$editor_file"
+
+# Files and other apps open a text file with what mimeapps.list names for
+# its type, not maitri's own default. Point every text type at the editor
+# handler, which opens the editor recorded above, so the choice made here is
+# the one every app follows.
+maitri-cmd-editor-mimetypes
 
 maitri-notification-send -g $glyph "$(maitri-i18n default.editorSet "$name")"

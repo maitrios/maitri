@@ -11,15 +11,36 @@ remaining_height=$(jq -r --arg name "$remaining_monitor" '.[] | select(.name == 
 # the remaining display, so a mapped but misplaced menu cannot pass recovery.
 tall_height=$((remaining_height * 2 + 1600))
 virtual_monitor=""
+config_file="$HOME/.config/maitri/shell.json"
+config_backup=$(mktemp)
+config_existed=0
+if [[ -f $config_file ]]; then
+  cp "$config_file" "$config_backup"
+  config_existed=1
+else
+  cp "$MAITRI_PATH/config/maitri/shell.json" "$config_backup"
+fi
 
 cleanup() {
   maitri-shell shell hide maitri.menu >/dev/null 2>&1 || true
+  if ((config_existed)); then
+    cat "$config_backup" >"$config_file"
+  else
+    rm -f "$config_file"
+  fi
+  maitri-shell shell reloadConfig >/dev/null 2>&1 || true
+  rm -f "$config_backup"
   if [[ -n $virtual_monitor ]]; then
     hyprctl output remove "$virtual_monitor" >/dev/null 2>&1 || true
   fi
   hyprctl dispatch "hl.dsp.focus({ monitor = \"$remaining_monitor\" })" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
+
+# This regression exercises Quickshell's overlay recovery directly.
+mkdir -p "$(dirname "$config_file")"
+jq '.disabledPlugins = ((.disabledPlugins // []) - ["maitri.menu"])' "$config_backup" >"$config_file"
+maitri-shell shell reloadConfig >/dev/null
 
 find_virtual_monitor() {
   virtual_monitor=$(hyprctl -j monitors | jq -r --argjson previous "$original_monitors" '[.[].name | select(. as $name | $previous | map(.name) | index($name) == null)][0] // empty')

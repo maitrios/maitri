@@ -78,3 +78,26 @@ if MAITRI_IMAGE_ROOT="$test_tmp/acpi" "$match" asus,zenbook-a16-ux3607oa microso
   fail "hw-match-device-tree reads no live device tree when an image root is named"
 fi
 pass "hw-match-device-tree follows the fixture roots"
+
+# A theme with a `hardware` file is offered, and is the starting theme, only on
+# the machine that file names.
+theme_repo="$test_tmp/theme-repo"
+bluechip="$test_tmp/bluechip"
+mkdir -p "$bluechip/proc/device-tree" "$test_tmp/home/.config/maitri/themes/device-theme" \
+  "$theme_repo/themes/device-theme" "$theme_repo/default/regions/global"
+ln -s "$ROOT/themes/amethyst" "$theme_repo/themes/amethyst"
+cp "$ROOT/default/regions/global/theme" "$theme_repo/default/regions/global/theme"
+printf '%s\n' anduril,bluechip >"$theme_repo/themes/device-theme/hardware"
+printf '%s\0' anduril,bluechip qcom,glymur >"$bluechip/proc/device-tree/compatible"
+
+theme_command() {
+  HOME="$test_tmp/home" MAITRI_PATH="$theme_repo" PATH="$ROOT/bin:$PATH" MAITRI_PROC_ROOT="$1/proc" \
+    "$ROOT/bin/maitri-theme-$2" "${@:3}"
+}
+
+[[ $(theme_command "$bluechip" list) == *"Device Theme"* ]] || fail "maitri-theme-list offers a theme on the hardware it names"
+[[ $(theme_command "$bluechip" default) == device-theme ]] || fail "maitri-theme-default starts a machine on the theme made for it"
+[[ $(theme_command "$surface" list --folders) == amethyst ]] ||
+  fail "maitri-theme-list hides a theme made for other hardware even with a user overlay"
+[[ $(theme_command "$surface" default) == Amethyst ]] || fail "maitri-theme-default falls back to Amethyst on other hardware"
+pass "a theme made for one machine is offered and seeded only there"

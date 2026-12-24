@@ -9,31 +9,22 @@ set -e
 
 echo "Installing Xbox controller Bluetooth support..."
 
-# Install xpadneo to ensure controllers work out of the box
+# maitri runs the stock kernel, so xpadneo always comes from DKMS; upstream's prebuilt module for its own kernel isn't taken.
 maitri-pkg-add xpadneo-dkms
 
-# Prevent xpad/xpadneo driver conflict
-echo blacklist xpad | sudo tee /etc/modprobe.d/blacklist-xpad.conf >/dev/null
+# Load xpadneo for Bluetooth controllers while keeping xpad available for USB controllers
 echo hid_xpadneo | sudo tee /etc/modules-load.d/xpadneo.conf >/dev/null
 
-# Ensure user is in the input group (controllers need it)
-needs_reboot=false
-if ! id -nG "$USER" | grep -qw input; then
-  sudo usermod -aG input "$USER"
-  needs_reboot=true
-fi
+# BLE controllers discard a pairing that doesn't include the host's identity key
+maitri-apply-bluetooth-privacy
 
-# Swap drivers in the running kernel so a reboot isn't needed otherwise
-if lsmod | grep -q '^xpad '; then
-  sudo modprobe -r xpad 2>/dev/null || needs_reboot=true
-fi
+# Controllers need no input group: uaccess gives the active seat's user the joystick
+# nodes, while input would let any process they run read and inject keystrokes.
 
-if $needs_reboot; then
-  gum confirm --affirmative "$(maitri-i18n common.yes)" --negative "$(maitri-i18n common.no)" "$(maitri-i18n xbox.rebootNeeded)" && sudo reboot now
-  exit 0
+# After a kernel update without a reboot, the module exists only for the kernel that has not booted yet.
+if ! sudo modprobe hid_xpadneo; then
+  echo "Reboot to load the Xbox controller driver."
 fi
-
-sudo modprobe hid_xpadneo
 
 echo ""
 echo "Now you can pair your Xbox controller with Bluetooth using Super + Ctrl + B."

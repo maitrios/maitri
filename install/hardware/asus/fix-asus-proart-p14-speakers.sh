@@ -7,5 +7,5 @@
 # have it.
 
 if maitri-hw-match "H7407BA"; then
-  maitri-pkg-add asus-proart-p14-speaker-firmware
+  maitri-pkg-add asus-proart-p14-audio
 fi

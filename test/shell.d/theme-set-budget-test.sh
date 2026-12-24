@@ -69,7 +69,7 @@ for tool in awk base64 basename cat chmod cksum cmp cp cut date dirname env find
 done
 
 for name in hyprctl maitri-shell pkill killall maitri-theme-set-browser-policy \
-  maitri-theme-set-herdr-machines maitri-theme-bg-cache maitri-hook; do
+  maitri-theme-set-splash-colors maitri-theme-set-herdr-machines maitri-theme-bg-cache maitri-hook; do
   stub "$name"
 done
 # Never escalate: the browser policy hook would rewrite the system's policy.

@@ -8,5 +8,5 @@ if maitri-hw-fingerprint && [[ ! -f /etc/pam.d/maitri-lock-fingerprint ]] &&
   maitri-done ensure fingerprint-setup-invitation; then
   maitri-notification-send -u critical -g 󰈷 "$(maitri-i18n firstRun.fingerprintTitle)" \
     "$(maitri-i18n firstRun.fingerprintBody)" \
-    --exec maitri-launch-floating-terminal-with-presentation maitri-setup-security-fingerprint
+    --exec maitri-setup-security-fingerprint
 fi

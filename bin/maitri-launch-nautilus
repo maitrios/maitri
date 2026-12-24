@@ -1,5 +1,6 @@
 #!/bin/bash
 
-# maitri:summary=Launch Files
+# maitri:summary=Launch Files (the old name, kept for personal bindings)
+# maitri:hidden=true
 
-exec setsid uwsm-app -- nautilus --new-window
+exec maitri-launch-files "$@"

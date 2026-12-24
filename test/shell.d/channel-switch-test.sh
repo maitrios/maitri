@@ -65,6 +65,40 @@ for channel in stable edge dev; do
   pass "$channel runs the refresh hook before the transaction and hands off to one update authorization"
 done
 
+# Test the real channel-to-renderer path on installations with old markers.
+mkdir -p "${MAITRI_REGION_FILE%/*}"
+for retired_region in cn unknown; do
+  reset_boundary
+  printf '%s\n' "$retired_region" >"$MAITRI_REGION_FILE"
+  run_channel dev || fail "dev switch with region $retired_region" "$(<"$boundary_tmp/output")"
+  grep -Fxq "Package region $retired_region is no longer supported. Using Global package mirrors." "$boundary_tmp/output" ||
+    fail "dev switch explains the Global fallback for $retired_region" "$(<"$boundary_tmp/output")"
+  assert_channel_order
+done
+rm "$MAITRI_REGION_FILE"
+pass "dev switches with retired or unknown region markers using the Global mirrors"
+
+# sudo remembers a password per terminal, and script(1) opens a new one: the
+# switch starts the update's log before its first sudo, and the update stays in it.
+cat >"$SUDO_TEST_ROOT/bin/script" <<'STUB'
+#!/bin/bash
+printf 'step:script %s\n' "${@: -1}" >>"$SUDO_TEST_LOG"
+exec /usr/bin/bash -c "$2"
+STUB
+chmod +x "$SUDO_TEST_ROOT/bin/script"
+reset_boundary
+MAITRI_UPDATE_LOGGED='' run_channel stable || fail "an unlogged stable switch failed" "$(<"$boundary_tmp/output")"
+assert_channel_order
+python3 - "$SUDO_TEST_LOG" <<'PY' || fail "the switch and its update share one log" "$(<"$SUDO_TEST_LOG")"
+import sys
+events = open(sys.argv[1]).read().splitlines()
+scripts = [i for i, event in enumerate(events) if event.startswith('step:script ')]
+assert len(scripts) == 1 and events[scripts[0]] == 'step:script /tmp/maitri-update.log', events
+assert scripts[0] < next(i for i, event in enumerate(events) if event.startswith('sudo ')), events
+PY
+rm "$SUDO_TEST_ROOT/bin/script"
+pass "an unlogged switch logs before its first sudo, so its update asks for the password no second time"
+
 # maitri builds no ARM packages yet (maitrios/maitri#7), so every ARM platform
 # refuses every channel before anything changes, the dev confirmation included.
 for platform in aarch64 aarch64-apple; do
