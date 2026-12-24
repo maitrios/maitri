@@ -21,7 +21,7 @@ Each `maitri default` command prints the current choice when run without an argu
 
 `xdg-mime default` writes `~/.config/mimeapps.list`, which overrides maitri's defaults in `/usr/share/applications/mimeapps.list`. Leave `~/.config/hyprland-mimeapps.list` alone: it routes web links through `maitri-browser.desktop`, which opens them in whichever browser is the default.
 
-maitri also ships Omacalc, Omacut (video trimming), Hype (presentations), Monologue (webcam recording), Signed (PDF signing), Obsidian, LibreOffice, Pinta, LocalSend, Fantasi (image and media models), Flowtunes (endless music from the local music model), btop (Activity), and the web apps shipped for the selected region. `maitri menu keybindings --print` shows which of them have hotkeys.
+maitri also ships Omacalc, Omacut (video trimming), Hype (presentations), Monologue (webcam recording), Signed (PDF signing), Obsidian, LibreOffice, LocalSend, Fantasi (image and media models), Flowtunes (endless music from the local music model), btop (Activity), and the web apps shipped for the selected region. `maitri menu keybindings --print` shows which of them have hotkeys.
 
 ## Web Apps and TUIs
 

@@ -39,7 +39,7 @@ LM Studio and T3 Code.
 
 ## GUI apps
 
-Nautilus · Obsidian · LibreOffice · Kdenlive · OBS Studio · Pinta · Xournal++ · Evince · imv · mpv ·
+Nautilus · Obsidian · LibreOffice · Kdenlive · OBS Studio · Xournal++ · Evince · imv · mpv ·
 Spotify · Signal · 1Password · LocalSend · omawrite · omacalc · omacut · cliamp · aether
 
 ## Optional installs from the menu
