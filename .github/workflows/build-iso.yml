@@ -36,6 +36,8 @@ jobs:
       contents: write
       id-token: write
       attestations: write
+    env:
+      MAITRI_GATEWAY: ${{ vars.MAITRI_GATEWAY_URL }}
     steps:
       - name: Resolve build ref and channel
         id: ref
@@ -61,13 +63,37 @@ jobs:
             fi
           fi
 
+      # Once maitri-pkgs is private the [maitri] channels are read through pkgs.maitri.k7.dev, with a token the
+      # gateway swaps for this job's OIDC token (POST /auth/ci). It lasts a few hours and is revoked at the end.
+      # Without MAITRI_GATEWAY_URL the build reads the GitHub releases, as it did while the repos were public.
+      - name: Sign in to the package gateway
+        id: gateway
+        if: env.MAITRI_GATEWAY != ''
+        run: |
+          oidc=$(curl -fsS --retry 3 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$MAITRI_GATEWAY" | jq -r .value)
+          echo "::add-mask::$oidc"
+          token=$(jq -n --arg t "$oidc" '{oidc_token: $t}' |
+            curl -fsS --retry 3 -X POST -H 'Content-Type: application/json' --data-binary @- "$MAITRI_GATEWAY/auth/ci" |
+            jq -r .token)
+          [[ $token == mtr_* ]] || { echo "::error::the package gateway gave no token"; exit 1; }
+          echo "::add-mask::$token"
+          echo "token=$token" >>"$GITHUB_OUTPUT"
+
       - name: Wait for the maitri package on the channel
         if: steps.ref.outputs.publish == 'true'
+        env:
+          TOKEN: ${{ steps.gateway.outputs.token }}
         run: |
           tag="${{ steps.ref.outputs.ref }}"; want="${tag#v}"
           db="https://github.com/maitrios/maitri-pkgs/releases/download/stable/maitri.db.tar.gz"
+          auth=()
+          if [[ -n $TOKEN ]]; then
+            db="$MAITRI_GATEWAY/stable/maitri.db.tar.gz"
+            auth=(-u "maitri:$TOKEN")
+          fi
           for attempt in $(seq 1 40); do
-            have=$(curl -fsSL "$db?nocache=$(date +%s)" 2>/dev/null | tar -xzO --wildcards 'maitri-[0-9]*/desc' 2>/dev/null | awk '/^%VERSION%$/ { getline; print; exit }' || true)
+            have=$(curl -fsSL "${auth[@]}" "$db?nocache=$(date +%s)" 2>/dev/null | tar -xzO --wildcards 'maitri-[0-9]*/desc' 2>/dev/null | awk '/^%VERSION%$/ { getline; print; exit }' || true)
             if [[ ${have%%-*} == "$want" ]]; then echo "stable carries maitri $have"; exit 0; fi
             echo "stable carries maitri ${have:-nothing}; waiting for $want ($attempt/40)"
             sleep 30
@@ -102,6 +128,32 @@ jobs:
         with:
           ref: ${{ steps.ref.outputs.ref }}
 
+      # The builder reads [maitri] from iso/configs/pacman-online-<channel>.conf. With a gateway token, a copy of
+      # iso/configs gets the [maitri] section pointed at the gateway. Only those top-level pacman configs change,
+      # never anything under airootfs/, so the token can't end up in the image.
+      - name: Point the build's pacman at the gateway
+        id: configs
+        env:
+          TOKEN: ${{ steps.gateway.outputs.token }}
+          CHANNEL: ${{ steps.ref.outputs.channel }}
+        run: |
+          if [[ -z $TOKEN ]]; then
+            echo "dir=$PWD/iso/configs" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+          configs="$RUNNER_TEMP/iso-configs"
+          cp -a iso/configs "$configs"
+          server="https://maitri:$TOKEN@${MAITRI_GATEWAY#https://}/$CHANNEL"
+          for conf in "$configs"/pacman-online-*.conf; do
+            awk -v server="Server = $server" '
+              /^\[/ { in_maitri = ($0 == "[maitri]"); if (in_maitri) { print; print server; next } }
+              in_maitri && /^[[:space:]]*(Server|Include)[[:space:]]*=/ { next }
+              { print }' "$conf" >"$conf.new"
+            mv "$conf.new" "$conf"
+          done
+          if grep -rqF "$TOKEN" "$configs/airootfs"; then echo "::error::the gateway token is under airootfs"; exit 1; fi
+          echo "dir=$configs" >>"$GITHUB_OUTPUT"
+
       - name: Build ISO (archiso inside an Arch container)
         id: build
         run: |
@@ -111,7 +163,7 @@ jobs:
             -e MAITRI_MIRROR="${{ steps.ref.outputs.channel }}" \
             -e HOST_UID="$(id -u)" \
             -e HOST_GID="$(id -g)" \
-            -v "$PWD/iso/configs:/configs:ro" \
+            -v "${{ steps.configs.outputs.dir }}:/configs:ro" \
             -v "$PWD/iso/builder:/builder:ro" \
             -v "$PWD/release:/out" \
             archlinux/archlinux:latest \
@@ -174,6 +226,12 @@ jobs:
             printf '`sha256: %s`\n' "$sha"
           } > release-notes.md
           gh release edit "${{ steps.ref.outputs.ref }}" -R "${{ github.repository }}" --notes-file release-notes.md
+
+      - name: Revoke the gateway token
+        if: always() && steps.gateway.outputs.token != ''
+        env:
+          TOKEN: ${{ steps.gateway.outputs.token }}
+        run: curl -fsS -X POST -u "maitri:$TOKEN" "$MAITRI_GATEWAY/auth/revoke" || true
 
       # Runs even when the Docker Hub publish fails, so a credential problem
       # never costs the 45-minute build.

@@ -20,6 +20,9 @@ jobs:
       options: --init
     permissions:
       contents: read
+    env:
+      # Dependabot's runs see Dependabot secrets, not Actions variables, so the id can come from either.
+      CI_APP_ID: ${{ vars.MAITRI_CI_APP_ID || secrets.MAITRI_CI_APP_ID }}
     steps:
       - name: Install test dependencies
         run: |
@@ -48,7 +51,31 @@ jobs:
           install -d -m 700 -o tester -g tester "/run/user/$(id -u tester)"
           chown -R tester:tester "$GITHUB_WORKSPACE"
           runuser -u tester -- env HOME=/home/tester git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          runuser -u tester -- git clone --depth 1 https://github.com/maitrios/maitri-pkgs.git /tmp/maitri-pkgs
+
+      # maitri-pkgs is private to the enterprise, and GITHUB_TOKEN only reads this repo. Without the App the
+      # clone is anonymous, as it was while the repos were public.
+      - name: Token for maitri-pkgs
+        id: pkgs
+        if: env.CI_APP_ID != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ env.CI_APP_ID }}
+          private-key: ${{ secrets.MAITRI_CI_APP_PRIVATE_KEY }}
+          owner: maitrios
+          repositories: maitri-pkgs
+          permission-contents: read
+
+      - name: Clone maitri-pkgs
+        env:
+          TOKEN: ${{ steps.pkgs.outputs.token }}
+        run: |
+          if [[ -n $TOKEN ]]; then
+            export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/maitrios/.extraheader
+            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+            export GIT_CONFIG_VALUE_0
+          fi
+          runuser -u tester -w GIT_CONFIG_COUNT,GIT_CONFIG_KEY_0,GIT_CONFIG_VALUE_0 -- \
+            git clone --depth 1 https://github.com/maitrios/maitri-pkgs.git /tmp/maitri-pkgs
 
       - name: Brand check
         run: runuser -u tester -- env HOME=/home/tester tools/rebrand.sh --check
