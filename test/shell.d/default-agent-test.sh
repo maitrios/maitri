@@ -359,6 +359,16 @@ mapfile -d '' -t agent_open_args <"$agent_open_log"
   fail "newly installed agent opens in the installation terminal"
 pass "missing agents install visibly and open in the same terminal"
 
+: >"$agent_open_log"
+: >"$terminal_log"
+: >"$install_log"
+MAITRI_TEST_AGENT_INSTALLED=false maitri-default-agent --no-launch claude >"$test_tmp/no-launch-output"
+[[ $(tr '\0' ' ' <"$install_log") == "claude " ]] || fail "--no-launch installs a missing agent"
+[[ $(maitri-default-agent) == "claude" ]] || fail "--no-launch changes the selection"
+[[ ! -s $terminal_log && ! -s $agent_open_log && ! -s $test_tmp/no-launch-output ]] ||
+  fail "--no-launch installs a missing agent inline and opens nothing"
+pass "install sets can set a missing agent without opening a terminal or the agent"
+
 rm "$mock_bin/hyprctl"
 cat >"$mock_bin/hyprctl" <<SH
 #!/bin/bash

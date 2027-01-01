@@ -7,8 +7,14 @@
 installing=false
 checking=false
 selecting=false
+launch=true
 if [[ ${1:-} == "--install" ]]; then
   installing=true
+  shift
+elif [[ ${1:-} == "--no-launch" ]]; then
+  # maitri-set-apply sets the agent without opening it.
+  installing=true
+  launch=false
   shift
 elif [[ ${1:-} == "--installed" ]]; then
   # --installed <agent> only answers whether that harness is installed, with
@@ -147,6 +153,8 @@ maitri-agent-account-dispatch "$agent"
 maitri-agent-instructions "$agent" >/dev/null || true
 
 [[ $selecting == "true" ]] && exit 0
+
+[[ $launch == "true" ]] || exit 0
 
 if [[ $installing == "true" ]]; then
   # The installer's own window: the nearest ancestor Hyprland knows as a client.
