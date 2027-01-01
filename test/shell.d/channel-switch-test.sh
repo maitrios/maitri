@@ -28,6 +28,7 @@ printf 'step:%s %s\n' "$step" "$*" >>"$SUDO_TEST_LOG"
 case "$step" in
   maitri-dev-link|maitri-dev-unlink) sudo /usr/bin/true ;;
   git)
+    [[ $1 != "ls-remote" ]] || exit 0
     [[ $1 == "clone" ]] || exit 90
     /usr/bin/cp -a "$SUDO_TEST_ROOT" "${@: -1}"
     mkdir -p "${@: -1}/.git" "${@: -1}/shell"

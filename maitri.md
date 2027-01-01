@@ -11,7 +11,7 @@ It is a rebranded fork of [Omarchy](https://github.com/basecamp/omarchy) that tr
 | [maitrios/maitri-pkgs](https://github.com/maitrios/maitri-pkgs) | PKGBUILDs and the CI that builds and signs the `[maitri]` pacman repository, including the `maitri` and `maitri-settings` packages built from this repo |
 | [maitrios/maitri-vicinae](https://github.com/maitrios/maitri-vicinae) | The Vicinae extension that renders the maitri menu, keybindings and pickers; packaged as `maitri-vicinae-extension` in the base package set |
 | [maitrios/maitri-fish](https://github.com/maitrios/maitri-fish) | The fish configuration behind the login shell: functions, completions, the pure prompt and fzf.fish; packaged as `maitri-fish` in the base package set |
-| [maitrios/maitri-trackpoint](https://github.com/maitrios/maitri-trackpoint) | An optional ThinkPad TrackPoint bar widget (sensitivity slider, programmable middle button). Not installed by default; add it with `maitri plugin add https://github.com/maitrios/maitri-trackpoint.git --enable` |
+| [maitrios/maitri-trackpoint](https://github.com/maitrios/maitri-trackpoint) | An optional ThinkPad TrackPoint bar widget (sensitivity slider, programmable middle button). Not installed by default; add it with `maitri plugin add https://github.com/maitrios/maitri-trackpoint.git --enable` (the repository is for k7 members: sign the GitHub CLI in with `gh auth login` first) |
 | [maitrios/maitri-cellular](https://github.com/maitrios/maitri-cellular) | An optional cellular bar widget (LTE and 5G modems, SIM and eSIM, data plans, diagnostics), a rebranded fork of [relctx/omarchy-cellular](https://github.com/relctx/omarchy-cellular) that tracks upstream releases. Not installed by default; add it with `maitri plugin add https://github.com/maitrios/maitri-cellular.git --enable` <!-- rebrand:keep --> |
 | [maitrios/maitri-mail](https://github.com/maitrios/maitri-mail) | Mail, a rebranded fork of [omamail](https://github.com/huacnlee/omamail), packaged as `maitri-mail`: the backend at `/usr/bin/maitri-mail` and the `maitri.mail` shell plugin under `/usr/share/maitri-plugins/mail/` |
 
@@ -22,8 +22,11 @@ It is a rebranded fork of [Omarchy](https://github.com/basecamp/omarchy) that tr
   `/etc` drop-ins, fonts, Plymouth and SDDM themes). `maitri-dev` and `maitri-settings-dev` are the
   same built from the `main` branch head. See [docs/file-layout.md](docs/file-layout.md).
 - **Channels.** Arch packages come from the official mirrors (`geo.mirror.pkgbuild.com`). The
-  `[maitri]` repo is a GitHub Release per channel on maitri-pkgs: `stable` and `edge`. `maitri channel
-  set dev` links the runtime to a git checkout instead (`maitri dev link`). There is no rc channel.
+  `[maitri]` repo has a channel per release track, `stable` and `edge`, published from maitri-pkgs and
+  served by `pkgs.maitri.k7.dev` to machines signed in with a k7 GitHub account (`maitri-auth login`;
+  see "Signing in to maitri's package server" in [docs/update-process.md](docs/update-process.md)).
+  `maitri channel set dev` links the runtime to a git checkout instead (`maitri dev link`), which
+  needs the person's own GitHub sign-in in git. There is no rc channel.
 - **Signing.** Packages are signed with the maitri key shipped by `maitri-keyring`; `SigLevel =
   Required` for `[maitri]`.
 - **Install.** The ISO pacstraps Arch plus `maitri-keyring`, `maitri-settings` and `maitri` from a

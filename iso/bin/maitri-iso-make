@@ -117,6 +117,7 @@ DOCKER_ARGS=(
   -e "MAITRI_INSTALL_DEBUG=${MAITRI_INSTALL_DEBUG:-}"
   -e "HOST_UID=$(id -u)"
   -e "HOST_GID=$(id -g)"
+  -e MAITRI_PKGS_TOKEN
   -v "$BUILD_RELEASE_PATH/:/out/"
   -v "$BUILD_ROOT/$BUILD_SCRIPT:/$BUILD_SCRIPT:ro"
   -v "$BUILD_ROOT/builder:/builder:ro"

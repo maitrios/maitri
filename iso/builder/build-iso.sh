@@ -37,6 +37,22 @@ pacman --noconfirm -Syu archiso git sudo base-devel jq grub imagemagick neovim n
 pacman-key --add /builder/maitri.gpg
 pacman-key --lsign-key B15B4ED7BC9470F1710484ABB9562AC7D0D9EA1F
 
+# The online configs read [maitri] from this mirrorlist, as an installed
+# machine does. With MAITRI_PKGS_TOKEN (a maitri token; CI keeps it as a secret)
+# the build downloads from the package server; without one, from the channel's
+# GitHub Release, which only serves while maitri's repositories are public.
+# Only the build container's /etc holds it, never the ISO's airootfs; makepkg
+# runs pacman as its build user, which must be able to read it.
+install -d -m 0755 /etc/pacman.d
+if [[ -n ${MAITRI_PKGS_TOKEN:-} ]]; then
+  [[ $MAITRI_PKGS_TOKEN =~ ^mtr_[A-Za-z0-9_-]+$ ]] || { echo "ERROR: MAITRI_PKGS_TOKEN is not a maitri token" >&2; exit 1; }
+  printf 'Server = https://maitri:%s@pkgs.maitri.k7.dev/%s\n' "$MAITRI_PKGS_TOKEN" "$MAITRI_MIRROR"
+else
+  echo "No MAITRI_PKGS_TOKEN: downloading [maitri] from GitHub, which fails once the repositories are private." >&2
+  printf 'Server = https://github.com/maitrios/maitri-pkgs/releases/download/%s\n' "$MAITRI_MIRROR"
+fi | install -m 0644 /dev/stdin /etc/pacman.d/maitri-mirrorlist
+unset MAITRI_PKGS_TOKEN
+
 # maitri-keyring is needed inside the offline mirror too.
 pacman --config /configs/pacman-online-${MAITRI_MIRROR}.conf --noconfirm -Sy maitri-keyring
 pacman-key --populate maitri
@@ -116,7 +132,7 @@ cp "/tmp/$NODE_FILENAME" "$build_cache_dir/airootfs/opt/packages/"
 
 # Packages installed into the live ISO environment itself (NOT the target system).
 # Keep maitri-settings for the live console's /etc/skel defaults.
-arch_packages=(linux-t2 git gum jq openssl ttfx tzupdate maitri-keyring "$MAITRI_SETTINGS_PACKAGE" lvm2 cryptsetup parted)
+arch_packages=(linux-t2 git gum jq openssl qrencode ttfx tzupdate maitri-keyring "$MAITRI_SETTINGS_PACKAGE" lvm2 cryptsetup parted)
 printf '%s\n' "${arch_packages[@]}" >> "$build_cache_dir/packages.x86_64"
 
 # The live ISO boots linux-t2 (see airootfs/etc/mkinitcpio.d/linux-t2.preset), so
@@ -139,6 +155,7 @@ sed -i -E '/^(linux|broadcom-wl)$/d' "$build_cache_dir/packages.x86_64"
 if [[ -d /maitri-source ]]; then
   base_pkg_lists=(/maitri-source/install/maitri-base.packages /maitri-source/install/maitri-other.packages)
   setup_form=/maitri-source/install/provisioning/setup-form.sh
+  auth_files=(/maitri-source/install/helpers/auth.sh /maitri-source/default/maitri/auth.env)
 else
   # Pull the same package lists out of the freshly-downloaded maitri runtime
   # package so we don't need a local checkout in the non-local-source path.
@@ -160,6 +177,8 @@ else
   # actionable error below.
   bsdtar -xf "$maitri_pkg" -C /tmp/maitri-pkglists usr/share/maitri/install/provisioning/setup-form.sh 2>/dev/null || true
   setup_form=/tmp/maitri-pkglists/usr/share/maitri/install/provisioning/setup-form.sh
+  bsdtar -xf "$maitri_pkg" -C /tmp/maitri-pkglists usr/share/maitri/install/helpers/auth.sh usr/share/maitri/default/maitri/auth.env 2>/dev/null || true
+  auth_files=(/tmp/maitri-pkglists/usr/share/maitri/install/helpers/auth.sh /tmp/maitri-pkglists/usr/share/maitri/default/maitri/auth.env)
 fi
 
 mkdir -p "$build_cache_dir/airootfs/usr/share/maitri-iso"
@@ -184,6 +203,13 @@ if [[ ! -f $setup_form ]]; then
   exit 1
 fi
 cp "$setup_form" "$build_cache_dir/airootfs/usr/share/maitri-iso/setup-form.sh"
+
+# The installer's sign-in step runs the same device flow as maitri-auth, from
+# the runtime this ISO bundles. A runtime from before sign-in has neither file,
+# and the configurator then leaves sign-in to the installed system.
+for auth_file in "${auth_files[@]}"; do
+  [[ ! -f $auth_file ]] || cp "$auth_file" "$build_cache_dir/airootfs/usr/share/maitri-iso/"
+done
 
 # Collect every package we want available in the offline mirror.
 declare -a all_packages

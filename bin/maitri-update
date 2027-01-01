@@ -136,6 +136,11 @@ maitri-update-requires-free-space
 if [[ ${1:-} == "-y" ]] || maitri-update-confirm; then
   authorize_update
 
+  # [maitri] needs a k7 sign-in once maitri's repositories are private. Check it
+  # before the snapshot and every package step, so a machine that isn't signed
+  # in stops with what to run rather than a pacman 404.
+  maitri-auth ensure
+
   # Before the snapshot: the cache is on the snapshotted subvolume, so pruning
   # after it frees nothing until that snapshot ages out.
   maitri-update-pkg-prune

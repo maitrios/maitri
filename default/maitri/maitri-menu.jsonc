@@ -496,6 +496,7 @@
   // Update
   "update.maitri": {"icon":"","iconFont":"maitri","label":"maitri","important":true,"action":"maitri-launch-floating-terminal-with-presentation maitri-update"},
   "update.channel": {"icon":"󰔫","label":"Channel"},
+  "update.signin": {"icon":"󰍂","label":"Sign in to maitri","description":"Keep getting maitri updates with your k7 GitHub account","action":"maitri-launch-floating-terminal-with-presentation 'maitri-auth login'"},
   "update.config": {"icon":"","label":"Config","title":"Reset to default"},
   "update.themes": {"icon":"󰸌","label":"Extra Themes","when":"maitri-theme-extras","action":"maitri-launch-floating-terminal-with-presentation maitri-theme-update"},
   "update.icons": {"icon":"󰠱","label":"Extra Icons","when":"maitri-icons-extras","action":"maitri-launch-floating-terminal-with-presentation maitri-icons-update"},

@@ -2,13 +2,9 @@
 
 # maitri:summary=Print the active maitri package channel
 
-# Arch packages always come from the official mirrors, so the channel is
-# decided by which [maitri] repository pacman.conf points at: a GitHub
-# Release per channel on maitrios/maitri-pkgs.
-if grep -Eq '^[[:space:]]*Server[[:space:]]*=[[:space:]]*https://github\.com/maitrios/maitri-pkgs/releases/download/stable[[:space:]]*$' /etc/pacman.conf; then
-  echo stable
-elif grep -Eq '^[[:space:]]*Server[[:space:]]*=[[:space:]]*https://github\.com/maitrios/maitri-pkgs/releases/download/edge[[:space:]]*$' /etc/pacman.conf; then
-  echo edge
-else
-  echo unknown
-fi
+# Arch packages always come from the official mirrors, so the channel is the
+# one [maitri] follows: the channel file maitri-auth keeps beside its
+# mirrorlist, or on an install not migrated yet, the GitHub Release its
+# pacman.conf names (install/helpers/auth.sh).
+source "$MAITRI_PATH/install/helpers/auth.sh"
+maitri_auth_channel "$(maitri_auth_root)" || echo unknown

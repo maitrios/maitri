@@ -21,6 +21,7 @@ class InstallContext:
     encrypt: bool
     authorized_keys_path: Path | None
     tailscale_authkey_path: Path | None
+    maitri_auth_token_path: Path | None
 
     user_configuration: dict
     user_credentials: dict
@@ -109,6 +110,7 @@ class InstallContext:
             encrypt=_read_text(os.environ.get("MAITRI_INSTALL_ENCRYPT_FILE")).lower() in ("true", "yes", "1"),
             authorized_keys_path=_optional_path(os.environ.get("MAITRI_INSTALL_AUTHORIZED_KEYS_FILE")),
             tailscale_authkey_path=_optional_path(os.environ.get("MAITRI_INSTALL_TAILSCALE_AUTHKEY_FILE")),
+            maitri_auth_token_path=_optional_path(os.environ.get("MAITRI_INSTALL_MAITRI_AUTH_TOKEN_FILE")),
             user_configuration=user_configuration,
             user_credentials=user_credentials,
             arch_config_path=arch_config_path,

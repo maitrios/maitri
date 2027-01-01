@@ -36,11 +36,37 @@ valid_plugin_id() {
   [[ $1 =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ && $1 != *..* ]]
 }
 
+# A plugin added while maitrios was public fetches anonymously, which fails
+# once its repository is visible to k7 members only. With the GitHub CLI signed
+# in, fetch with its credentials and keep them in that checkout, as maitri
+# plugin add does for a private repository.
+fetch_one() {
+  local id=$1 dir=$2 log url status=0
+  log=$(mktemp)
+  git -C "$dir" fetch --quiet origin HEAD 2>"$log" || status=$?
+  url=$(git -C "$dir" remote get-url origin 2>/dev/null || true)
+  if (( status != 0 )) && [[ $url == https://github.com/* ]] &&
+    grep -qE 'could not read Username|Authentication failed|Repository not found|returned error: 40[13]' "$log"; then
+    if command -v gh >/dev/null && gh auth status --hostname github.com >/dev/null 2>&1; then
+      git -C "$dir" config --local credential.https://github.com.helper '!gh auth git-credential'
+      status=0
+      git -C "$dir" -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' fetch --quiet origin HEAD 2>"$log" || status=$?
+    elif command -v gh >/dev/null; then
+      echo "maitri-plugin-update: $url needs a GitHub sign-in: sign in with 'gh auth login', then update again." >>"$log"
+    else
+      echo "maitri-plugin-update: $url needs a GitHub sign-in: install the GitHub CLI with 'maitri-pkg-add github-cli', sign in with 'gh auth login', then update again." >>"$log"
+    fi
+  fi
+  cat "$log" >&2
+  rm -f "$log"
+  return "$status"
+}
+
 update_one() {
   local id="$1"
   local dir="$PLUGINS_DIR/$id"
 
-  if ! git -C "$dir" fetch --quiet origin HEAD; then
+  if ! fetch_one "$id" "$dir"; then
     echo "maitri-plugin-update: fetch failed for '$id'" >&2
     return 1
   fi

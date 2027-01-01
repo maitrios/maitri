@@ -128,4 +128,5 @@ rm -f /run/maitri-install/state.json
     --encrypt-file /root/user_encrypt_installation.txt \
     --authorized-keys-file /root/authorized_keys \
     --tailscale-authkey-file /root/tailscale_authkey \
+    --maitri-auth-token-file /root/maitri_auth_token \
     --defer-provisioning-file /root/defer-provisioning

@@ -175,3 +175,69 @@ for good in \
     fail "plugin add did not reach git clone for a legitimate URL: $good" "$output"
 done
 pass "plugin add lets legitimate git URLs reach git clone"
+
+# --- A private maitrios repository ----------------------------------------
+#
+# GitHub refuses an anonymous clone of a repository visible to k7 members only.
+# The git stand-in plays that GitHub: a plain clone of the URL fails as git does
+# with prompts disabled, and one carrying gh's credential helper gets the
+# plugin. gh is a stand-in whose sign-in state the test picks.
+
+private_stubs="$TMPDIR/private-stubs"
+mkdir -p "$private_stubs"
+cp "$stub_dir/maitri-shell" "$private_stubs/"
+real_git=$(command -v git)
+private_incoming="$TMPDIR/private-incoming"
+write_plugin "$private_incoming" "maitrios.private" "Private"
+git -C "$private_incoming" init -q
+git -C "$private_incoming" add .
+git -C "$private_incoming" -c user.name=Test -c user.email=test@example.com commit -qm "Initial"
+cat >"$private_stubs/git" <<STUB
+#!/bin/bash
+helper=""
+args=()
+while (( \$# )); do
+  if [[ \$1 == "-c" ]]; then
+    [[ \$2 != "credential.https://github.com.helper=!gh auth git-credential" ]] || helper=gh
+    shift 2
+  else
+    args+=("\$1")
+    shift
+  fi
+done
+if [[ \${args[0]} == "clone" ]]; then
+  if [[ \$helper != "gh" ]]; then
+    echo "fatal: could not read Username for 'https://github.com': terminal prompts disabled" >&2
+    exit 128
+  fi
+  exec "$real_git" clone -q -- "$private_incoming" "\${args[-1]}"
+fi
+exec "$real_git" "\${args[@]}"
+STUB
+cat >"$private_stubs/gh" <<'STUB'
+#!/bin/bash
+[[ $1 == "auth" && $2 == "status" && ${GH_SIGNED_IN:-0} == 1 ]]
+STUB
+chmod +x "$private_stubs/git" "$private_stubs/gh"
+private_url=https://github.com/maitrios/maitri-private.git
+private_home="$TMPDIR/private-home"
+
+output=$(HOME="$private_home" MAITRI_PATH="$ROOT" PATH="$private_stubs:$ROOT/bin:$PATH" \
+  maitri-plugin-add "$private_url" --yes 2>&1) && fail "plugin add fails a private repository with gh signed out" "$output"
+grep -qF "Sign in with 'gh auth login'" <<<"$output" || fail "plugin add says to sign gh in" "$output"
+[[ ! -e $private_home/.config/maitri/plugins/maitrios.private ]] || fail "plugin add adds nothing without a sign-in"
+
+output=$(GH_SIGNED_IN=1 HOME="$private_home" MAITRI_PATH="$ROOT" PATH="$private_stubs:$ROOT/bin:$PATH" \
+  maitri-plugin-add "$private_url" --yes 2>&1) || fail "plugin add clones a private repository with gh's credentials" "$output"
+plugin_dir=$private_home/.config/maitri/plugins/maitrios.private
+[[ -f $plugin_dir/manifest.json ]] || fail "plugin add installs the private plugin" "$output"
+[[ $("$real_git" -C "$plugin_dir" config --local credential.https://github.com.helper) == "!gh auth git-credential" ]] ||
+  fail "the private plugin's checkout keeps gh's credentials for updates"
+
+rm "$private_stubs/gh"
+if ! PATH="$private_stubs:$ROOT/bin:$PATH" command -v gh >/dev/null; then
+  output=$(HOME="$TMPDIR/private-home-2" MAITRI_PATH="$ROOT" PATH="$private_stubs:$ROOT/bin:$PATH" \
+    maitri-plugin-add "$private_url" --yes 2>&1) && fail "plugin add fails a private repository without gh" "$output"
+  grep -qF "maitri-pkg-add github-cli" <<<"$output" || fail "plugin add says how to get the GitHub CLI" "$output"
+fi
+pass "plugin add clones a private maitrios repository with gh's credentials, and says how to sign in otherwise"

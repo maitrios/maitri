@@ -35,6 +35,16 @@ validate_dev_checkout() {
   if [[ -d $checkout/.git && ( ! -d $checkout/bin || ! -d $checkout/default || ! -d $checkout/shell ) ]]; then
     fail "$checkout is a git checkout, but it does not look like maitri."
   fi
+
+  # maitrios/maitri is visible to k7 members only, so cloning it takes the
+  # person's own GitHub sign-in in git. Ask before anything changes.
+  if [[ ! -d $checkout/.git ]] && ! GIT_TERMINAL_PROMPT=0 git ls-remote https://github.com/maitrios/maitri.git HEAD &>/dev/null; then
+    if command -v gh >/dev/null; then
+      fail "$(maitri-i18n channel.devNeedsGit "gh auth login")"
+    else
+      fail "$(maitri-i18n channel.devNeedsGh "maitri-pkg-add github-cli" "gh auth login")"
+    fi
+  fi
 }
 
 link_dev_checkout() {
