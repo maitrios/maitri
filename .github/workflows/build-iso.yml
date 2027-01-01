@@ -76,6 +76,11 @@ jobs:
             label=$RELEASE_TAG channel=stable iso_ref=stable
           else
             label=${TEST_REF:-main} channel=${TEST_CHANNEL:-stable}
+            # The label lands in $GITHUB_OUTPUT, so a newline would add outputs.
+            if [[ ! $label =~ ^[A-Za-z0-9._/-]+$ ]]; then
+              echo "ref may only hold letters, digits, '.', '_', '/' and '-'" >&2
+              exit 1
+            fi
             if [[ $channel == "edge" ]]; then iso_ref=edge; else iso_ref=main; fi
           fi
           {
@@ -136,10 +141,10 @@ jobs:
           INPUT_REF: ${{ inputs.ref || 'main' }}
         run: |
           ref="$INPUT_REF"
-          [[ -n "$ref" ]] || { echo "ref must not be empty" >&2; exit 1; }
-          [[ "$ref" != refs/pull/* ]] || { echo "refs/pull/* is not allowed" >&2; exit 1; }
-          if [[ "$ref" == refs/* ]]; then
-            [[ "$ref" == refs/heads/* || "$ref" == refs/tags/* ]] || {
+          [[ -n $ref ]] || { echo "ref must not be empty" >&2; exit 1; }
+          [[ $ref != refs/pull/* ]] || { echo "refs/pull/* is not allowed" >&2; exit 1; }
+          if [[ $ref == refs/* ]]; then
+            [[ $ref == refs/heads/* || $ref == refs/tags/* ]] || {
               echo "Only refs/heads/* or refs/tags/* are allowed, got: $ref" >&2
               exit 1
             }
