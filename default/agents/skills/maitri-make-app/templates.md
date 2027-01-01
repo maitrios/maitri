@@ -108,10 +108,27 @@ jobs:
 
       - uses: actions/checkout@v4
 
+      - name: Token for maitri-pkgs
+        id: pkgs
+        # maitri-pkgs is visible to k7 members only, so the maitri CI App reads it; without the App the read is anonymous.
+        if: vars.MAITRI_CI_APP_ID != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.MAITRI_CI_APP_ID }}
+          private-key: ${{ secrets.MAITRI_CI_APP_PRIVATE_KEY }}
+          owner: maitrios
+          repositories: maitri-pkgs
+          permission-contents: read
+
       - name: Install the package's dependencies
         # The package lives in maitri-pkgs, so its PKGBUILD is the one list of what the app needs and CI reads it rather than keeping a copy.
+        env:
+          TOKEN: ${{ steps.pkgs.outputs.token }}
         run: |
-          curl -fsSL "https://raw.githubusercontent.com/maitrios/maitri-pkgs/main/pkgbuilds/${{ github.event.repository.name }}/PKGBUILD" -o "$RUNNER_TEMP/PKGBUILD"
+          auth=()
+          [[ -z $TOKEN ]] || auth=(-H "Authorization: Bearer $TOKEN")
+          curl -fsSL "${auth[@]}" -H 'Accept: application/vnd.github.raw' \
+            "https://api.github.com/repos/maitrios/maitri-pkgs/contents/pkgbuilds/${{ github.event.repository.name }}/PKGBUILD" -o "$RUNNER_TEMP/PKGBUILD"
           source "$RUNNER_TEMP/PKGBUILD"
           deps=("${depends[@]}" "${makedepends[@]}" "${checkdepends[@]}")
           pacman -S --noconfirm --needed base-devel cmake dbus "${deps[@]%%[<>=]*}"
