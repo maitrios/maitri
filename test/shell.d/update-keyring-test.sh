@@ -588,7 +588,7 @@ fi
 rm -f "$platform_keyrings"
 pass "update-keyring skips an installed platform keyring no configured repository carries, with a warning"
 
-# Key and package missing: the key is fetched from maitri-pkgs, signed, and
+# Key and package missing: the key is fetched from the package server, signed, and
 # verified at the end.
 : >"$log_file"
 rm -f "$test_tmp/list-calls"
@@ -597,13 +597,13 @@ KEYRING_TEST_PKG_MISSING=0 KEYRING_TEST_MAITRI_TRUST= run_keyring >"$test_tmp/po
 
 grep -F "Keys are correct" "$test_tmp/populate.out" >/dev/null ||
   fail "update-keyring bootstraps a missing keyring and reports success" "$(cat "$test_tmp/populate.out")"
-for expected in $'^curl\thttps://raw.githubusercontent.com/maitrios/maitri-pkgs/' $'^sudo\tpacman-key\t--add\t' $'^sudo\tpacman-key\t--lsign-key\t'"$maitri_key"'$' $'^pkg-add\tmaitri-keyring$'; do
+for expected in $'^curl\thttps://pkgs.maitri.k7.dev/keyring/maitri.gpg' $'^sudo\tpacman-key\t--add\t' $'^sudo\tpacman-key\t--lsign-key\t'"$maitri_key"'$' $'^pkg-add\tmaitri-keyring$'; do
   grep -Eq "$expected" "$log_file" ||
     fail "update-keyring bootstraps a missing keyring and reports success" "$(cat "$log_file")"
 done
 ! grep -q $'^gpg\t' "$log_file" ||
   fail "update-keyring never looks maitri's key up with an unprivileged gpg" "$(cat "$log_file")"
-pass "update-keyring bootstraps a missing keyring from maitri-pkgs and reports success"
+pass "update-keyring bootstraps a missing keyring from the package server and reports success"
 
 # A key that is present but never locally signed is untrusted: maitri-keyring's
 # own copy is populated, and nothing is fetched.

@@ -22,6 +22,7 @@ steps=(
   maitri-update-lock
   maitri-update-requires-free-space
   maitri-update-confirm
+  maitri-auth
   maitri-update-pkg-prune
   maitri-snapshot
   maitri-update-stay-awake
@@ -96,6 +97,7 @@ expected_steps() {
     maitri-update-lock \
     maitri-update-requires-free-space \
     ${1:+maitri-update-confirm} \
+    maitri-auth \
     maitri-update-pkg-prune \
     maitri-snapshot \
     maitri-update-stay-awake \

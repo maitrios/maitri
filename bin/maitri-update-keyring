@@ -29,7 +29,7 @@ gnupg_dir=/etc/pacman.d/gnupg
 keyrings_dir=/usr/share/pacman/keyrings
 keyring_gpg=(sudo gpg --homedir "$gnupg_dir" --no-permission-warning --batch)
 maitri_key=B15B4ED7BC9470F1710484ABB9562AC7D0D9EA1F
-maitri_key_url=https://raw.githubusercontent.com/maitrios/maitri-pkgs/main/pkgbuilds/maitri-keyring/maitri.gpg
+maitri_key_url=https://pkgs.maitri.k7.dev/keyring/maitri.gpg
 alarm_key=68B3537F39A313B3E574D06777193F152BDBE6A6
 
 # Read gpg's machine-readable validity, the field pacman itself goes by: a key
@@ -179,8 +179,9 @@ for keyring in archlinux maitri; do
 done
 
 # The signing key is not on a keyserver. Bootstrap trust from the keyring
-# package's own copy when it is on disk, otherwise from the maitri-pkgs repo,
-# so the [maitri] database and the keyring package itself can be verified.
+# package's own copy when it is on disk, otherwise from maitri's package server
+# (the public key needs no sign-in), so the [maitri] database and the keyring
+# package itself can be verified.
 # A subshell, so its trap removes the downloaded key file however a step fails
 # under set -e.
 add_maitri_key() (

@@ -40,9 +40,11 @@ pass "every platform defaults to stable but Apple Silicon, which defaults to edg
 
 # pacman reads each repository list from the template, with its mirrorlist
 # standing in for /etc/pacman.d/mirrorlist.
+printf 'Server = https://pkgs.maitri.k7.dev/stable\n' >"$work/maitri-mirrorlist"
 repos() {
   local templates=$1 channel=$2
-  sed "s|/etc/pacman.d/mirrorlist|$templates/mirrorlist-$channel|" "$templates/pacman-$channel.conf" >"$work/pacman.conf"
+  sed -e "s|/etc/pacman.d/mirrorlist|$templates/mirrorlist-$channel|" -e "s|/etc/pacman.d/maitri-mirrorlist|$work/maitri-mirrorlist|" \
+    "$templates/pacman-$channel.conf" >"$work/pacman.conf"
   pacman-conf --config "$work/pacman.conf" --repo-list | tr '\n' ' '
 }
 for platform in $platforms; do
@@ -57,12 +59,12 @@ for platform in $platforms; do
       aarch64-apple) expected="maitri core extra alarm " ;;
     esac
     [[ $list == "$expected" ]] || fail "$platform $channel: repositories in order" "$list"
-    # x86 takes [maitri] from the channel's GitHub Release on maitri-pkgs and
-    # Arch from its geo mirror.
-    server=$(sed -n '/^\[maitri\]/,/^\[/s/^Server = //p' "$templates/pacman-$channel.conf")
+    # x86 takes [maitri] from the mirrorlist maitri-auth keeps and Arch from
+    # its geo mirror.
+    server=$(sed -n '/^\[maitri\]/,/^\[/s/^Include = //p' "$templates/pacman-$channel.conf")
     mirror=$(sed -n 's/^Server = //p' "$templates/mirrorlist-$channel")
     if [[ $platform == "x86" ]]; then
-      [[ $server == "https://github.com/maitrios/maitri-pkgs/releases/download/$channel" ]] ||
+      [[ $server == "/etc/pacman.d/maitri-mirrorlist" ]] ||
         fail "$platform $channel: maitri's $channel repository" "$server"
       [[ $mirror == 'https://geo.mirror.pkgbuild.com/$repo/os/$arch' ]] || fail "$platform $channel: the Arch geo mirror" "$mirror"
     fi
@@ -70,25 +72,16 @@ for platform in $platforms; do
 done
 pass "x86 has templates for stable and edge, each with its repositories in order and its channel's mirrors"
 
-# maitri-version-channel names each template pair's channel: the menu's
-# checkmarks and a refresh with no channel go by it.
-sed -e "s|/etc/pacman.d/mirrorlist|$work/mirrorlist|g" -e "s|/etc/pacman.conf|$work/pacman.conf|g" \
-  "$ROOT/bin/maitri-version-channel" >"$work/version-channel"
-for platform in x86; do
-  templates=$(maitri_pacman_templates "$platform")
-  for channel in $(channels_for "$platform"); do
-    cp "$templates/pacman-$channel.conf" "$work/pacman.conf"
-    cp "$templates/mirrorlist-$channel" "$work/mirrorlist"
-    said=$(bash "$work/version-channel")
-    [[ $said == "$channel" ]] || fail "$platform $channel: maitri-version-channel names it" "$said"
-  done
+# maitri-version-channel names the channel a refresh or install recorded: the
+# menu's checkmarks and a refresh with no channel go by it.
+for channel in stable edge; do
+  rm -rf "$work/vc"
+  mkdir -p "$work/vc/etc"
+  MAITRI_AUTH_ROOT=$work/vc "$ROOT/bin/maitri-auth-helper" channel "$channel" || fail "the auth helper records $channel"
+  said=$(MAITRI_AUTH_ROOT=$work/vc "$ROOT/bin/maitri-version-channel")
+  [[ $said == "$channel" ]] || fail "maitri-version-channel names $channel" "$said"
 done
-pass "maitri-version-channel names the channel of the x86 templates"
-
-printf '[maitri]\n# Server = https://github.com/maitrios/maitri-pkgs/releases/download/stable\nServer = https://github.com/maitrios/maitri-pkgs/releases/download/edge\n' >"$work/pacman.conf"
-said=$(bash "$work/version-channel")
-[[ $said == "edge" ]] || fail "maitri-version-channel ignores commented-out repository lines" "$said"
-pass "maitri-version-channel ignores commented-out repository lines"
+pass "maitri-version-channel names the recorded channel"
 
 # ── install finalization ─────────────────────────────────────────────────────
 
@@ -104,6 +97,7 @@ chmod +x "$finalize_bin"/*
 finalize_root=$work/finalize-root
 mkdir -p "$finalize_root/bin" "$finalize_root/install/post-install" "$finalize_root/default"
 cp -r "$ROOT/install/helpers" "$finalize_root/install/"
+cp "$ROOT/bin/maitri-auth-helper" "$finalize_root/bin/"
 cp -r "$ROOT/default/pacman" "$finalize_root/default/"
 cp "$ROOT/install/post-install/pacman.sh" "$work/finalize.sh"
 target_etc='etc="${2:-/}/etc"'
@@ -130,6 +124,11 @@ for platform in $platforms; do
       bash -e -c 'source "$1"' bash "$work/finalize.sh" >/dev/null || fail "$platform finalization on '$channel'"
     cmp -s "$work/etc/pacman.conf" "$templates/pacman-$expected.conf" || fail "$platform '$channel': finalization copies the $expected template"
     cmp -s "$work/etc/pacman.d/mirrorlist" "$templates/mirrorlist-$expected" || fail "$platform '$channel': finalization copies the $expected mirrorlist"
+    # Signed out at install: [maitri] reads GitHub's Release for the channel
+    # until the installer's sign-in, or the first update, adds a token.
+    [[ $(<"$work/etc/maitri/channel") == "$expected" ]] || fail "$platform '$channel': finalization records the $expected channel"
+    grep -Fxq "Server = https://github.com/maitrios/maitri-pkgs/releases/download/$expected" "$work/etc/pacman.d/maitri-mirrorlist" ||
+      fail "$platform '$channel': finalization writes the signed-out $expected mirrorlist" "$(cat "$work/etc/pacman.d/maitri-mirrorlist" 2>/dev/null)"
   done
 done
 pass "install finalization copies the platform's channel template and mirrorlist, or its default channel's when it has none for that channel"
@@ -184,6 +183,8 @@ expected = [
   f'step:cp -f {rendered}/mirrorlist /etc/pacman.d/mirrorlist',
 ]
 assert copies == expected, events
+# The mirrorlist the new pacman.conf includes is written before it lands.
+assert events.index(f'step:maitri-auth-helper channel {channel}') < events.index(expected[-2]), events
 hook = events.index('step:maitri-hook pre-refresh-pacman')
 upgrade = 'step:pacman -Syyuu --noconfirm'
 if channel == 'stable':

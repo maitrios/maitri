@@ -49,6 +49,9 @@ trap 'rm -rf "$rendered"' EXIT
 echo "Setting channel to $channel..."
 sudo cp -f /etc/pacman.conf /etc/pacman.conf.bak
 sudo cp -f /etc/pacman.d/mirrorlist /etc/pacman.d/mirrorlist.bak
+# [maitri] reads the mirrorlist maitri-auth keeps for the channel and the
+# sign-in; write it before the pacman.conf that includes it.
+sudo maitri-auth-helper channel "$channel"
 sudo cp -f "$rendered/pacman.conf" /etc/pacman.conf
 sudo cp -f "$rendered/mirrorlist" /etc/pacman.d/mirrorlist
 rm -rf "$rendered"

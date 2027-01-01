@@ -69,6 +69,10 @@ if [[ -z $render_dir ]]; then
       cp -f "$etc/$file" "$etc/$file.bak"
     fi
   done
+  # pacman.conf's [maitri] reads the mirrorlist maitri-auth keeps, so record the
+  # channel and write that first: pacman stops on an Include it can't read.
+  root=${etc%/etc}
+  "$MAITRI_PATH/bin/maitri-auth-helper" channel "$channel" --root "${root:-/}"
   # Copying over an existing file keeps its owner and mode, as refresh always has.
   cp -f "$staging/pacman.conf" "$etc/pacman.conf"
   cp -f "$staging/mirrorlist" "$etc/pacman.d/mirrorlist"
