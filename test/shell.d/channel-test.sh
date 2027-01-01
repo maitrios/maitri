@@ -75,6 +75,9 @@ write_stub git '#!/bin/bash
 printf "git" >>"$MAITRI_CHANNEL_TEST_LOG"
 for arg in "$@"; do printf "\t%s" "$arg" >>"$MAITRI_CHANNEL_TEST_LOG"; done
 printf "\n" >>"$MAITRI_CHANNEL_TEST_LOG"
+if [[ $1 == "ls-remote" && -n ${MAITRI_TEST_GIT_PRIVATE:-} ]]; then
+  exit 128
+fi
 if [[ $1 == "clone" ]]; then
   dest="${@: -1}"
   /usr/bin/cp -a "$SUDO_TEST_ROOT" "$dest"
@@ -178,6 +181,17 @@ fi
 pass "dev refuses occupied non-checkout paths before package changes"
 
 rmdir "$checkout"
+
+# maitrios/maitri is private to k7 members: with no GitHub sign-in in git, dev
+# says how to get one before anything changes.
+if MAITRI_TEST_GIT_PRIVATE=1 run_channel dev >"$test_tmp/private.out" 2>"$test_tmp/private.err"; then
+  fail "dev stops when git can't read maitrios/maitri"
+fi
+grep -q "gh auth login" "$test_tmp/private.err" || fail "dev says to sign in to GitHub" "$(cat "$test_tmp/private.err")"
+if grep -E $'^(git\tclone|link|refresh)' "$log_file" >/dev/null; then
+  fail "dev changes nothing without a GitHub sign-in" "$(cat "$log_file")"
+fi
+pass "dev asks for a GitHub sign-in before cloning a private maitrios/maitri"
 run_channel dev
 assert_log_line $'gum\tconfirm\t--default=false\tSwitch to dev channel?' "dev asks for confirmation"
 assert_log_line $'refresh\tedge' "dev refreshes the edge pacman channel"
@@ -186,7 +200,7 @@ assert_log_line $'git\tclone\t--filter=blob:none\thttps://github.com/maitrios/ma
 assert_log_line $'link\t'"$checkout"$'\t--no-reboot' "dev links ~/maitri without an early reboot prompt"
 assert_log_line $'state\tset\treboot-required' "dev defers the reboot prompt to the update pipeline"
 assert_log_line $'update\t-y\tMAITRI_PATH='"$checkout" "dev runs the normal update pipeline from the source checkout"
-[[ $(grep -E '^(git|link|state|refresh|sudo|update)' "$log_file") == $'git\tclone\t--filter=blob:none\thttps://github.com/maitrios/maitri.git\t'"$checkout"$'\nlink\t'"$checkout"$'\t--no-reboot\nstate\tset\treboot-required\nrefresh\tedge\nsudo\tenv\tMAITRI_UPDATE_PACMAN=1\tpacman\t-S\t--needed\t--noconfirm\t--ask\t4\tmaitri-dev\tmaitri-settings-dev\nupdate\t-y\tMAITRI_PATH='"$checkout" ]] ||
+[[ $(grep -E '^(git|link|state|refresh|sudo|update)' "$log_file") == $'git\tls-remote\thttps://github.com/maitrios/maitri.git\tHEAD\ngit\tclone\t--filter=blob:none\thttps://github.com/maitrios/maitri.git\t'"$checkout"$'\nlink\t'"$checkout"$'\t--no-reboot\nstate\tset\treboot-required\nrefresh\tedge\nsudo\tenv\tMAITRI_UPDATE_PACMAN=1\tpacman\t-S\t--needed\t--noconfirm\t--ask\t4\tmaitri-dev\tmaitri-settings-dev\nupdate\t-y\tMAITRI_PATH='"$checkout" ]] ||
   fail "dev activates the checkout before changing or updating packages" "$(cat "$log_file")"
 pass "dev activates the checkout before changing or updating packages"
 

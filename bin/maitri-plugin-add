@@ -117,8 +117,37 @@ fi
 mkdir -p "$PLUGINS_DIR"
 
 stage="$PLUGINS_DIR/.add.tmp.$$"
+clone_log="$PLUGINS_DIR/.add.log.$$"
 rm -rf "$stage"
-if ! git clone -- "$url" "$stage"; then
+trap 'rm -f "$clone_log"' EXIT
+
+# maitrios repositories are visible to k7 members only, so an anonymous HTTPS
+# clone of one fails on its credentials. With the GitHub CLI signed in, clone
+# with its credentials, the helper gh auth setup-git would install, and keep
+# that helper in this checkout alone so plugin updates can fetch too.
+gh_credential=(-c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential')
+github_auth_failed() {
+  [[ $url == https://github.com/* ]] &&
+    grep -qE 'could not read Username|Authentication failed|Repository not found|returned error: 40[13]' "$clone_log"
+}
+
+if git clone -- "$url" "$stage" 2>"$clone_log"; then
+  cat "$clone_log" >&2
+elif github_auth_failed; then
+  rm -rf "$stage"
+  needs="$url needs a GitHub sign-in: maitrios repositories are visible to k7 members only."
+  if ! command -v gh >/dev/null; then
+    fail "$needs Install the GitHub CLI with 'maitri-pkg-add github-cli', sign in with 'gh auth login', then add the plugin again."
+  elif ! gh auth status --hostname github.com >/dev/null 2>&1; then
+    fail "$needs Sign in with 'gh auth login', then add the plugin again."
+  elif ! git "${gh_credential[@]}" clone -- "$url" "$stage" 2>"$clone_log"; then
+    cat "$clone_log" >&2
+    rm -rf "$stage"
+    fail "$needs The GitHub account gh is signed in to can't read it; ask a k7 admin for access."
+  fi
+  git -C "$stage" config --local credential.https://github.com.helper '!gh auth git-credential'
+else
+  cat "$clone_log" >&2
   rm -rf "$stage"
   fail "failed to clone $url"
 fi
