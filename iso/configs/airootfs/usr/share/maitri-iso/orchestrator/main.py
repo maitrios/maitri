@@ -41,6 +41,7 @@ def build_phases(ctx: InstallContext):
         configure_login,
         configure_ssh_access,
         configure_tailscale,
+        configure_maitri_auth,
         validate_boot,
         create_factory_snapshot,
     )
@@ -59,6 +60,7 @@ def build_phases(ctx: InstallContext):
         ("Configuring login",          configure_login),
         ("Configuring SSH access",     configure_ssh_access),
         ("Configuring Tailscale",      configure_tailscale),
+        ("Signing in to maitri",       configure_maitri_auth),
         ("Configuring DNS resolver",   configure_dns_resolver),
         ("Validating boot setup",      validate_boot),
         ("Creating factory snapshot",  create_factory_snapshot),

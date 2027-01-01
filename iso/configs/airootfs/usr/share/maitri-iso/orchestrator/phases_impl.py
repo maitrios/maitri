@@ -1587,6 +1587,28 @@ def configure_tailscale(ctx: InstallContext) -> None:
         raise RuntimeError(f"ufw did not record an allow rule for tailscale0 in {rules}")
 
 
+MAITRI_TOKEN_RE = re.compile(r"mtr_[A-Za-z0-9_-]{16,256}")
+
+
+def configure_maitri_auth(ctx: InstallContext) -> None:
+    """Sign the new system in to maitri's package server with the token the
+    configurator's sign-in step (or an autoinstall drive) left. The target's
+    own maitri-auth-helper stores it and rewrites the [maitri] mirrorlist that
+    install finalization wrote signed out, so this runs after it."""
+    if ctx.maitri_auth_token_path is None:
+        return
+
+    token = ctx.maitri_auth_token_path.read_text().strip()
+    if not MAITRI_TOKEN_RE.fullmatch(token):
+        raise RuntimeError(f"{ctx.maitri_auth_token_path} does not hold a maitri token")
+
+    info("› signing in to maitri's package server")
+    subprocess.run(
+        ["arch-chroot", str(ctx.target), "maitri-auth-helper", "store"],
+        input=f"{token}\n", text=True, check=True,
+    )
+
+
 def _tailscale_authkey(path: Path) -> str:
     """Read the autoinstall tailscale_authkey: exactly one key, with blank
     lines and # comments dropped. No format validation beyond that -- key
@@ -1817,6 +1839,8 @@ FACTORY_SCRUB_PATHS = (
     "etc/limine-entry-tool.d/99-maitri-provisioning-unlock.conf",
     "etc/mkinitcpio.conf.d/99-maitri-provisioning-key.conf",
     "etc/tailscale/authkey",
+    "etc/maitri/auth/token",
+    "etc/maitri/auth/orgs",
     "etc/systemd/system/maitri-tailscale-join.service",
     "etc/systemd/system/multi-user.target.wants/maitri-tailscale-join.service",
 )
@@ -1825,6 +1849,20 @@ FACTORY_SCRUB_PATHS = (
 def _scrub_factory_snapshot(factory: Path) -> None:
     for rel in FACTORY_SCRUB_PATHS:
         (factory / rel).unlink(missing_ok=True)
+    _sign_out_mirrorlist(factory)
+
+
+def _sign_out_mirrorlist(root: Path) -> None:
+    """The [maitri] mirrorlist carries the token in its server line. With the
+    token scrubbed, the image's own auth helpers rewrite it signed out, so an
+    owner after a reset signs in again."""
+    lib = root / "usr/share/maitri/install/helpers/auth.sh"
+    if not (root / "etc/pacman.d/maitri-mirrorlist").exists() or not lib.exists():
+        return
+    subprocess.run(
+        ["bash", "-c", 'source "$1" && maitri_auth_apply "$2"', "maitri-auth", str(lib), str(root)],
+        check=True,
+    )
 
 
 def _findmnt_value(path: Path, column: str) -> str | None:

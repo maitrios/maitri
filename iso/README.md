@@ -30,11 +30,35 @@ package it downloads (or the `--local-source` checkout).
 `iso/bin/maitri-iso-boot iso/release/maitri-*.iso` boots it in QEMU with OVMF (`--reuse` keeps the disk,
 `--ssh-port` forwards SSH, `--` passes extra QEMU args). `iso/test/all` runs the unit tests.
 
+## Signing in
+
+maitri's packages are for k7 members, so after the account step the configurator offers _Sign in with
+your k7 GitHub account_: GitHub's device flow, with the code, the page and a QR code of it drawn on the
+console. It runs `install/helpers/auth.sh` and reads the client ID from `default/maitri/auth.env`, both
+vendored from the bundled runtime into `/usr/share/maitri-iso/`. Without them (an older runtime) or
+without a real client ID, the step is skipped. Ethernet comes up by itself; offline, the step offers
+a Wi-Fi connection through iwd, a retry, or skipping. Once signed in, the maitri token (never the
+GitHub token) waits in `/root/maitri_auth_token`, and the _Signing in to maitri_ phase hands it on stdin
+to the target's `maitri-auth-helper store`, after install finalization wrote the signed-out
+mirrorlist. The factory snapshot drops the token and gets the signed-out mirrorlist back.
+
+Every package the install needs is in the offline mirror, and nothing is fetched from `[maitri]` at
+install time, so the sign-in is optional: skipping it, or failing it, only means the first
+`maitri update` asks for it (`maitri-auth ensure`). It is offered rather than skipped by default
+because a machine signed in at install updates straight away. Deferred-provisioning installs skip
+it, like the account, and autoinstall takes a `maitri_auth_token` from the `cidata` drive instead.
+
+A local build downloads `[maitri]` with the maitri token in `MAITRI_PKGS_TOKEN` when it is set
+(`maitri-iso-make` passes it into the build container, which writes it to the container's own
+`/etc/pacman.d/maitri-mirrorlist`, never the ISO's), and from GitHub otherwise. CI rewrites the online
+configs' `[maitri]` section with a short-lived gateway token instead.
+
 ## Autoinstall
 
 Attach a drive labelled `cidata` carrying the configurator's own output files
 (`user_configuration.json`, `user_credentials.json`, optionally `user_full_name.txt`,
-`user_email_address.txt`, `user_encrypt_installation.txt`, `authorized_keys`, `tailscale_authkey`) and
+`user_email_address.txt`, `user_encrypt_installation.txt`, `authorized_keys`, `tailscale_authkey`,
+`maitri_auth_token`) and
 the installer skips the wizard. Run one interactive install and copy what it wrote into `/root` to
 get a starting set; hash the password with `openssl passwd -6`.
 
