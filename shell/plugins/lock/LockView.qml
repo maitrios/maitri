@@ -8,7 +8,10 @@ Item {
   id: root
 
   property string backgroundPath: ""
+  property string videoPosterPath: ""
   property int backgroundVersion: 0
+  property string backgroundVersionPrefix: "v"
+  property size wallpaperDecodeSize: Qt.size(0, 0)
   property bool fingerprintConfigured: false
   property bool fingerprintUnavailable: false
   property bool authenticatingPassword: false
@@ -18,8 +21,9 @@ Item {
   property bool loadBackground: true
   property string passwordText: ""
   property bool syncingPasswordText: false
+  property bool viewReady: false
 
-  readonly property string placeholderText: "Enter Password"
+  readonly property string placeholderText: Commons.I18n.t("lock.enterPassword")
   readonly property int fieldWidth: 381
   readonly property int fieldHeight: 67
   readonly property int outlineThickness: 3
@@ -40,18 +44,13 @@ Item {
     ? Border.surfaceSpec("lock", "border-error", Commons.Color.lock.borderError, root.outlineThickness, "border-alpha")
     : Border.surfaceSpec("lock", "border-active", Commons.Color.lock.borderActive, root.outlineThickness, "border-alpha")
 
+  // A video wallpaper shows its still poster: nothing plays behind the lock.
+  readonly property bool video: Util.isVideoPath(root.backgroundPath)
+
   signal submitPassword(string password)
   signal passwordTextEdited(string password)
   signal clearFailureRequested()
   signal wakeRequested()
-
-  // Cache-busts the lock background by appending `?v=`. Adding a query
-  // string keeps Image's loader happy while forcing it to reload when the
-  // user picks a new background mid-session.
-  function fileUrl(path) {
-    if (!path) return ""
-    return Util.fileUrl(path) + "?v=" + backgroundVersion
-  }
 
   function forcePasswordFocus() {
     passwordInput.forceActiveFocus()
@@ -76,11 +75,33 @@ Item {
     syncingPasswordText = false
   }
 
+  // The field loses focus while a password is checked (it is disabled then),
+  // and forcing focus onto it would not stick until the check ends.
+  function restorePasswordFocus() {
+    if (inputEnabled && passwordInput.enabled && !passwordInput.activeFocus) forcePasswordFocus()
+  }
+
   onPasswordTextChanged: syncPasswordText()
+  // Shake on a wrong password, not on initial construction or reset to 0.
+  onFailedAttemptsChanged: {
+    if (!viewReady) return
+    if (failedAttempts > 0 && !Style.reduceMotion) {
+      shakeAnimation.restart()
+    } else {
+      shakeAnimation.stop()
+      shakeTransform.x = 0
+    }
+  }
   onInputEnabledChanged: {
     if (inputEnabled) Qt.callLater(forcePasswordFocus)
   }
+
+  // A VT switch, which the NVIDIA driver forces around every suspend, takes the
+  // keyboard away and Qt drops the field's focus with it. Nothing gives it back
+  // when the keyboard returns, so typing went nowhere until the field was clicked.
+  Window.onActiveFocusItemChanged: Qt.callLater(restorePasswordFocus)
   Component.onCompleted: {
+    viewReady = true
     syncPasswordText()
     if (inputEnabled) Qt.callLater(forcePasswordFocus)
   }
@@ -99,26 +120,29 @@ Item {
     anchors.fill: parent
     color: Commons.Color.background
 
-    Image {
+    BackgroundMedia {
       id: wallpaper
+      objectName: "lockWallpaper"
       anchors.fill: parent
+      path: root.loadBackground ? (root.video ? root.videoPosterPath : root.backgroundPath) : ""
+      version: root.backgroundVersion
+      versionPrefix: root.backgroundVersionPrefix
       // Decode only once sized, at the lock's own size: an unsized first
       // request decoded the file at its native resolution, then again once
       // sized. That size is what the lock service keeps decoded ahead of the
       // lock, so the first frame has the wallpaper.
-      source: root.loadBackground && width > 0 ? root.fileUrl(root.backgroundPath) : ""
-      fillMode: Image.PreserveAspectCrop
-      asynchronous: true
-      cache: true
-      sourceSize.width: width
-      sourceSize.height: height
+      cached: true
+      constrainDecode: true
+      decodeSize: root.wallpaperDecodeSize.width > 0 && root.wallpaperDecodeSize.height > 0
+        ? root.wallpaperDecodeSize
+        : Qt.size(width, height)
     }
 
     MultiEffect {
       anchors.fill: wallpaper
       source: wallpaper
       autoPaddingEnabled: false
-      blurEnabled: root.loadBackground && wallpaper.status === Image.Ready
+      blurEnabled: root.loadBackground && wallpaper.ready
       blur: 1.0
       blurMax: 128
       blurMultiplier: 1.25
@@ -141,6 +165,21 @@ Item {
       borderSpec: root.inputBorderSpec
       radius: Style.cornerRadius
       clip: true
+
+      transform: Translate {
+        id: shakeTransform
+
+        // A head shaking no: four swings that die down, 250ms in all.
+        SequentialAnimation on x {
+          id: shakeAnimation
+          running: false
+          NumberAnimation { to: -14; duration: Style.duration(45); easing.type: Easing.OutQuad }
+          NumberAnimation { to: 12; duration: Style.duration(65); easing.type: Easing.InOutSine }
+          NumberAnimation { to: -8; duration: Style.duration(55); easing.type: Easing.InOutSine }
+          NumberAnimation { to: 4; duration: Style.duration(45); easing.type: Easing.InOutSine }
+          NumberAnimation { to: 0; duration: Style.duration(40); easing.type: Easing.OutQuad }
+        }
+      }
 
       TextInput {
         id: passwordInput
@@ -203,7 +242,7 @@ Item {
       Text {
         textFormat: Text.PlainText
         anchors.fill: passwordInput
-        text: root.authenticatingPassword ? "Checking…" : (root.failureMessage.length > 0 ? root.failureMessage : root.placeholderText)
+        text: root.authenticatingPassword ? Commons.I18n.t("lock.checking") : (root.failureMessage.length > 0 ? root.failureMessage : root.placeholderText)
         visible: passwordInput.text.length === 0
         color: root.authenticatingPassword ? Commons.Color.lock.text : (root.failureMessage.length > 0 ? Commons.Color.lock.textError : Commons.Color.lock.placeholder)
         font.family: Style.font.family
@@ -246,7 +285,7 @@ Item {
       anchors.topMargin: 18
       anchors.horizontalCenter: inputField.horizontalCenter
       visible: root.fingerprintConfigured && root.fingerprintUnavailable
-      text: "Fingerprint reader unavailable"
+      text: Commons.I18n.t("lock.fingerprintUnavailable")
       color: Commons.Color.lock.textError
       font.family: Style.font.family
       font.pixelSize: Style.font.heading

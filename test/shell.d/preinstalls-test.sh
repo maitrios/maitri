@@ -10,6 +10,7 @@ trap 'rm -rf "$test_tmp"' EXIT
 mock_bin="$test_tmp/bin"
 test_home="$test_tmp/home"
 marker="$test_home/.local/state/maitri/preinstalls-removed"
+mise_config="$test_tmp/etc/mise/config.toml"
 pkg_log="$test_tmp/packages"
 mkdir -p "$mock_bin" "$test_home/.local/state/maitri"
 
@@ -34,13 +35,35 @@ cat >"$mock_bin/maitri-pkg-drop" <<'SH'
 printf '%s\n' "$@" >"$MAITRI_TEST_PKG_LOG"
 SH
 
+cat >"$mock_bin/mise" <<'SH'
+#!/bin/bash
+printf '%s\n' "$*" >>"$MAITRI_TEST_MISE_LOG"
+[[ $* == 'reshim --system' ]] && exit "${MAITRI_TEST_RESHIM_STATUS:-0}"
+exit 0
+SH
+
+cat >"$mock_bin/maitri-pkg-present" <<'SH'
+#!/bin/bash
+exit 1
+SH
+
 chmod +x "$mock_bin"/*
 
-# $ROOT/bin after the mocks: Remove Preinstalls asks maitri-install-hermes-cli
-# whether the wrapper is maitri's rather than matching the marker itself, and
-# that is the real command at runtime. The mocks still shadow what they name.
+# $ROOT/bin after the mocks, so the real helpers answer wherever a mock does not
+# shadow them.
 export PATH="$mock_bin:$ROOT/bin:$PATH"
 export HOME="$test_home"
+export MAITRI_PATH="$ROOT"
+export MAITRI_MISE_CONFIG_PATH="$mise_config"
+export MAITRI_TEST_MISE_LOG="$test_tmp/mise-log"
+mkdir -p "$(dirname "$mise_config")"
+cp "$ROOT/etc/mise/conf.d/maitri-tools.toml" "$mise_config"
+# The user's own setting must survive the opt-out round trip, and the opt-out
+# line must start on a line of its own.
+miserc="$test_home/.config/mise/miserc.toml"
+ignore_line="ignored_config_paths = [\"$mise_config\"]"
+mkdir -p "$(dirname "$miserc")"
+printf 'env = ["work"]' >"$miserc"
 export MAITRI_TEST_PKG_LOG="$pkg_log"
 
 # Both scripts restore and remove the same set, and every package in it has to be
@@ -50,9 +73,39 @@ mapfile -t shipped < <(sed -e 's/[[:space:]]*#.*$//' -e '/^[[:space:]]*$/d' "$RO
 
 "$ROOT/bin/maitri-install-preinstalls" >/dev/null
 mapfile -t restored <"$pkg_log"
-
 "$ROOT/bin/maitri-remove-preinstalls" >/dev/null
 mapfile -t dropped <"$pkg_log"
+[[ $(<"$miserc") == 'env = ["work"]' ]] || fail "Remove Preinstalls leaves the user's mise settings alone" "$(<"$miserc")"
+pass "Remove Preinstalls leaves the user's mise settings alone"
+
+rm "$miserc"
+"$ROOT/bin/maitri-mise-default-tools" disable >/dev/null
+"$ROOT/bin/maitri-mise-default-tools" disable >/dev/null
+[[ $(<"$miserc") == "$ignore_line" ]] || fail "opting out twice adds the line once" "$(<"$miserc")"
+"$ROOT/bin/maitri-mise-default-tools" enable >/dev/null
+[[ ! -e $miserc ]] || fail "opting back in removes a miserc that held only the opt-out"
+pass "opting out is idempotent and reversible"
+
+# A list the user wrote is theirs to edit. Once it names the file, both
+# directions agree that the user has opted out.
+printf 'ignored_config_paths = ["~/old"]\n' >"$miserc"
+"$ROOT/bin/maitri-mise-default-tools" disable >/dev/null 2>&1 && status=0 || status=$?
+((status == 1)) || fail "opting out refuses to add a second ignored_config_paths" "exit status was $status"
+[[ $(<"$miserc") == 'ignored_config_paths = ["~/old"]' ]] || fail "opting out leaves the user's list alone"
+printf 'ignored_config_paths = ["~/old", "%s"]\n' "$mise_config" >"$miserc"
+"$ROOT/bin/maitri-mise-default-tools" disable >/dev/null || fail "opting out accepts the file in the user's own list"
+"$ROOT/bin/maitri-mise-default-tools" enable >/dev/null 2>&1 && status=0 || status=$?
+((status == 1)) || fail "opting back in reports a list it cannot edit" "exit status was $status"
+rm "$miserc"
+pass "an existing ignored_config_paths is left to the user"
+
+printf '# %s\n' "$ignore_line" >"$miserc"
+"$ROOT/bin/maitri-mise-default-tools" disable >/dev/null
+grep -qxF "$ignore_line" "$miserc" || fail "opting out is not skipped by a commented-out opt-out"
+"$ROOT/bin/maitri-mise-default-tools" enable >/dev/null || fail "opting back in succeeds past a commented-out opt-out"
+rm "$miserc"
+pass "a commented-out opt-out does not count"
+"$ROOT/bin/maitri-remove-preinstalls" >/dev/null
 
 [[ ${restored[*]} == "${dropped[*]}" ]] ||
   fail "Install and Remove Preinstalls cover the same packages" \
@@ -61,12 +114,12 @@ dropped:  ${dropped[*]}"
 pass "Install and Remove Preinstalls cover the same packages"
 
 for package in "${restored[@]}"; do
-  printf '%s\n' "${shipped[@]}" | grep -qxF "$package" ||
+  grep -qxF "$package" <<<"$(printf '%s\n' "${shipped[@]}")" ||
     fail "every preinstall is shipped in maitri-base.packages" "$package is not shipped"
 done
 pass "every preinstall is shipped in maitri-base.packages"
 
-for package in obsidian pinta xournalpp; do
+for package in obsidian libreoffice-fresh; do
   printf '%s\n' "${restored[@]}" | grep -qxF "$package" ||
     fail "preinstalls cover the desktop apps" "$package is missing"
 done
@@ -93,42 +146,30 @@ pass "declining Remove Preinstalls changes nothing"
 [[ -f $marker ]] || fail "Remove Preinstalls records the opt-out"
 pass "Remove Preinstalls records the opt-out"
 
-# Hermes' wrapper is only a preinstall when maitri-install-hermes-cli wrote it.
-# The desktop app's command and an official install live at the same path and
-# are the user's, whether or not any package says so.
-hermes="$test_home/.local/bin/hermes"
-mkdir -p "$(dirname "$hermes")"
+# The real launcher refresh, with the desktop database and optional Alacritty stubbed.
+refresh_bin="$test_tmp/refresh-bin"
+mkdir -p "$refresh_bin"
+printf '#!/bin/bash\nexit 0\n' >"$refresh_bin/update-desktop-database"
+printf '#!/bin/bash\nexit 1\n' >"$refresh_bin/maitri-cmd-present"
+chmod +x "$refresh_bin"/*
+# An upgraded system can still have the old China edition marker. The real
+# global list is used on that system too.
+echo cn >"$test_tmp/region"
+region_home="$test_tmp/region-home"
+launchers="$region_home/.local/share/applications"
+mkdir -p "$launchers"
+printf 'my launcher\n' >"$launchers/My Tool.desktop"
+HOME="$region_home" PATH="$refresh_bin:$PATH" MAITRI_PATH="$ROOT" MAITRI_REGION_FILE="$test_tmp/region" \
+  "$ROOT/bin/maitri-refresh-applications" 2>"$test_tmp/refresh-errors" ||
+  fail "a legacy edition marker does not prevent restoring applications"
+[[ ! -s $test_tmp/refresh-errors ]] ||
+  fail "refresh uses the global list without looking up a retired edition" "$(<"$test_tmp/refresh-errors")"
 
-printf '%s\n' "#!/bin/bash" "# Written by maitri-install-hermes-cli." >"$hermes"
-chmod +x "$hermes"
-"$ROOT/bin/maitri-remove-preinstalls" >/dev/null
-[[ ! -e $hermes ]] || fail "Remove Preinstalls deletes the maitri Hermes wrapper"
-pass "Remove Preinstalls deletes the maitri Hermes wrapper"
-
-printf '%s\n' "#!/bin/bash" "exec $test_home/.hermes/hermes-agent/venv/bin/hermes \"\$@\"" >"$hermes"
-chmod +x "$hermes"
-"$ROOT/bin/maitri-remove-preinstalls" >/dev/null
-[[ -x $hermes ]] || fail "Remove Preinstalls keeps the desktop app's Hermes command"
-pass "Remove Preinstalls keeps the desktop app's Hermes command"
-
-official_body="#!/bin/bash
-unset PYTHONPATH
-unset PYTHONHOME
-exec $test_home/.hermes/hermes-agent/venv/bin/hermes \"\$@\""
-printf '%s\n' "$official_body" >"$hermes"
-chmod +x "$hermes"
-"$ROOT/bin/maitri-remove-preinstalls" >/dev/null
-[[ -x $hermes && $(cat "$hermes") == "$official_body" ]] || fail "Remove Preinstalls keeps an official Hermes install"
-pass "Remove Preinstalls keeps an official Hermes install"
-
-printf '%s\n' "#!/bin/bash" "# Replaces the stub maitri-install-hermes-cli used to write." >"$hermes"
-chmod +x "$hermes"
-"$ROOT/bin/maitri-remove-preinstalls" >/dev/null
-[[ -x $hermes ]] || fail "Remove Preinstalls keeps a wrapper that merely mentions the installer"
-pass "Remove Preinstalls keeps a wrapper that merely mentions the installer"
-
-rm -f "$hermes"
-ln -s "$test_home/nowhere/hermes" "$hermes"
-"$ROOT/bin/maitri-remove-preinstalls" >/dev/null
-[[ -L $hermes ]] || fail "Remove Preinstalls keeps a foreign hermes link"
-pass "Remove Preinstalls keeps a foreign hermes link"
+for app in "Game Vibes" DeepSeek Qwen Zoom; do
+  [[ -f "$launchers/$app.desktop" ]] || fail "restoring preinstalls includes $app"
+done
+for app in Amap Basecamp Bilibili "Google Maps" HEY WhatsApp Weibo X; do
+  [[ ! -e "$launchers/$app.desktop" ]] || fail "restoring preinstalls does not revive $app"
+done
+[[ $(<"$launchers/My Tool.desktop") == "my launcher" ]] || fail "refresh keeps a user's launcher"
+pass "refresh uses the global list and preserves user launchers"

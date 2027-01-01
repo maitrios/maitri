@@ -39,7 +39,12 @@ begin_ocaml_sudo_boundary() {
 }
 
 remove_php() {
-  sudo pacman -Rns --noconfirm php composer php-sqlite xdebug 2>/dev/null || true
+  mise uninstall php --all
+  mise rm -g php
+  mise tool-alias unset php
+
+  # PHP from before it moved to mise
+  maitri-pkg-drop php composer php-sqlite xdebug
 }
 
 case "$1" in
@@ -75,17 +80,18 @@ php)
   ;;
 laravel)
   echo -e "Removing Laravel...\n"
-  composer global remove laravel/installer 2>/dev/null || true
+  mise x php -- composer global remove laravel/installer 2>/dev/null || true
+
+  rm -f "$HOME/.local/bin/laravel" "$HOME/.config/composer/vendor/bin/laravel"
   ;;
 symfony)
   echo -e "Removing Symfony CLI...\n"
-  sudo pacman -Rns --noconfirm symfony-cli 2>/dev/null || true
+  maitri-pkg-drop symfony-cli
   ;;
 python)
   echo -e "Removing Python...\n"
   mise uninstall python --all
   mise rm -g python
-  rm -rf ~/.local/bin/uv ~/.local/bin/uvx ~/.cargo/bin/uv 2>/dev/null || true
   ;;
 elixir|phoenix)
   echo -e "Removing Elixir/Erlang...\n"

@@ -3,7 +3,7 @@
 # maitri:summary=Update mise-managed tools
 
 if maitri-cmd-present mise; then
-  echo -e "\e[32m\nUpdate mise tools\e[0m"
+  echo -e "\e[32m\n$(maitri-i18n update.mise)\e[0m"
 
   # mise withholds releases younger than its cooldown, so tools stay behind for
   # days after they ship. Running maitri update is the user asking for current

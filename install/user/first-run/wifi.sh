@@ -1,10 +1,5 @@
-notify_update() {
-  maitri-notification-send -u critical -g  "Update System" "Click to update the system." \
-    --exec maitri-launch-floating-terminal-with-presentation maitri-update
-}
-
 notify_wifi() {
-  maitri-notification-send -u critical -g 󰖩 "Setup Wi-Fi" "Click to configure the wireless network." \
+  maitri-notification-send -u critical -g 󰖩 "$(maitri-i18n firstRun.wifiTitle)" "$(maitri-i18n firstRun.wifiBody)" \
     --exec maitri-shell shell toggle maitri.network
 }
 
@@ -19,11 +14,21 @@ announce_network() {
   # a laptop with nothing to connect to gets prompted immediately.
   if ! nm-online -q -x -t 30; then
     notify_wifi
-    # Nothing to update against until a link lands, so hold that prompt.
-    nm-online -q -t 3600 || return
+    # Nothing to install until a link lands, so hold those prompts
+    # for however long that takes. nm-online has no "forever", so wait out its
+    # timeout as often as needed, backing off if it returns immediately (e.g.
+    # when NetworkManager is stopped).
+    local started=$SECONDS
+    until nm-online -q -t 86400; do
+      (( SECONDS - started < 5 )) && sleep 5
+      started=$SECONDS
+    done
   fi
 
-  notify_update
+  # Both setups install packages, so they wait for the link. Each invites only
+  # once, and only when there is something to set up.
+  bash "$MAITRI_PATH/install/user/first-run/setup-agent.hook"
+  bash "$MAITRI_PATH/install/user/first-run/setup-fingerprint.hook"
 }
 
 # Detached, so a slow or absent connection never holds up the rest of first run.

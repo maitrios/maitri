@@ -11,4 +11,4 @@ cmd="$*"
 # 130 is the user bailing with Ctrl-C; anything else gets the Done/Failed prompt.
 presentation_script="maitri-show-logo; $cmd; code=\$?; if (( code != 130 )); then maitri-show-done \$code; fi"
 
-exec setsid uwsm-app -- xdg-terminal-exec --app-id=org.maitri.terminal --title=maitri -e bash -c "$presentation_script"
+exec setsid uwsm-app -p OOMPolicy=continue -- xdg-terminal-exec --app-id=org.maitri.terminal --title=maitri -e bash -c "$presentation_script"

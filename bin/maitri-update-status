@@ -1,12 +1,10 @@
 #!/bin/bash
 
-# maitri:summary=Refresh the shell update status
+# maitri:summary=Clear the shell update indicator after an update
 # maitri:hidden=true
 
-set -e
-
-if maitri-update-available >/dev/null; then
-  maitri-shell -q maitri.system-update refresh
-else
-  maitri-shell -q maitri.system-update clear
-fi
+# maitri-update now clears the indicator itself. This stays for an update
+# started by an older maitri-update: its pipeline was parsed before the
+# upgrade replaced it, and still calls this right after a full upgrade that
+# went through, so there is nothing left for the indicator to show.
+maitri-shell -q maitri.system-update clear

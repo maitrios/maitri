@@ -59,7 +59,7 @@ if [[ -r /var/lib/pacman/sync/extra.db ]] && command -v pacman >/dev/null; then
   for package in "${!offered[@]}"; do
     pacman -Si -- "$package" >/dev/null 2>&1 || fail "$package is a real package"
   done
-  pass "every font package in the install menu resolves from the repos"
+  pass "install menu font packages resolve from the available repos"
 else
   skip "every font package in the install menu resolves from the repos"
 fi

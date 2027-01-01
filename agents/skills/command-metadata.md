@@ -12,6 +12,7 @@ Supported metadata keys:
 - `# maitri:name=...` - override the command name inferred from the filename
 - `# maitri:summary=...` - short help text
 - `# maitri:args=...` - usage arguments
+- `# maitri:subcommand=<args> — <summary>` - one line per subcommand, for a command that takes subcommands (`maitri bar use <id>`, `maitri bar reset`, ...); listings and help show each on its own row with its own summary, and `args` is derived from them
 - `# maitri:examples=...` - examples separated with ` | `
 - `# maitri:alias=...` / `# maitri:aliases=...` - alternate routes
 - `# maitri:hidden=true` - hide from default command listings

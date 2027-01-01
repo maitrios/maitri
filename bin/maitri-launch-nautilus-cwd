@@ -1,5 +1,6 @@
 #!/bin/bash
 
-# maitri:summary=Launch Files in the active terminal's current directory
+# maitri:summary=Launch Files in the terminal's directory (the old name, kept for personal bindings)
+# maitri:hidden=true
 
-exec setsid uwsm-app -- nautilus --new-window "$(maitri-cmd-terminal-cwd)"
+exec maitri-launch-files-cwd "$@"

@@ -23,4 +23,4 @@ TEXT=$(grim -g "$SELECTION" - | tesseract stdin stdout --oem 1 --psm 6 -l "${MAI
 [[ -z $TEXT ]] && exit 1
 
 printf "%s" "$TEXT" | wl-copy
-maitri-notification-send -g 󰴑 "Copied text from selection to clipboard"
+maitri-notification-send -g 󰴑 "$(maitri-i18n capture.textCopied)"

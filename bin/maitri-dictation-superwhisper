@@ -1,0 +1,17 @@
+#!/bin/bash
+
+# maitri:summary=Record dictation using Superwhisper
+# maitri:args=<start|stop|toggle>
+
+case "${1:-}" in
+  start) superwhisper start ;;
+  stop)
+    if maitri-cmd-missing superwhisper || ! systemctl --user is-active --quiet superwhisper.service; then
+      exit 0
+    else
+      superwhisper stop
+    fi
+    ;;
+  toggle) superwhisper record ;;
+  *) echo "Usage: maitri dictation superwhisper <start|stop|toggle>" >&2; exit 1 ;;
+esac

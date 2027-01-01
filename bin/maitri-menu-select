@@ -33,6 +33,19 @@ while (( $# > 0 )); do
     shift
     while (( $# > 0 )); do
       case "$1" in
+        # The shell menu's multi-select has no Vicinae dmenu equivalent.
+        --multiple | --on-change | --change-key)
+          echo "maitri-menu-select: $1 is not supported by the Vicinae menu" >&2
+          exit 2
+          ;;
+        # A preselected row only marks the shell menu's checkmarks.
+        --selected)
+          shift
+          if (( $# == 0 )); then
+            echo "maitri-menu-select: --selected requires a value" >&2
+            exit 1
+          fi
+          ;;
         --width)
           shift
           if (( $# == 0 )); then

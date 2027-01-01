@@ -20,6 +20,14 @@ case "${1:-}" in
     ;;
 esac
 
+# Whole sentences per verb, so a translation can inflect the verb.
+case $1 in
+  enable) title=$(maitri-i18n plugin.enableTitle) none=$(maitri-i18n plugin.noneToEnable) ;;
+  disable) title=$(maitri-i18n plugin.disableTitle) none=$(maitri-i18n plugin.noneToDisable) ;;
+  clone) title=$(maitri-i18n plugin.cloneTitle) none=$(maitri-i18n plugin.noneToClone) ;;
+  remove) title=$(maitri-i18n plugin.removeTitle) none=$(maitri-i18n plugin.noneToRemove) ;;
+esac
+
 plugins=$(maitri-plugin-list --json)
 
 # The id rides along as row subtext: it tells same-named plugins apart on
@@ -28,9 +36,9 @@ rows=$(jq -r --arg icon "$PLUGIN_ICON" \
   ". as \$plugins
    | .[] | select($filter)
    | \$icon + \"\\t\" + .name + \"\\t\" + .id" <<<"$plugins")
-[[ -n $rows ]] || { maitri-notification-send "No plugin to ${1}"; exit 0; }
+[[ -n $rows ]] || { maitri-notification-send "$none"; exit 0; }
 
-selection=$(maitri-menu-select "${1^} plugin" <<<"$rows") || exit 0
+selection=$(maitri-menu-select "$title" <<<"$rows") || exit 0
 [[ -n $selection ]] || exit 0
 
 id=$(cut -f2 <<<"$selection")

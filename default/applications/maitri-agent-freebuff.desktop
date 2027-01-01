@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Freebuff
+Comment=Start Freebuff in a terminal
+Exec=maitri-agent --agent freebuff --app-id=org.maitri.freebuff
+Icon=maitri-agent-freebuff
+X-maitri-Titlebar-Icon=maitri-agent-freebuff-logo
+StartupWMClass=org.maitri.freebuff
+Terminal=false
+Type=Application
+Categories=Development;
+X-maitri-Dock-Click=new

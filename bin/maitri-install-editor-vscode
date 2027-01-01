@@ -2,6 +2,8 @@
 
 # maitri:summary=Install VS Code and configure maitri defaults for secrets, updates, and theme
 
+set -e
+
 echo "Installing VSCode..."
 maitri-pkg-add visual-studio-code-bin
 

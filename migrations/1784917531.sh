@@ -7,11 +7,20 @@ echo "Unpack the initramfs synchronously so Plymouth survives early boot"
 # race is fixed upstream. The packaged maitri-defaults.conf now carries the
 # same parameter for fresh installs.
 
+defaults_conf="${MAITRI_LIMINE_DEFAULTS_CONF:-/etc/limine-entry-tool.d/maitri-defaults.conf}"
+defaults_dir="${MAITRI_LIMINE_CONFIG_DIR:-/etc/limine-entry-tool.d}"
+limine_default="${MAITRI_LIMINE_DEFAULT:-/etc/default/limine}"
+
+backends=$(maitri-boot-backend --managed 2>/dev/null) || backends=""
+if [[ -n $backends ]]; then
+  grep -qx 'limine' <<<"$backends" || exit 0
+fi
+
 if maitri-cmd-present limine-mkinitcpio &&
-  [[ -f /etc/limine-entry-tool.d/maitri-defaults.conf ]] &&
-  ! grep -rqs "initramfs_async" /etc/limine-entry-tool.d/ /etc/default/limine; then
+  [[ -f $defaults_conf ]] &&
+  ! grep -rqs "initramfs_async" "$defaults_dir/" "$limine_default"; then
   echo 'KERNEL_CMDLINE[default]+=" initramfs_async=0"' |
-    sudo tee -a /etc/limine-entry-tool.d/maitri-defaults.conf >/dev/null
+    sudo tee -a "$defaults_conf" >/dev/null
 
   sudo limine-mkinitcpio
 fi

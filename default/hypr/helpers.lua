@@ -1,5 +1,7 @@
 -- Shared helpers for Hyprland Lua configuration.
 
+local paths = require("default.hypr.paths")
+
 o = o or {}
 
 local function shell_quote(value)
@@ -7,6 +9,22 @@ local function shell_quote(value)
 end
 
 o.shell_quote = shell_quote
+
+-- Chromium-based browsers. Rule classes match the whole name, so their web apps
+-- (chrome-<host>_<path>-<profile>) aren't included.
+o.chromium_browsers = "((google-)?[cC]hrom(e|ium)|[bB]rave-(browser|origin)|[mM]icrosoft-edge|Vivaldi-stable|helium)"
+
+-- Apps that draw their own header with a close button: those browsers.
+-- Floating workspaces give them no titlebar, except a browser set to use the
+-- system title bar, which then has no frame of its own. Web apps keep theirs,
+-- having no tab strip to drag the window by. GTK apps with a header bar are not
+-- here: maitri's empty GTK button layout leaves them no close button, so they
+-- take the titlebar like any other window.
+--
+-- Their maximize requests stay suppressed: Hyprland reports every app as
+-- maximized and takes any maximize request as a toggle, so Chrome's request to
+-- return to "maximized" after leaving fullscreen would maximize a normal window.
+o.self_framed_apps = o.chromium_browsers
 
 local function file_exists(path)
   local file = io.open(path, "r")
@@ -53,6 +71,38 @@ function o.cmd_missing(command)
   return not o.cmd_present(command)
 end
 
+-- The global shortcuts the shell registers, read from the same list it reads.
+local shell_shortcuts = nil
+
+local function shell_shortcut_registered(name)
+  if not shell_shortcuts then
+    shell_shortcuts = {}
+    local file = io.open(paths.maitri_path .. "/default/maitri/shortcuts", "r")
+    if file then
+      for line in file:lines() do
+        local kind, target = line:match("^(%a+)%s+(%S+)%s*$")
+        if kind then
+          shell_shortcuts[kind .. "." .. target] = true
+        end
+      end
+      file:close()
+    end
+  end
+
+  return shell_shortcuts[name] == true
+end
+
+-- Reach the shell through its global shortcut when it registers one, so the
+-- keypress spawns nothing. Anything else runs the command as before.
+local function shell_dispatcher(kind, target, command)
+  local name = kind .. "." .. target
+  if shell_shortcut_registered(name) then
+    return hl.dsp.global("maitri:" .. name)
+  end
+
+  return command
+end
+
 local function command_from(value, description)
   if type(value) ~= "table" then
     return value
@@ -60,6 +110,21 @@ local function command_from(value, description)
 
   if value.maitri then
     return "maitri-launch-" .. value.maitri
+  elseif value.menu then
+    return shell_dispatcher("menu", value.menu, "maitri-menu toggle " .. shell_quote(value.menu))
+  elseif value.panel then
+    return shell_dispatcher("panel", value.panel, "maitri-shell shell toggle " .. shell_quote(value.panel))
+  elseif value.audio then
+    return shell_dispatcher("audio", value.audio, "maitri-audio-output-volume " .. shell_quote(value.audio))
+  elseif value.brightness then
+    local step = value.brightness == "raise" and "+5%" or "5%-"
+    return shell_dispatcher("brightness", value.brightness, "maitri-brightness-display " .. step)
+  elseif value.ipc then
+    local target, method = value.ipc:match("^(.+)%.([^.]+)$")
+    return shell_dispatcher("ipc", value.ipc, "maitri-shell " .. shell_quote(target) .. " " .. shell_quote(method))
+  elseif value.panel_at then
+    local section, index = value.panel_at:match("^([^:]+):(.+)$")
+    return shell_dispatcher("panelAt", value.panel_at, "maitri-shell -q shell togglePanelAt " .. shell_quote(section or "right") .. " " .. shell_quote(index or value.panel_at))
   elseif value.focus and value.launch then
     return o.launch_sole(value.focus, value.launch)
   elseif value.launch then
@@ -105,8 +170,37 @@ function o.bind(keys, description, dispatcher, options)
   hl.bind(keys, dispatcher, opts)
 end
 
+function o.rebind(keys, description, dispatcher, options)
+  hl.unbind(keys)
+  o.bind(keys, description, dispatcher, options)
+end
+
 function o.launch(command)
   return "uwsm-app -- " .. command
+end
+
+-- The command each function bind stands for, so the keybindings menu can still
+-- run a bind that Hyprland only reports as Lua.
+o.bind_commands = {}
+
+-- The Lua expression each function bind stands for, for binds with no command
+-- to run instead. The menu dispatches it as `hyprctl dispatch <expression>`.
+o.bind_expressions = {}
+
+-- Hand the launcher the focused window's pid, which it would otherwise ask
+-- Hyprland for, to open the new terminal in that terminal's directory.
+function o.launch_terminal()
+  local function launch()
+    local window = hl.get_active_window()
+    if window and window.pid then
+      hl.exec_cmd("maitri-launch-terminal --pid=" .. window.pid)
+    else
+      hl.exec_cmd("maitri-launch-terminal")
+    end
+  end
+
+  o.bind_commands[launch] = "maitri-launch-terminal"
+  return launch
 end
 
 function o.exec_on_start(command)
@@ -135,6 +229,21 @@ function o.bind_toggle(keys, description, toggle, options)
   o.bind(keys, description, "maitri-toggle-" .. toggle, options)
 end
 
+-- Hyprland starts a fresh Lua state on every reload, so a hold binding would
+-- forget a press made before the reload and skip its release: a chord with the
+-- hold key that reloads the config, like Super + Ctrl + Right Alt + Delete for
+-- mirroring, left dictation recording until its time limit. A file in this
+-- Hyprland instance's runtime directory marks the hold, and the reload ends it.
+local function hold_marker(keys)
+  local runtime = os.getenv("XDG_RUNTIME_DIR")
+  local signature = os.getenv("HYPRLAND_INSTANCE_SIGNATURE")
+  if not runtime or runtime == "" or not signature or signature == "" then
+    return nil
+  end
+
+  return runtime .. "/hypr/" .. signature .. "/maitri-held-" .. keys:gsub("[^%w]", "_")
+end
+
 -- Bind one action to a key's press and another to its release, as for
 -- push-to-talk. Hyprland skips a plain release bind once another key or mouse
 -- button is released during the hold, or once the modifiers have changed, so
@@ -146,6 +255,7 @@ end
 -- Shift+F9, or without them, such as a plain x for SUPER + X.
 function o.bind_hold(keys, press_description, press, release_description, release, options)
   local held = false
+  local marker = hold_marker(keys)
   press, release = command_from(press, press_description), command_from(release, release_description)
 
   local function run(dispatcher)
@@ -158,16 +268,36 @@ function o.bind_hold(keys, press_description, press, release_description, releas
     end
   end
 
+  if marker and os.remove(marker) then
+    run(release)
+  end
+
   local function on_press()
     held = true
+    if marker then
+      local file = io.open(marker, "w")
+      if file then
+        file:close()
+      end
+    end
     run(press)
   end
 
   local function on_release()
     if held then
       held = false
+      if marker then
+        os.remove(marker)
+      end
       run(release)
     end
+  end
+
+  if type(press) == "string" then
+    o.bind_commands[on_press] = press
+  end
+  if type(release) == "string" then
+    o.bind_commands[on_release] = release
   end
 
   local press_options, release_options = {}, {}
@@ -189,7 +319,30 @@ function o.notify(message)
   return "maitri-notification-send -u low " .. shell_quote(message)
 end
 
+-- Whether this session gets default/hypr/software-rendering.lua's lighter look:
+-- it renders on the CPU (llvmpipe or softpipe), as
+-- maitri-hyprland-software-rendering marks it once Hyprland is up, and the user
+-- hasn't turned animations back on there with maitri-toggle-animations.
+function o.software_rendering_defaults()
+  local runtime = os.getenv("XDG_RUNTIME_DIR")
+  local signature = os.getenv("HYPRLAND_INSTANCE_SIGNATURE")
+  if not runtime or runtime == "" or not signature or signature == "" then
+    return false
+  end
+
+  return file_exists(runtime .. "/hypr/" .. signature .. "/maitri-software-rendering")
+    and not file_exists(paths.home .. "/.local/state/maitri/toggles/animations-without-gpu")
+end
+
+-- What makes apps float on their own account, so a floating workspace can
+-- leave their floating to them: the class and title patterns of rules that
+-- float them, the tags rules float, and the patterns of rules that tag them.
+o.floating_apps = { class = {}, title = {}, tags = {}, tagged = {} }
+-- Helpers reload before workspace modes, so discard the previous config's hook.
+o.floating_apps_changed = nil
+
 function o.window(match, rules)
+  local floating_changed = false
   rules.match = rules.match or {}
 
   if type(match) == "string" then
@@ -200,5 +353,50 @@ function o.window(match, rules)
     end
   end
 
+  if rules.float == true then
+    -- Only a rule floating a tag alone floats everything with that tag; one
+    -- that also names a class or title floats just those, recorded below.
+    if type(rules.match.tag) == "string" and rules.match.class == nil and rules.match.title == nil then
+      o.floating_apps.tags[rules.match.tag] = true
+      floating_changed = true
+    end
+    for _, key in ipairs({ "class", "title" }) do
+      if type(rules.match[key]) == "string" then
+        table.insert(o.floating_apps[key], rules.match[key])
+        floating_changed = true
+      end
+    end
+  end
+
+  if type(rules.tag) == "string" and rules.tag:sub(1, 1) == "+" then
+    local tag = rules.tag:sub(2)
+    o.floating_apps.tagged[tag] = o.floating_apps.tagged[tag] or {}
+    for _, key in ipairs({ "class", "title" }) do
+      if type(rules.match[key]) == "string" then
+        table.insert(o.floating_apps.tagged[tag], { key = key, pattern = rules.match[key] })
+        floating_changed = true
+      end
+    end
+  end
+
   hl.window_rule(rules)
+  if floating_changed and o.floating_apps_changed then
+    o.floating_apps_changed()
+  end
+end
+
+-- Opt a window in to maitri's standard active/inactive transparency. The tag
+-- lets Appearance > Windows > Window Opacity turn these windows opaque or glassy.
+function o.transparent_window(match, opacity)
+  o.window(match, { opacity = opacity or "0.985 0.96", tag = "+transparent-window" })
+end
+
+-- Dynamic tags carry their name; rule-applied tags carry a trailing "*".
+function o.has_tag(window, name)
+  for _, tag in ipairs(window.tags or {}) do
+    if tag == name or tag == name .. "*" then
+      return true
+    end
+  end
+  return false
 end

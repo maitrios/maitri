@@ -40,6 +40,7 @@ report.
 
 ```bash
 maitri capture text    # Select a region; extracted text goes to the clipboard
+maitri capture qr      # Select a QR code; its contents go to the clipboard
 ```
 
 ## Sharing Files
@@ -49,12 +50,12 @@ maitri share clipboard               # Share the clipboard via LocalSend
 maitri share file <path...>          # Share files with nearby devices
 maitri share folder <path>           # Share a folder
 
-maitri tailscale send <machine> <file...>    # Taildrop to a tailnet machine
-maitri tailscale receive [directory]         # Save incoming Taildrop files
+maitri tailscale send <machine> [file...]    # Taildrop to a tailnet machine (picker without files)
+maitri tailscale receive [--once] [directory]  # Save incoming Taildrop files
 ```
 
 Shrink large captures before sharing them:
 
 ```bash
-maitri transcode <input> [format] [resolution]   # Re-encode pictures/videos for sharing
+maitri transcode [input] [format] [resolution]   # Re-encode pictures/videos for sharing (picker without input)
 ```

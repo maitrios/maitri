@@ -2,6 +2,8 @@
 
 # maitri:summary=Install Helix and configure it to use the current maitri theme
 
+set -e
+
 echo "Installing Helix..."
 maitri-pkg-add helix
 

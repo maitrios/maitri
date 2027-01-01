@@ -8,17 +8,17 @@ BarWidget {
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 
-  WidgetButton {
+  BarIconButton {
     id: button
     anchors.fill: parent
     bar: root.bar
     text: "\ue900"
     fontFamily: "maitri"
-    horizontalMargin: 7.5
     onPressed: function(button) {
       if (!root.bar) return
       if (button === Qt.RightButton) root.bar.run("xdg-terminal-exec")
-      else root.bar.run("maitri-shell shell toggle maitri.menu '{\"menu\":\"root\"}'")
+      else if (!root.bar.shell || typeof root.bar.shell.toggle !== "function" || !root.bar.shell.toggle("maitri.menu", JSON.stringify({ menu: "root" })))
+        root.bar.run("maitri-shell shell toggle maitri.menu '{\"menu\":\"root\"}'")
     }
   }
 }
