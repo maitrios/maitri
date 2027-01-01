@@ -1,10 +1,25 @@
 #!/bin/bash
 
-# maitri:summary=Print the default package set for this computer's platform, or for the named one: the base list plus its architecture's and platform's additions.
-# maitri:args=[x86|aarch64|aarch64-apple|aarch64-qualcomm|aarch64-n1x|aarch64-gb10]
+# maitri:summary=Print the default package set for this computer's platform, or for the named one: the base list plus its architecture's and platform's additions. --all prints every package any of maitri's lists names, the optional ones included.
+# maitri:args=[x86|aarch64|aarch64-apple|aarch64-qualcomm|aarch64-n1x|aarch64-gb10] | --all
 # maitri:hidden=true
 
 set -eo pipefail
+
+names() {
+  sed -e 's/[[:space:]]*#.*$//' -e '/^[[:space:]]*$/d' "$@"
+}
+
+if [[ ${1:-} == "--all" ]]; then
+  shopt -s nullglob
+  lists=("$MAITRI_PATH"/install/maitri-*.packages)
+  [[ -f $MAITRI_PATH/install/maitri-base.packages ]] || {
+    echo "Error: can't read $MAITRI_PATH/install/maitri-base.packages" >&2
+    exit 1
+  }
+  names "${lists[@]}" | sort -u
+  exit
+fi
 
 platform=${1:-}
 if [[ -z $platform ]]; then
@@ -38,10 +53,6 @@ for list in "${lists[@]}"; do
     files+=("$file")
   fi
 done
-
-names() {
-  sed -e 's/[[:space:]]*#.*$//' -e '/^[[:space:]]*$/d' "$@"
-}
 
 # One name per line, first occurrence kept, in list order. An aarch64 platform
 # leaves out the base packages that only x86_64 builds.

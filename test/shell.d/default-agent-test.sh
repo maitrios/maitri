@@ -361,11 +361,13 @@ pass "missing agents install visibly and open in the same terminal"
 
 : >"$agent_open_log"
 : >"$terminal_log"
-maitri-default-agent --no-launch claude >"$test_tmp/no-launch-output"
+: >"$install_log"
+MAITRI_TEST_AGENT_INSTALLED=false maitri-default-agent --no-launch claude >"$test_tmp/no-launch-output"
+[[ $(tr '\0' ' ' <"$install_log") == "claude " ]] || fail "--no-launch installs a missing agent"
 [[ $(maitri-default-agent) == "claude" ]] || fail "--no-launch changes the selection"
 [[ ! -s $terminal_log && ! -s $agent_open_log && ! -s $test_tmp/no-launch-output ]] ||
-  fail "--no-launch installs inline and opens nothing"
-pass "install sets can set the agent without opening it"
+  fail "--no-launch installs a missing agent inline and opens nothing"
+pass "install sets can set a missing agent without opening a terminal or the agent"
 
 rm "$mock_bin/hyprctl"
 cat >"$mock_bin/hyprctl" <<SH

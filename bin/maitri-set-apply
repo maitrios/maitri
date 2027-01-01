@@ -297,10 +297,15 @@ describe() {
   webapp-add) echo "add the web app $1 ($2)" ;;
   webapp-remove) echo "remove the web app $1" ;;
   plugin)
+    local action="add and enable the plugin" state=""
+    if [[ $4 != "true" ]]; then
+      action="add the plugin"
+      state=", left disabled"
+    fi
     if [[ $3 == "-" ]]; then
-      echo "add the plugin $1 from $2"
+      echo "$action $1 from $2$state (unpinned: runs whatever the repo holds as unsandboxed code in the shell)"
     else
-      echo "add the plugin $1 from $2 at ${3:0:12}"
+      echo "$action $1 from $2 at ${3:0:12}$state"
     fi
     ;;
   plugin-pin) echo "move the plugin $1 to ${2:0:12}" ;;

@@ -29,7 +29,7 @@ slug() {
   printf '%s' "${value:0:$2}"
 }
 
-set_id="$(slug "$(id -un)" 39)/$(slug "$(uname -n | cut -d. -f1)" 63)"
+set_id=""
 set_name=""
 output=""
 
@@ -43,6 +43,10 @@ while (( $# > 0 )); do
   esac
 done
 
+if [[ -z $set_id ]]; then
+  set_id="$(slug "$(id -un)" 39)/$(slug "$(uname -n | cut -d. -f1)" 63)"
+  echo "maitri-set-export: warning: the set id $set_id names this machine's user and hostname; pass --id <handle/name> before sharing it" >&2
+fi
 [[ -n $set_name ]] || set_name="$set_id"
 
 toml_string() {
@@ -63,8 +67,7 @@ toml_list() {
 # CPU microcode and boot plumbing are per-machine, not part of anyone's set.
 machine_only='^(amd-ucode|intel-ucode|mkinitcpio|efibootmgr|sudo)$'
 
-maitri_lists=$(grep -hv '^[[:space:]]*#' "$MAITRI_PATH/install/maitri-base.packages" \
-  "$MAITRI_PATH/install/maitri-other.packages" | sed 's/[[:space:]]//g; /^$/d' | sort -u)
+maitri_lists=$(maitri-pkg-defaults --all) || fail "can't read maitri's package lists"
 
 not_maitri() {
   sort -u | comm -23 - <(printf '%s\n' "$maitri_lists") | grep -Ev "^maitri|$machine_only" || true

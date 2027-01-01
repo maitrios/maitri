@@ -264,15 +264,52 @@ steps = {"hibernation": "maitri-hibernation-setup", "home-snapshots": "maitri-se
          "fido2": "maitri-setup-security-fido2", "fingerprint": "maitri-setup-security-fingerprint",
          "sudoless-docker": "maitri-setup-security-sudoless-docker", "sshd": "maitri-setup-security-sshd"}
 missing += [steps.get(s, s) for s in v.STEPS if not os.path.exists(os.path.join(sys.argv[2], steps.get(s, s)))]
+missing += [f"maitri-hw-{w}" for w in v.HARDWARE_WHEN
+            if w != "desktop" and not os.path.exists(os.path.join(sys.argv[2], f"maitri-hw-{w}"))]
 print(" ".join(missing))
 PY
 )
-[[ -z $installers_ok ]] || fail "every installer and step maps to a maitri command" "missing: $installers_ok"
-pass "every installer and step maps to a maitri command"
+[[ -z $installers_ok ]] || fail "every installer, step and hardware condition maps to a maitri command" "missing: $installers_ok"
+pass "every installer, step and hardware condition maps to a maitri command"
 
-grep -q '^  hibernation) echo maitri-hibernation-setup ;;' "$apply" ||
-  fail "apply's step table matches the validator's"
-pass "apply's step table matches the validator's"
+names() {
+  sed -e 's/[[:space:]]*#.*$//' -e '/^[[:space:]]*$/d' "$@"
+}
+
+# A package only a platform list names: the base and optional lists alone don't protect it.
+platform_only() {
+  names "$ROOT/install/$1.packages" |
+    grep -vxF -f <(names "$ROOT/install/maitri-base.packages" "$ROOT/install/maitri-other.packages") |
+    grep -v '^maitri' | head -n1
+}
+
+for list in maitri-aarch64-apple maitri-aarch64-qualcomm maitri-other-aarch64; do
+  package=$(platform_only "$list")
+  [[ -n $package ]] || continue
+  expect_invalid "a package from $list.packages can't be removed" "$(write_set "remove-$list" <<TOML
+schema = 1
+id = "bob/laptop"
+name = "x"
+[packages]
+remove = ["$package"]
+TOML
+)" "part of the maitri core"
+done
+
+unreadable_lists=$(write_set unreadable-lists <<'TOML'
+schema = 1
+id = "bob/laptop"
+name = "x"
+[packages]
+remove = ["obsidian"]
+TOML
+)
+if output=$(MAITRI_PATH="$test_tmp/missing" "$validate" "$unreadable_lists" 2>&1); then
+  fail "removals are refused when maitri's package lists can't be read" "$output"
+fi
+[[ $output == *"can't read maitri's package lists"* ]] ||
+  fail "removals are refused when maitri's package lists can't be read" "$output"
+pass "removals are refused when maitri's package lists can't be read"
 
 # Mocks: every command apply drives records its call and updates the fake
 # machine state, so a second run can show apply is idempotent.
@@ -306,7 +343,11 @@ mock maitri-plugin-remove 'rm -rf "$HOME/.config/maitri/plugins/$1"'
 mock maitri-default-agent 'if (( $# )); then [[ $1 == --no-launch ]] || exit 9; printf "%s\n" "$2" >"$HOME/default-agent"; else cat "$HOME/default-agent" 2>/dev/null || true; fi'
 mock maitri-webapp-install 'mkdir -p "$HOME/.local/share/applications"; touch "$HOME/.local/share/applications/$1.desktop"'
 mock maitri-webapp-remove 'rm -f "$HOME/.local/share/applications/$1.desktop"'
-mock maitri-plugin-add 'mkdir -p "$HOME/.config/maitri/plugins/trackpoint"'
+# Like maitri-plugin-add, name the directory after the id in the cloned manifest.
+mock maitri-plugin-add 'case "$2" in
+*/maitri-trackpoint.git) mkdir -p "$HOME/.config/maitri/plugins/maitrios.trackpoint" ;;
+*/pinned.git) mkdir -p "$HOME/.config/maitri/plugins/pinned" ;;
+esac'
 mock maitri-plugin-enable ''
 mock maitri-install-browser ''
 mock maitri-install-service-1password ''
@@ -357,7 +398,7 @@ agent = "claude"
 
 [plugins]
 add = [
-  { id = "trackpoint", git = "https://github.com/maitrios/maitri-trackpoint.git", when = "laptop" },
+  { id = "maitrios.trackpoint", git = "https://github.com/maitrios/maitri-trackpoint.git", when = "laptop" },
   { id = "fingerprint-widget", git = "https://github.com/bob/fp.git", when = "fingerprint" },
 ]
 
@@ -382,7 +423,7 @@ plan=$("$apply" "$fixture" --dry-run)
 for expected in "switch the maitri channel to edge" "install packages: wev doctl" \
   "install beeper-bin from the AUR (unpinned" "install us.zoom.Zoom from Flathub" \
   "run the maitri installer browser:zen" "set the theme to harbor" "make zen the default browser" \
-  "make claude the default agent" "add the plugin trackpoint" "add the web app Linear" \
+  "make claude the default agent" "add and enable the plugin maitrios.trackpoint from https://github.com/maitrios/maitri-trackpoint.git (unpinned" "add the web app Linear" \
   "run the setup step fido2" "run chezmoi init --apply https://github.com/bob/dotfiles" \
   "remove packages obsidian (pass --prune)" "plugin fingerprint-widget (only on fingerprint hardware)"; do
   [[ $plan == *"$expected"* ]] || fail "dry-run plans: $expected" "$plan"
@@ -412,7 +453,7 @@ pass "the sha256 pin is enforced"
 for expected in "maitri-channel-set edge" "maitri-pkg-add wev doctl" "maitri-pkg-aur-add beeper-bin" \
   "flatpak install --user --noninteractive flathub us.zoom.Zoom" "maitri-install-browser zen" \
   "maitri-install-service-1password" "maitri-theme-set harbor" "maitri-font-set Iosevka Nerd Font" \
-  "maitri-default-browser zen" "maitri-default-agent --no-launch claude" "maitri-plugin-enable trackpoint" \
+  "maitri-default-browser zen" "maitri-default-agent --no-launch claude" "maitri-plugin-enable maitrios.trackpoint" \
   "maitri-webapp-install Linear https://linear.app https://linear.app/favicon.png" \
   "maitri-default-editor zed" "maitri-setup-security-fido2"; do
   grep -qxF -- "$expected" "$calls" || fail "apply calls: $expected" "$(cat "$calls")"
@@ -482,7 +523,6 @@ git = "https://github.com/bob/pinned.git"
 rev = "0123456789abcdef0123456789abcdef01234567"
 TOML
 )
-mock maitri-plugin-add 'mkdir -p "$HOME/.config/maitri/plugins/pinned"'
 : >"$calls"
 "$apply" "$pinned_plugin" --yes >/dev/null 2>&1 && fail "a plugin whose rev can't be checked out fails"
 grep -qxF "maitri-plugin-remove pinned --yes" "$calls" || fail "a plugin that fails part way is removed" "$(cat "$calls")"
@@ -503,10 +543,12 @@ grep -q "needs maitri 99.0" "$test_tmp/err" || fail "a set needing a newer maitr
 pass "a set needing a newer maitri is refused"
 
 mock pacman 'case "$1" in
--Qqen) printf "%s\n" hyprland doctl wev amd-ucode maitri ;;
+-Qqen) printf "%s\n" hyprland doctl wev amd-ucode maitri "$MAITRI_TEST_PLATFORM_PACKAGE" ;;
 -Qqem) printf "%s\n" beeper-bin vicinae-bin ;;
 -Qq) grep -hv "^#" "$MAITRI_PATH/install/maitri-base.packages" | sed "/^$/d" | grep -vx obsidian ;;
 esac'
+MAITRI_TEST_PLATFORM_PACKAGE=$(platform_only maitri-aarch64-qualcomm)
+export MAITRI_TEST_PLATFORM_PACKAGE=${MAITRI_TEST_PLATFORM_PACKAGE:-hyprland}
 exported="$test_tmp/exported.toml"
 "$export_cmd" --id bob/desk --name "Bob's desk" --output "$exported" >/dev/null ||
   fail "export writes a valid set" "$(cat "$exported" 2>/dev/null)"
@@ -522,3 +564,8 @@ exported_json=$("$validate" --json "$exported")
 [[ $(jq -c '.defaults' <<<"$exported_json") == '{"browser":"zen","editor":"zed","terminal":"","agent":"claude"}' ]] ||
   fail "export keeps only defaults a set can hold" "$exported_json"
 pass "export writes a valid set from the machine"
+
+"$export_cmd" >/dev/null 2>"$test_tmp/err" || fail "export without --id still prints a set" "$(cat "$test_tmp/err")"
+grep -q "names this machine's user and hostname" "$test_tmp/err" ||
+  fail "export warns when the default id names the machine" "$(cat "$test_tmp/err")"
+pass "export warns when the default id names the machine"

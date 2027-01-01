@@ -14,6 +14,9 @@ maitri set apply https://example.com/laptop.maitri-set.toml --sha256 <hex>
 
 `maitri install set` is an alias for `maitri set apply`.
 
+`maitri set export` leaves out every package in maitri's own lists, for any platform. Without `--id`
+it names the set after your user and hostname, and warns you to pick an id before you share it.
+
 ## What apply does
 
 `maitri set apply` validates the set, compares it with the machine, prints a plan and asks before
@@ -99,7 +102,11 @@ Installers are `browser:<chromium|chrome|brave|brave-origin|edge|firefox|zen>`,
 `maitri-install-*` command. Steps are `hibernation`, `home-snapshots`, `fido2`, `fingerprint`,
 `sudoless-docker` and `sshd`, each a `maitri-setup-*` command. A plugin's `when` is one of `laptop`,
 `desktop`, `intel`, `nvidia`, `fingerprint`, `touchpad`, `touchscreen`, `framework16`, `surface` or
-`asus-rog`.
+`asus-rog`, each the matching `maitri-hw-*` check (`desktop` is not a laptop).
+
+A plugin's `id` is the `id` in its `manifest.json`, which `maitri plugin add` names its directory
+after. A plugin is enabled unless it sets `enable = false`, and the plan says so. Without `rev` it
+runs whatever the repository holds when you apply, and the plan flags it as unpinned.
 
 ## Trust
 
@@ -117,7 +124,7 @@ trusting its author and the authors of what it lists, so read the plan, and pin 
 - **Carry control characters.** Escape sequences and bidi overrides could rewrite the plan apply
   prints before you confirm it, so any string holding one is refused.
 - **Hold secrets.** The validator refuses keys that name credentials (`token`, `secret`, `password`,
-  `key`…) and values (and comment lines) that look like tokens, private keys, 1Password references, email
+  `apikey`, `auth_key`, `credential`, `private`, `cookie`) and values (and comment lines) that look like tokens, private keys, 1Password references, email
   addresses, URLs with credentials, or long random strings. It's a safety net, not a guarantee:
   short secrets get past it, and a URL with a long random path can be refused. Hashes in `pkgbuild_sha256` and `rev` are allowed.
   Logins, keys, hostnames and anything about your employer go in chezmoi.

@@ -19,6 +19,7 @@ import json
 import math
 import os
 import re
+import subprocess
 import sys
 import tomllib
 
@@ -54,20 +55,19 @@ SYSTEM_PACKAGES = {"bash", "glibc", "systemd", "pacman", "sudo", "mkinitcpio", "
 
 
 def maitri_packages():
-    packages = set()
-    for name in ("maitri-base.packages", "maitri-other.packages"):
-        try:
-            with open(os.path.join(os.environ["MAITRI_PATH"], "install", name)) as handle:
-                packages.update(line.strip() for line in handle if line.strip() and not line.startswith("#"))
-        except (KeyError, OSError):
-            continue
-    return packages
+    try:
+        command = os.path.join(os.environ["MAITRI_PATH"], "bin", "maitri-pkg-defaults")
+        result = subprocess.run([command, "--all"], capture_output=True, text=True)
+    except (KeyError, OSError):
+        return None
+    packages = set(result.stdout.split())
+    return packages if result.returncode == 0 and packages else None
 
 PKG_NAME = re.compile(r"^[a-z0-9@_+][a-z0-9@._+-]*$")
 FLATPAK_ID = re.compile(r"^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+){2,}$")
 SET_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,62}$")
 THEME_NAME = re.compile(r"^[a-z0-9_][a-z0-9._+-]*$")
-PLUGIN_ID = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
+PLUGIN_ID = re.compile(r"^(?!maitri\.)(?!.*\.\.)[A-Za-z0-9][A-Za-z0-9._-]*$")
 WEBAPP_NAME = re.compile(r"^[^/\\-][^/\\]{0,63}$")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 GIT_REV = re.compile(r"^[0-9a-f]{40}$")
@@ -244,7 +244,11 @@ def validate(doc):
     check_keys(packages, "packages", {"add", "remove", "aur"})
     add = string_list(packages.get("add"), "packages.add", PKG_NAME)
     remove = string_list(packages.get("remove"), "packages.remove", PKG_NAME)
-    protected = (maitri_packages() | SYSTEM_PACKAGES) - REMOVABLE_PREINSTALLS
+    known = maitri_packages() if remove else set()
+    if known is None:
+        error("packages.remove", "can't read maitri's package lists to check removals against")
+        known = set()
+    protected = (known | SYSTEM_PACKAGES) - REMOVABLE_PREINSTALLS
     for name in remove:
         if name in protected or name.startswith("maitri"):
             error("packages.remove", f"{name} is part of the maitri core and can't be removed by a set")
