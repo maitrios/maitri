@@ -1,0 +1,5 @@
+#!/bin/bash
+
+# maitri:summary=Open the maitri documentation
+
+exec maitri-launch-webapp https://github.com/maitrios/maitri/tree/main/docs

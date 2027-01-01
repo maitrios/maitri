@@ -297,19 +297,29 @@ class ConfigureLoginDeferProvisioningTest(unittest.TestCase):
         ctx = make_ctx(self.target, encrypt=True)
         phases_impl.configure_login(ctx)
 
-        self.assertTrue((self.target / "etc/sddm.conf.d/99-maitri-login.conf").exists())
-        self.assertFalse((self.target / "etc/sddm.conf.d/autologin.conf").exists())
-        self.assertFalse((self.target / "var/lib/sddm/state.conf").exists())
-        self.assertTrue(any("sddm.service" in cmd for cmd in self.calls))
+        self.assertEqual(self.calls[0], [
+            "arch-chroot", str(self.target), "maitri-system-login", "--reset",
+        ])
+        self.assertEqual(self.calls[1], [
+            "arch-chroot", str(self.target), "systemctl", "enable",
+            "greetd.service", "maitri-shutdown-splash.service",
+        ])
 
     def test_normal_encrypted_login_still_autologs_in(self):
         ctx = make_ctx(self.target, defer_provisioning=False, encrypt=True, username="jeff")
         phases_impl.configure_login(ctx)
 
-        autologin = (self.target / "etc/sddm.conf.d/autologin.conf").read_text()
-        self.assertIn("User=jeff", autologin)
-        state = (self.target / "var/lib/sddm/state.conf").read_text()
-        self.assertIn("User=jeff", state)
+        self.assertEqual(self.calls[0], [
+            "arch-chroot", str(self.target), "maitri-system-login", "jeff", "--autologin",
+        ])
+
+    def test_normal_unencrypted_install_shows_the_greeter(self):
+        ctx = make_ctx(self.target, defer_provisioning=False, username="jeff")
+        phases_impl.configure_login(ctx)
+
+        self.assertEqual(self.calls[0], [
+            "arch-chroot", str(self.target), "maitri-system-login", "jeff",
+        ])
 
 
 class ConfigureSshAccessDeferProvisioningTest(unittest.TestCase):

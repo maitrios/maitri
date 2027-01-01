@@ -62,7 +62,7 @@ done
 pass "the herdr template renders a full palette for every shipped theme"
 
 render_theme "$ROOT/themes/amethyst/colors.toml"
-accent=$(maitri-theme-color --file "$ROOT/themes/amethyst/colors.toml" accent)
+accent=$("$ROOT/bin/maitri-theme-color" --file "$ROOT/themes/amethyst/colors.toml" accent)
 
 cp "$ROOT/config/herdr/config.toml" "$config"
 original="$test_tmp/original.toml"

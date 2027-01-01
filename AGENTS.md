@@ -1,27 +1,39 @@
 # Task Guides
 
-Deeper instructions for specific kinds of work live in `agents/skills/`. Read the
-matching guide before starting:
+Deeper instructions for specific kinds of work live in `agents/skills/`. Read the matching guide before starting:
 
 - [`agents/skills/command-metadata.md`](agents/skills/command-metadata.md) - adding or changing commands in `bin/`
 - [`agents/skills/install-scripts.md`](agents/skills/install-scripts.md) - working under `install/` or on system/user setup commands
+- [`agents/skills/mise-tools.md`](agents/skills/mise-tools.md) - adding a tool to maitri, and what maitri still uses mise for
 - [`agents/skills/shell-dev.md`](agents/skills/shell-dev.md) - editing the Quickshell desktop under `shell/`
 - [`agents/skills/icon-font.md`](agents/skills/icon-font.md) - adding branded glyphs to `default/fonts/maitri/maitri.ttf`
 - [`agents/skills/acceptance-tests.md`](agents/skills/acceptance-tests.md) - writing or running graphical acceptance tests under `test/acceptance.d/`
+- [`agents/skills/motion.md`](agents/skills/motion.md) - adding or changing any animation or transition in `shell/`
 - [`agents/skills/visual-verification.md`](agents/skills/visual-verification.md) - verifying any change with a visual effect in the running UI
-- [`docs/migrations.md`](docs/migrations.md) - creating or changing migrations under `migrations/`
+- [`agents/skills/migrations.md`](agents/skills/migrations.md) - creating or changing migrations under `migrations/`
 - [`agents/skills/upstream-sync.md`](agents/skills/upstream-sync.md) - syncing an upstream release
 - [`agents/skills/upstream-backports.md`](agents/skills/upstream-backports.md) - reviewing upstream's development branch for backports
 - [`RELEASING.md`](RELEASING.md) - cutting a release, including "Releasing as a flare"
+- [`agents/skills/audio-tuning.md`](agents/skills/audio-tuning.md) - authoring, measuring, and verifying laptop speaker tunings under `default/audio/tunings/`
+- [`agents/skills/snapdragon-power-tuning.md`](agents/skills/snapdragon-power-tuning.md) - tuning active/idle power and deep sleep (`s2idle` / `deep`) on Qualcomm Snapdragon laptops
+
+# Documentation Layout
+
+Two documentation trees, split by genre:
+
+- `agents/skills/` - task procedure ("do this when doing X"), for anyone working on the codebase
+- `docs/` - reference on how the system is shaped (file layout, update pipeline, theming, shell architecture), for anyone working on the codebase; skills link here for depth
 
 # Style
 
+- In markdown documents (`docs/`, `agents/`), write full lines — no hard wrapping at 80 columns; break only at structural boundaries like headings and list items
 - Two spaces for indentation, no tabs
 - Use bash 5 conditionals: use `[[ ]]` for string/file tests and `(( ))` for numeric tests
 - In `[[ ]]`, don't quote variables, but do quote string literals when comparing values (e.g., `[[ $branch == "dev" ]]`)
 - Prefer `(( ))` over numeric operators inside `[[ ]]` (e.g., `(( count < 50 ))`, not `[[ $count -lt 50 ]]`)
+- Prefer a full `if`/`else` conditional for simple two-path control flow; don't rely on `exec` or `exit` in one branch to make following statements unreachable
 - For strings/paths with spaces, quote them instead of escaping spaces with `\ ` (e.g., `"$APP_DIR/Disk Usage.desktop"`, not `$APP_DIR/Disk\ Usage.desktop`)
-- Shebangs must use `#!/bin/bash` consistently (never `#!/usr/bin/env bash`)
+- Shebangs must use `#!/bin/bash` consistently (never `#!/usr/bin/env bash`). A security-sensitive entrypoint may use the exact `#!/bin/bash -p` form only when it must suppress `BASH_ENV` and exported-function startup injection before its first command; that exception must be explained at the boundary and covered by a regression that rejects an ordinary Bash launch with a decoy `-p` argument.
 - Scripts under `install/` and `migrations/` may be sourced and intentionally omit shebangs
 
 # Command Naming
@@ -47,20 +59,43 @@ Common prefixes include:
 - `theme-` - theme management
 - `update-` - update components
 
-Do not maintain a second exhaustive prefix list here. Consult
-`GROUP_DESCRIPTIONS` when selecting or checking a command group so this
-guidance does not drift from the router.
+Do not maintain a second exhaustive prefix list here. Consult `GROUP_DESCRIPTIONS` when selecting or checking a command group so this guidance does not drift from the router.
 
 # Runtime Environment
 
 - `$MAITRI_PATH` is set at the top level by the uwsm session environment and is always available to maitri runtime code.
 - Commands in `bin/` and Quickshell QML should rely on `$MAITRI_PATH` / `Quickshell.env("MAITRI_PATH")`; do not derive fallback paths from `HOME`, `Quickshell.shellDir`, or re-export/default `MAITRI_PATH` manually.
 
+# Platforms
+
+maitri runs on x86 and aarch64 (ARM). A platform name is the CPU architecture, then a hardware family only when that family needs handling of its own:
+
+- `x86` - every x86_64 machine
+- `aarch64` - every ARM machine without a family of its own (Raspberry Pis and ARM VMs today)
+- `aarch64-apple` - Apple Silicon Macs
+- `aarch64-qualcomm` - Snapdragon laptops
+- `aarch64-n1x` - NVIDIA N1x laptops
+- `aarch64-gb10` - NVIDIA GB10 desktops (DGX Spark, ASUS Ascent GX10)
+
+A new family is named `aarch64-<family>` (e.g. `aarch64-qualcomm`, `aarch64-n1x`) and is added only once it needs code of its own, so `aarch64*` always means ARM. `maitri-hw-platform` prints the most specific name. Use these exact names wherever a platform is named: package lists, pacman template directories, image manifests, dispatch registration, tests and docs. Never introduce `generic`, `arm64`, `apple-silicon` or other spellings; the old `apple-silicon`, `generic-aarch64` and `generic` are read only for compatibility with older image builders.
+
+Ask a helper; don't read `uname -m` or the device tree in feature code:
+
+- `maitri-hw-x86` / `maitri-hw-aarch64` - the CPU architecture. Use them for binary and ABI availability: a package with no aarch64 build, an x86 guest VM, multilib.
+- `maitri-hw-aarch64-apple`, `maitri-hw-aarch64-qualcomm`, `maitri-hw-aarch64-n1x`, `maitri-hw-aarch64-gb10` (one per family) - built on `maitri-hw-platform`, image-build aware. Use them for hardware behaviour that the whole family shares; a single model's quirks stay behind `maitri-hw-match` on its DMI name, or behind `maitri-hw-match-device-tree` on its device-tree compatible string where models share a DMI name. `maitri-hw-apple-silicon` and `maitri-hw-n1x` are hidden aliases kept for the maitri-mac packages and older N1x images; don't use them in new code.
+
+Where platform code lives:
+
+- Packages: `install/maitri-base.packages` for everyone, `install/maitri-aarch64.packages` for every ARM machine, `install/maitri-<platform>.packages` for one family, and base packages with no aarch64 build in `install/maitri-x86_64-only.packages`. `maitri-pkg-defaults` composes them. Optional and hardware-specific packages for the ISO offline mirror go in `install/maitri-other.packages` (or `install/maitri-other-aarch64.packages` for packages built for aarch64 only, so x86_64 ISO builds never try to resolve them).
+- Pacman templates: `default/pacman/` for x86, `default/pacman/<platform>/` for each ARM platform.
+- Hardware setup: `install/hardware/<vendor-or-family>/`, gated by a predicate. `install/hardware/apple/` holds Intel Mac quirks; Apple Silicon's own setup ships in the maitri-mac packages.
+- Boot chains maitri can't drive generically use a platform package behind `maitri-lifecycle-dispatch` ([`docs/lifecycle-dispatch.md`](docs/lifecycle-dispatch.md)). x86 and other platforms on the generic path use Limine with UKIs. Change kernel parameters with `maitri-boot-cmdline` and rebuild with `maitri-boot-rebuild` ([`docs/boot.md`](docs/boot.md)).
+
+The experience should be the same on every platform. When a package or feature is missing or broken on one, the default is to get it fixed upstream (an aarch64 build, a bug report, a patch to the maintainer) and leave the gap visible meanwhile, not to paper over it. When asked for a platform workaround, say so and propose the upstream fix first. Hiding a menu entry or skipping a package is fine only for things that can't exist there (an x86 guest VM, an x86-only proprietary binary). Alternative packages and platform-only replacements are a last resort, used only when upstream can't or won't fix it, with the reason written next to the code.
+
 # Privileged Commands
 
-- Follow the "Privilege Escalation" section of `default/agents/skills/maitri/SKILL.md`. It draws the
-  `sudo`/`pkexec` line by whether the caller has a terminal to enter a password in, and the repo's
-  own scripts follow it.
+- Follow the "Privilege Escalation" section of `default/agents/skills/maitri/SKILL.md`. It draws the `sudo`/`pkexec` line by whether the caller has a terminal to enter a password in, and the repo's own scripts follow it.
 
 # Git
 
@@ -82,11 +117,19 @@ Commands installed by maitri's default package set are runtime invariants. Invok
 
 Exceptions are allowed for migration and package-helper scripts where the helper may not be available yet, where the helper itself is being implemented, or where direct package-manager behavior is required.
 
+# Background Work
+
+- Long-running code (the shell, daemons, watchers) reacts to events instead of polling with a timer. Polling is the last resort, for state with no change signal; [`agents/skills/shell-dev.md`](agents/skills/shell-dev.md) lists the event sources and the push-refresh pattern.
+- `test/shell.d/shell-idle-spawn-test.sh` fails when an idle shell starts any process, and other tests hold the router, menu guards and theme switch to budgets; see "Performance guards" in [`docs/testing.md`](docs/testing.md).
+
 # Menu
 
-- The menu definition lives in `default/maitri/maitri-menu.jsonc`.
-- Do not add `aliases` to new menu entries. Aliases are reserved for
-  established alternate names users already type, kept for compatibility.
+- The menu definition lives in `default/maitri/maitri-menu.jsonc`; [`docs/menu.md`](docs/menu.md) covers the schema, guards, and providers.
+- Do not add `aliases` to new menu entries. Aliases are reserved for established alternate names users already type, kept for compatibility.
+
+# Keybindings
+
+- Default hotkeys are laid out in planes by what they do. Pick the plane from what the binding does, never move an existing binding to make room for a new one, and use `Alt` only for a variant of the same binding without it. Hold new and changed bindings in review to the same rules.
 
 # Config Structure
 
@@ -96,23 +139,40 @@ Exceptions are allowed for migration and package-helper scripts where the helper
 
 # Tests
 
-Run focused automated tests for the area you changed. Current test entry points:
+Run focused automated tests for the area you changed; [`docs/testing.md`](docs/testing.md) covers how the suites are shaped. Current test entry points:
 
 - `./test/all` - aggregate runner for CLI and shell tests; it intentionally does not run graphical acceptance tests
 - `./test/cli` - CLI routing, command metadata, theme helpers, and safe dispatch coverage
 - `./test/shell` - all maitri shell tests under `test/shell.d/`
 
+How to run them without wasting runs:
+
+- Run the files for what you changed directly: `bash test/shell.d/<area>-test.sh`. A change inside one plugin or command runs that area's files (and `i18n-test.sh` when catalog strings changed), not `./test/shell`.
+- Run `./test/shell` or `./test/all` only when the change reaches shared code (`shell/Commons/`, `base-test.sh`, the runners, a widely used `bin/` helper), and then once, at the end.
+- Always write the whole output to a log file and read it from there: `bash test/shell.d/<area>-test.sh >/tmp/<area>.log 2>&1`. Never pipe a test run straight through `grep`, `head` or `tail`: what they drop is gone, and getting it back costs a whole run. `./test/shell` keeps every file's log and prints the directory at the end; read a failure from its log.
+- Run a test again only after changing something it covers. Never rerun to see output, to confirm a pass, or in the hope that a failure goes away.
+- For a failure in a file you did not touch, run that one file once on the base branch (in a worktree, or with `git stash`). If it fails there too, it was already broken: report it and leave it out of this change.
+- Tests that use the live session (`require_compositor`, `shell-idle-spawn-test.sh`) read the real desktop, so the user working at it can fail them. One that fails in a full run and passes alone is session noise: say so; do not loop on it.
+
+When to add a test. A test earns its place only by catching a regression nothing else would; every one costs a maintainer to read and everyone a slower suite. Before writing one, name the breakage it would catch. If the answer is "someone edits the line I just added", don't write it.
+
+- No test for a small declarative change: a menu row, a config value, a package-list entry, a string, a rename. Those need no test of their own, and certainly not a new file.
+- Don't restate the implementation: grepping the source or config for the string you just added, asserting a value equals itself, or re-reading the file you edited to confirm the edit is there.
+- A test must fail without your change. Revert the fix, or reason it through, and check that the test goes red for the reason the change exists. One that stays green guards nothing.
+- Don't test your own stub. If a fake binary or fixture the test writes provides the behaviour under test, nothing real is tested.
+- No change-detectors: snapshots of large output, file lists, or exact counts that break whenever someone adds an unrelated entry.
+- Extend the area's existing test file (`git grep` the command or function under `test/`) rather than adding a new `*-test.sh`, and follow its style.
+- Keep tests in proportion to the change. A few lines of change rarely justify more than a few lines of test, and usually none.
+- No test for a migration. It runs once and is frozen once it ships; test logic it needs by moving that logic into a `bin/` command.
+- Do test real logic: parsing, routing, a guard on hardware without the feature, the edge case a fix handles. A bug fix with logic in it gets the one test that fails on the base branch and passes with the fix.
+
 New maitri shell tests should live in `test/shell.d/*-test.sh` so `./test/shell` picks them up automatically. Source `test/shell.d/base-test.sh` for shared root-path discovery, assertions, and Node test helpers.
 
-Tests that need a compositor call `require_compositor` and start real Quickshell instances in the
-running session, so they skip unless `MAITRI_TEST_LIVE_SESSION=1` is set. Only set it while you are at
-an unlocked desktop: an instance started under a locked session can take over the lock and crash it.
+Tests that need a compositor call `require_compositor` and start real Quickshell instances in the running session, so they skip unless `MAITRI_TEST_LIVE_SESSION=1` is set. Only set it while you are at an unlocked desktop: an instance started under a locked session can take over the lock and crash it.
 
-The graphical acceptance suite runs in a disposable VM, not in the active
-development session; see [`agents/skills/acceptance-tests.md`](agents/skills/acceptance-tests.md).
+The graphical acceptance suite runs in a disposable VM, not in the active development session; see [`agents/skills/acceptance-tests.md`](agents/skills/acceptance-tests.md).
 
-Visual changes must be verified in the running UI in addition to automated
-tests; follow [`agents/skills/visual-verification.md`](agents/skills/visual-verification.md).
+Visual changes must be verified in the running UI in addition to automated tests; follow [`agents/skills/visual-verification.md`](agents/skills/visual-verification.md).
 
 # Refresh Pattern
 
@@ -122,9 +182,7 @@ To copy a default config to user config with automatic backup:
 maitri-refresh-config hypr/hyprland.lua
 ```
 
-This copies `$MAITRI_PATH/config/hypr/hyprland.lua` to `~/.config/hypr/hyprland.lua`. The argument
-is interpolated into both paths and only checked with `[[ -e ]]`, so pass a plain relative path: a
-name containing `..` resolves and copies, landing outside `~/.config` rather than being rejected.
+This copies `$MAITRI_PATH/config/hypr/hyprland.lua` to `~/.config/hypr/hyprland.lua`. The argument must be a plain relative path: an absolute path or any `..` segment is rejected before anything is copied. That check is lexical, so a symlink under `~/.config` is still followed and its target rewritten — which is what keeps symlink-managed dotfiles working.
 
 # maitri Deltas From Omarchy <!-- rebrand:keep -->
 
@@ -132,41 +190,18 @@ maitri is a rebranded fork that tracks Omarchy releases; see [`maitri.md`](maitr
 
 - Never merge a raw Omarchy tag. Sync through `tools/sync-upstream.sh <tag>`, which rebrands onto the <!-- rebrand:keep -->
   `upstream` branch first; read [`agents/skills/upstream-sync.md`](agents/skills/upstream-sync.md).
-- Run `tools/rebrand.sh --check` before committing. `test/shell.d/rebrand-test.sh` fails the suite if
-  the upstream brand leaks into a path or an unprotected string.
-- Files maitri deliberately drops from upstream go in the delete list in `tools/rebrand.sh`, or the
-  next sync restores them.
-- The launcher, menu, clipboard and emoji picker are Vicinae (`maitri-launch-vicinae`,
-  `maitri-menu`, `maitri-menu-select`, `maitri-menu-input`); the Quickshell menu plugin is disabled in
-  `config/maitri/shell.json`. Menu content still lives in `default/maitri/maitri-menu.jsonc`.
-- fish is the login shell, Helium the browser, VS Code the editor, Amethyst the default theme. Only the six
-  maitri themes ship under `themes/`.
-- `/usr/share/maitri-plugins` is a maitri addition: a fixed first-party plugin root for plugins other
-  packages install, such as `maitri.mail` from `maitri-mail` (see `docs/maitri-shell.md`).
+- Run `tools/rebrand.sh --check` before committing. `test/shell.d/rebrand-test.sh` fails the suite if the upstream brand leaks into a path or an unprotected string.
+- Files maitri deliberately drops from upstream go in the delete list in `tools/rebrand.sh`, or the next sync restores them.
+- The launcher, menu, clipboard and emoji picker are Vicinae (`maitri-launch-vicinae`, `maitri-menu`, `maitri-menu-select`, `maitri-menu-input`); the Quickshell menu plugin is disabled in `config/maitri/shell.json`. Menu content still lives in `default/maitri/maitri-menu.jsonc`.
+- fish is the login shell, Helium the browser, VS Code the editor, Amethyst the default theme. Only the six maitri themes ship under `themes/`.
+- `/usr/share/maitri-plugins` is a maitri addition: a fixed first-party plugin root for plugins other packages install, such as `maitri.mail` from `maitri-mail` (see `docs/maitri-shell.md`).
 - `./test/shell` points `MAITRI_PATH` and `PATH` at the checkout so the suites run on any machine.
-- maitri stays on the stock Arch `linux` kernel (`linux-ptl` on Dell XPS Panther Lake). Omarchy 4.0.4's <!-- rebrand:keep -->
+- maitri stays on the stock Arch `linux` kernel on every machine, Dell XPS Panther Lake included (`linux-ptl` was retired in 0.9.0). Omarchy 4.0.4's <!-- rebrand:keep -->
   `linux-omarchy` switch is not taken: its migrations and tests sit in `DELETE_LIST`, and <!-- rebrand:keep -->
-  `install/maitri-other.packages`, `install/hardware/all.sh`, `install/hardware/nvidia.sh`,
-  `install/hardware/intel/ptl-kernel.sh`, the Limine `BOOT_ORDER` and the acceptance kernel check keep
-  their pre-4.0.4 content. Resolve sync conflicts on those toward maitri's side.
+  `install/maitri-other.packages`, `install/hardware/all.sh`, `install/hardware/nvidia.sh`, the Limine `BOOT_ORDER` and the acceptance kernel check keep their pre-4.0.4 behavior. Keep new device-specific leaves wired into hardware orchestration. Reject downstream kernel packages and their matching prebuilt modules, and use DKMS for supported out-of-tree modules.
 - Displays belong to `hyprmoncfgd`, with the vendored `maitri.display` panel
   (`shell/plugins/panels/display/README.md`) as its front end. Omarchy's monitor watcher, clamshell, <!-- rebrand:keep -->
-  internal/mirror toggles, scaling shortcuts, recovery unit and Display panel are in `DELETE_LIST`.
-  Never reintroduce a monitor writer or watcher (`test/shell.d/display-ownership-test.sh` guards
-  this). Resolve sync conflicts in the lid-close, sleep-lock and wake commands, the bindings,
-  `config/hypr/hyprland.lua` and `enable-user-units.sh` toward maitri's side, and drop upstream
-  migrations that drive the deleted helpers.
-- The brand is the loop heart and the lowercase maitri wordmark. `tools/brand.py` draws the heart
-  from the circles and tangents in `HEART` into `assets/brand/heart.svg`, `heart-glyph.svg` and
-  `icon.svg`; `tools/wordmark.py` sets the wordmark at weight 800 from the vendored, unmodified
-  variable `assets/brand/fonts/Nunito-Variable.ttf` (with its OFL) as `assets/brand/wordmark.svg`.
-  From those `tools/brand.py` builds `assets/brand/lockup.svg` and `logo.svg` and renders `icon.png`,
-  the Plymouth and SDDM `logo.png`, every `themes/*/unlock.png` and `preview-unlock.png`, and
-  `default/plymouth/logos/heart.png`; never edit those by hand, and `test/shell.d/brand-test.sh`
-  fails when they drift. `logo.txt` (the wordmark) and `icon.txt` (the heart) are the terminal and
-  console versions, drawn by hand on a half-block pixel grid using only `█`, `▀` and `▄`, the block
-  glyphs in all three console fonts `maitri-provision-owner` picks from; redraw them when the mark
-  changes. The screensaver default is both, split by a form feed line, and takes turns showing them.
-  The heart glyph U+E900 is redrawn with `maitri dev font replace U+E900
-  assets/brand/heart-glyph.svg`. Resolve sync conflicts in those files, `maitri.ttf`, the boot and
-  login background (`#0f0a18`) and the Amethyst console palettes toward maitri's side.
+  internal/mirror toggles, scaling shortcuts, recovery unit and Display panel are in `DELETE_LIST`. Never reintroduce a monitor writer or watcher (`test/shell.d/display-ownership-test.sh` guards this). Resolve sync conflicts in the lid-close, sleep-lock and wake commands, the bindings, `config/hypr/hyprland.lua` and `enable-user-units.sh` toward maitri's side, and drop upstream migrations that drive the deleted helpers.
+- The brand is the loop heart and the lowercase maitri wordmark. `tools/brand.py` draws the heart from `HEART` into `assets/brand/heart.svg`, `heart-glyph.svg` and `icon.svg`. `tools/wordmark.py` sets the wordmark at weight 800 from the vendored Nunito variable font as `assets/brand/wordmark.svg`. From those sources, `tools/brand.py` builds `assets/brand/lockup.svg`, `logo.svg`, `icon.png` and `default/splash/ui/Logo.qml`, the shared lockup used by the initramfs splash and greetd's Quickshell greeter. It also builds `default/splash/shutdown.svg`, which the theme helper renders into the themed shutdown heart, and its packaged PNG fallback `default/splash/shutdown.png`. Regenerate these assets with `tools/brand.py`; `test/shell.d/brand-test.sh` checks them. `logo.txt` and `icon.txt` are the console wordmark and heart. Draw them with `█`, `▀` and `▄` so all three console fonts supported by `maitri-provision-owner` can render them. The screensaver alternates the two marks from a form-feed-separated file. Redraw the U+E900 font glyph with `maitri dev font replace U+E900 assets/brand/heart-glyph.svg`. Preserve the U+E900 heart, the Amethyst boot/login fallback and the Amethyst console palette when resolving sync conflicts.
+- The Linux VT uses Terminus, patched by `install/provisioning/console-font.py` to supply the two half blocks and optional OEM artwork while preserving the full block. First-boot setup runs in kmscon with the Amethyst palette from `install/provisioning/kmscon.sh` and hands the display to greetd.
+- Papercraft (`icons/papercraft/`) and Arcade (`icons/arcade/`) are palette-driven SVG icon sets with loop-heart artwork. The Maitri set keeps the existing launcher icons in `default/icons/` and their theme-specific variants in `default/icons/<theme>/`.

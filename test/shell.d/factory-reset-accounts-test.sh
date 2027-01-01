@@ -8,7 +8,7 @@ if (( EUID != 0 )); then
   if unshare --user --map-root-user true 2>/dev/null; then
     exec unshare --user --map-root-user bash "$0"
   fi
-  pass "no unprivileged user namespace; skipping factory account cleanup"
+  skip "no unprivileged user namespace; skipping factory account cleanup"
   exit 0
 fi
 
@@ -86,11 +86,9 @@ make_fixture() {
   local top="$1" root_hash="${2:-original-root-hash}"
   local factory="$top/@factory"
   mkdir -p "$top/@" "$factory/etc" "$factory/home/seller" \
-    "$factory/usr/bin" "$factory/usr/share/maitri/install/provisioning" \
-    "$factory/var/lib/maitri/provisioning/packages"
+    "$factory/usr/bin" "$factory/usr/share/maitri/install/provisioning"
   touch "$top/@/old-system" "$factory/home/seller/private-file" \
-    "$factory/usr/share/maitri/install/provisioning/maitri-provision-owner.service" \
-    "$factory/var/lib/maitri/provisioning/packages/node-v0.tar.gz"
+    "$factory/usr/share/maitri/install/provisioning/maitri-provision-owner.service"
   printf '#!/bin/bash\n' >"$factory/usr/bin/maitri-provision-owner"
   chmod +x "$factory/usr/bin/maitri-provision-owner"
   printf 'true\n' >"$factory/read-only"

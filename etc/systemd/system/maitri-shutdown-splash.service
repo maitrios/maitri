@@ -1,0 +1,24 @@
+[Unit]
+Description=Show the maitri shutdown splash
+DefaultDependencies=no
+RefuseManualStart=yes
+After=display-manager.service user.slice seatd.service
+Conflicts=display-manager.service user.slice seatd.service
+Before=umount.target systemd-poweroff.service systemd-reboot.service systemd-halt.service systemd-kexec.service
+ConditionKernelCommandLine=splash
+ConditionKernelCommandLine=!plymouth.enable=0
+ConditionVirtualization=!container
+ConditionPathExists=/dev/tty63
+
+[Service]
+Type=notify
+NotifyAccess=all
+RuntimeDirectory=maitri-shutdown-splash
+RuntimeDirectoryMode=0700
+TTYPath=/dev/tty63
+StandardInput=tty
+ExecStart=/usr/share/maitri/default/splash/shutdown-handoff
+TimeoutStartSec=3s
+
+[Install]
+WantedBy=poweroff.target reboot.target halt.target kexec.target

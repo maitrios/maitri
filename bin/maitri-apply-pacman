@@ -1,0 +1,75 @@
+#!/bin/bash
+
+# maitri:summary=Restore channel pacman defaults in an installed target
+# maitri:args=<stable|rc|edge> [target-root] | --render <stable|rc|edge> <output-dir> [target-root]
+# maitri:requires-sudo=true
+# maitri:hidden=true
+
+set -euo pipefail
+
+usage() {
+  echo "Usage: maitri-apply-pacman <stable|rc|edge> [target-root]" >&2
+  echo "       maitri-apply-pacman --render <stable|rc|edge> <output-dir> [target-root]" >&2
+  exit 1
+}
+
+# --render only builds the two files, so an unprivileged caller can hand root
+# nothing but plain copies of the finished result.
+render_dir=""
+if [[ ${1:-} == "--render" ]]; then
+  (( $# == 3 || $# == 4 )) || usage
+  channel="$2"
+  render_dir="$3"
+  [[ -d $render_dir ]] || { echo "Render directory not found: $render_dir" >&2; exit 1; }
+  etc="${4:-/}/etc"
+else
+  (( $# >= 1 && $# <= 2 )) || usage
+  channel="$1"
+  etc="${2:-/}/etc"
+fi
+
+case "$channel" in
+  stable|rc|edge) ;;
+  *) echo "Invalid pacman channel: $channel" >&2; exit 1 ;;
+esac
+
+# Older installations may still have a region marker. Package mirrors now
+# use the Global templates for every region.
+if [[ -f $etc/maitri/region ]]; then
+  region=$(<"$etc/maitri/region")
+  if [[ $region != "global" ]]; then
+    printf 'Package region %q is no longer supported. Using Global package mirrors.\n' "$region" >&2
+  fi
+fi
+
+# Each platform has its own channel templates (install/helpers/pacman.sh).
+source "$MAITRI_PATH/install/helpers/pacman.sh"
+platform=$(maitri-hw-platform)
+templates=$(maitri_pacman_templates "$platform")
+if [[ ! -f $templates/pacman-$channel.conf || ! -f $templates/mirrorlist-$channel ]]; then
+  echo "maitri has no $channel channel for $platform." >&2
+  exit 1
+fi
+
+# Build both files before replacing either. Explicit refreshes retain backups;
+# ordinary updates do not call this command or reset repository configuration.
+if [[ -n $render_dir ]]; then
+  staging="$render_dir"
+else
+  staging=$(mktemp -d)
+  trap 'rm -rf "$staging"' EXIT
+fi
+cp "$templates/pacman-$channel.conf" "$staging/pacman.conf"
+cp "$templates/mirrorlist-$channel" "$staging/mirrorlist"
+
+if [[ -z $render_dir ]]; then
+  mkdir -p "$etc/pacman.d"
+  for file in pacman.conf pacman.d/mirrorlist; do
+    if [[ -e $etc/$file ]]; then
+      cp -f "$etc/$file" "$etc/$file.bak"
+    fi
+  done
+  # Copying over an existing file keeps its owner and mode, as refresh always has.
+  cp -f "$staging/pacman.conf" "$etc/pacman.conf"
+  cp -f "$staging/mirrorlist" "$etc/pacman.d/mirrorlist"
+fi

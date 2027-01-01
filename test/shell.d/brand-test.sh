@@ -6,8 +6,8 @@ source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/base-test.sh"
 
 require_command python3
 
-output=$("$ROOT/tools/brand.py" --check 2>&1) || fail "brand assets match tools/brand.py" "$output"
-pass "brand assets match tools/brand.py"
+output=$("$ROOT/tools/brand.py" --check 2>&1) || fail "brand assets, including the shared splash and greeter lockup, match tools/brand.py" "$output"
+pass "brand assets, including the shared splash and greeter lockup, match tools/brand.py"
 
 grep -qxF -- '- `U+E900` — maitri, from `assets/brand/heart-glyph.svg`' "$ROOT/default/fonts/maitri/README.md" ||
   fail "the font README records where the maitri heart comes from"

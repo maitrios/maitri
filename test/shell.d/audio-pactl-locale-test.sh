@@ -107,7 +107,7 @@ pass 'audio-output-switch reads pactl outputs in the C locale'
 
 # 4. maitri-audio-output-volume
 : >"$CALLS"
-LC_ALL=en_US.UTF-8 PATH="$work/bin:$ROOT/bin:$PATH" "$ROOT/bin/maitri-audio-output-volume" +5 2>/dev/null || true
+LC_ALL=en_US.UTF-8 PATH="$work/bin:$ROOT/bin:$PATH" XDG_RUNTIME_DIR="$work" "$ROOT/bin/maitri-audio-output-volume" mute-toggle 2>/dev/null || true
 grep -qx 'C pactl get-sink-volume alsa_output.speakers' "$CALLS" ||
   fail 'audio-output-volume reads sink volume in the C locale' "$(cat "$CALLS")"
 grep -qx 'C pactl get-sink-mute alsa_output.speakers' "$CALLS" ||

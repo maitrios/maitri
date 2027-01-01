@@ -16,6 +16,7 @@ QtObject {
   property var bar: null
   property var barConfig: ({})
   property var idleConfig: ({})
+  property bool sessionLocked: false
 
   property var _serviceLookup: null
   property var _firstPartyServiceLookup: null
@@ -31,8 +32,8 @@ QtObject {
     return _serviceLookup ? _serviceLookup(String(id || "")) : null
   }
 
-  // Full-bar facades and configured Indicators clones under the trusted bar
-  // receive narrow proxies for their specific non-authentication services.
+  // Only full-bar facades receive narrow proxies for the specific
+  // non-authentication services used by the built-in bar widgets.
   function firstPartyServiceFor(id) {
     return _firstPartyServiceLookup
       ? _firstPartyServiceLookup(String(id || "")) : null

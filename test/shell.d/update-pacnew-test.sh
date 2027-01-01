@@ -69,7 +69,7 @@ grep -qx 'pacdiff --sudo' "$calls" || fail "accepting the review merges through 
 pass "accepting the review merges through pacdiff --sudo"
 
 update="$ROOT/bin/maitri-update"
-orphans_line=$(grep -n '^  maitri-update-orphan-pkgs$' "$update" | cut -d: -f1)
+orphans_line=$(grep -nE '^  maitri-update-orphan-pkgs( -y)?$' "$update" | cut -d: -f1)
 pacnew_line=$(grep -n '^  maitri-update-pacnew$' "$update" | cut -d: -f1)
 [[ -n $orphans_line && -n $pacnew_line ]] && (( pacnew_line > orphans_line )) ||
   fail "maitri update reviews configuration files after the package steps"

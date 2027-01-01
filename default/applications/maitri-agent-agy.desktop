@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Antigravity
+Comment=Start Antigravity in a terminal
+Exec=maitri-agent --agent agy --app-id=org.maitri.agy
+Icon=maitri-agent-agy
+X-maitri-Titlebar-Icon=maitri-agent-agy-logo
+StartupWMClass=org.maitri.agy
+Terminal=false
+Type=Application
+Categories=Development;
+X-maitri-Dock-Click=new

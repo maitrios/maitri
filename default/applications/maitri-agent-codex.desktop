@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Codex
+Comment=Start Codex in a terminal
+Exec=maitri-agent --agent codex --app-id=org.maitri.codex
+Icon=maitri-agent-codex
+X-maitri-Titlebar-Icon=maitri-agent-codex-logo
+StartupWMClass=org.maitri.codex
+Terminal=false
+Type=Application
+Categories=Development;
+X-maitri-Dock-Click=new

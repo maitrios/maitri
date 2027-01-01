@@ -7,32 +7,32 @@ source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/base-test.sh"
 status=0
 
 verify_core_packages() {
-  local package
-  local manifest="$MAITRI_PATH/install/maitri-base.packages"
+  local package defaults
   local -a missing=()
 
-  # Without this, a missing manifest reads as an empty package list and the
-  # audit passes having checked nothing.
-  [[ -f $manifest ]] || fail "all maitri core packages are installed" "package manifest not found: $manifest"
+  # Without this, a missing manifest or failing lookup reads as an empty
+  # package list and the audit passes having checked nothing.
+  defaults=$(maitri-pkg-defaults) || fail "all maitri core packages are installed" "maitri-pkg-defaults failed"
+  [[ -n $defaults ]] || fail "all maitri core packages are installed" "maitri-pkg-defaults returned no packages"
 
   while IFS= read -r package; do
-    [[ -z $package || $package == \#* ]] && continue
+    [[ -z $package ]] && continue
     pacman -Q "$package" >/dev/null 2>&1 || missing+=("$package")
-  done <"$manifest"
+  done <<<"$defaults"
 
   (( ${#missing[@]} == 0 )) || fail "all maitri core packages are installed" "missing packages: ${missing[*]}"
   pass "all maitri core packages are installed (${#missing[@]} missing)"
 }
 
 verify_defaults() {
-  [[ $(maitri-default-browser) == "chromium" ]] || fail "Chromium is the default browser"
-  pass "Chromium is the default browser"
+  [[ $(maitri-default-browser) == "helium" ]] || fail "Helium is the default browser"
+  pass "Helium is the default browser"
 
   [[ $(maitri-default-terminal) == "foot" ]] || fail "Foot is the default terminal"
   pass "Foot is the default terminal"
 
   [[ $(maitri-default-editor) == "code" ]] || fail "VS Code is the default editor"
-  pass "Neovim is the default editor"
+  pass "VS Code is the default editor"
 
   [[ $(maitri-theme-current) != "Unknown" ]] || fail "a current theme is configured"
   pass "a current theme is configured"
@@ -43,8 +43,8 @@ verify_defaults() {
   [[ -n $(maitri-font-current) ]] || fail "a monospace font is configured"
   pass "a monospace font is configured"
 
-  [[ $(xdg-mime query default x-scheme-handler/http) == "chromium.desktop" ]] || fail "HTTP MIME handling uses Chromium"
-  [[ $(xdg-mime query default inode/directory) == "org.gnome.Nautilus.desktop" ]] || fail "directory MIME handling uses Nautilus"
+  [[ $(xdg-mime query default x-scheme-handler/http) == "helium.desktop" ]] || fail "HTTP MIME handling uses Helium"
+  [[ $(xdg-mime query default inode/directory) == "folio.desktop" ]] || fail "directory MIME handling uses Files"
   pass "desktop MIME handlers are configured"
 }
 
@@ -53,7 +53,7 @@ verify_services() {
 
   for unit in \
     avahi-daemon.service docker.socket \
-    NetworkManager.service power-profiles-daemon.service sddm.service \
+    NetworkManager.service power-profiles-daemon.service greetd.service \
     systemd-resolved.service ufw.service; do
     systemctl is-enabled --quiet "$unit" || fail "core system services are enabled" "$unit is not enabled"
   done

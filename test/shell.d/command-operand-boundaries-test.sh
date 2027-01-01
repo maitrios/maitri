@@ -204,17 +204,67 @@ printf 'code\n' >"$fake_home/.local/state/maitri/defaults/editor"
 cat >"$mock_bin/code" <<'STUB'
 #!/bin/bash
 
-exit 0
+: "${MAITRI_TEST_EDITOR_CALLS:?}"
+printf '<code>\n' >"$MAITRI_TEST_EDITOR_CALLS"
+printf '<%s>\n' "$@" >>"$MAITRI_TEST_EDITOR_CALLS"
 STUB
 chmod +x "$mock_bin/code"
 
-HOME="$fake_home" PATH="$mock_bin:$ROOT/bin:$PATH" MAITRI_TEST_SETSID_CALLS="$setsid_calls" \
+HOME="$fake_home" PATH="$mock_bin:$ROOT/bin:$PATH" WAYLAND_DISPLAY=wayland-1 MAITRI_TEST_SETSID_CALLS="$setsid_calls" \
   "$ROOT/bin/maitri-launch-editor" -cquit
 
 setsid_argv=$(<"$setsid_calls")
 [[ $setsid_argv == $'<uwsm-app>\n<-->\n<code>\n<-->\n<-cquit>' ]] ||
   fail "launch-editor separates a graphical editor path from editor options" "$setsid_argv"
 pass "launch-editor separates a graphical editor path from editor options"
+
+# With no saved choice, VS Code is the default. Inline launches wait for
+# the edit, and sessions without a display use vi.
+rm -f "$fake_home/.local/state/maitri/defaults/editor"
+
+HOME="$fake_home" PATH="$mock_bin:$ROOT/bin:$PATH" WAYLAND_DISPLAY=wayland-1 MAITRI_TEST_EDITOR_CALLS="$editor_calls" \
+  "$ROOT/bin/maitri-launch-editor" --inline -cquit
+editor_argv=$(<"$editor_calls")
+[[ $editor_argv == $'<code>\n<--wait>\n<-->\n<-cquit>' ]] ||
+  fail "launch-editor waits for the default editor when inline" "$editor_argv"
+
+HOME="$fake_home" PATH="$mock_bin:$ROOT/bin:$PATH" WAYLAND_DISPLAY=wayland-1 MAITRI_TEST_SETSID_CALLS="$setsid_calls" \
+  "$ROOT/bin/maitri-launch-editor" -cquit
+setsid_argv=$(<"$setsid_calls")
+[[ $setsid_argv == $'<uwsm-app>\n<-->\n<code>\n<-->\n<-cquit>' ]] ||
+  fail "launch-editor opens VS Code as an app when not inline" "$setsid_argv"
+
+cat >"$mock_bin/vi" <<'STUB'
+#!/bin/bash
+
+: "${MAITRI_TEST_EDITOR_CALLS:?}"
+printf '<vi>\n' >"$MAITRI_TEST_EDITOR_CALLS"
+printf '<%s>\n' "$@" >>"$MAITRI_TEST_EDITOR_CALLS"
+STUB
+chmod +x "$mock_bin/vi"
+
+env -u WAYLAND_DISPLAY HOME="$fake_home" PATH="$mock_bin:$ROOT/bin:$PATH" MAITRI_TEST_EDITOR_CALLS="$editor_calls" \
+  "$ROOT/bin/maitri-launch-editor" --inline -cquit
+editor_argv=$(<"$editor_calls")
+[[ $editor_argv == $'<vi>\n<-->\n<-cquit>' ]] ||
+  fail "launch-editor uses vi for VS Code without a display" "$editor_argv"
+
+# --terminal keeps the edit in the calling terminal: a window editor gives way
+# to vi, while a terminal editor is kept.
+HOME="$fake_home" PATH="$mock_bin:$ROOT/bin:$PATH" WAYLAND_DISPLAY=wayland-1 MAITRI_TEST_EDITOR_CALLS="$editor_calls" \
+  "$ROOT/bin/maitri-launch-editor" --terminal -cquit
+editor_argv=$(<"$editor_calls")
+[[ $editor_argv == $'<vi>\n<-->\n<-cquit>' ]] ||
+  fail "launch-editor --terminal uses vi in place of VS Code" "$editor_argv"
+
+printf 'nvim\n' >"$fake_home/.local/state/maitri/defaults/editor"
+HOME="$fake_home" PATH="$mock_bin:$ROOT/bin:$PATH" WAYLAND_DISPLAY=wayland-1 MAITRI_TEST_EDITOR_CALLS="$editor_calls" \
+  "$ROOT/bin/maitri-launch-editor" --terminal -cquit
+editor_argv=$(<"$editor_calls")
+[[ $editor_argv == $'<-->\n<-cquit>' ]] ||
+  fail "launch-editor --terminal keeps a terminal editor inline" "$editor_argv"
+rm -f "$mock_bin/vi" "$fake_home/.local/state/maitri/defaults/editor"
+pass "launch-editor defaults to VS Code, inline for \$EDITOR, and vi without a display or with --terminal"
 
 hook_calls="$test_tmp/hook-calls"
 hook_home="$test_tmp/hook-home"

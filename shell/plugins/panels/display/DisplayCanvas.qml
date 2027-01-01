@@ -46,7 +46,7 @@ BorderSurface {
   property bool chipTravelEnabled: false
   property bool reducedMotion: false
   property bool resizing: false
-  property int chipTravelDuration: Model.chipTravel.duration
+  property int chipTravelDuration: Style.duration(Model.chipTravel.duration)
   property var chipItems: ({})
   property var chipRects: ({})
   property var travelingChips: []

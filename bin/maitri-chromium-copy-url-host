@@ -18,7 +18,7 @@ copy_url() {
 
   [[ -n $url ]] || return 1
   printf '%s' "$url" | wl-copy --type text/plain
-  maitri-notification-send -g 󰅍 "URL copied to clipboard"
+  maitri-notification-send -g 󰅍 "$(maitri-i18n clipboard.urlCopied)"
 }
 
 reply_copied() {

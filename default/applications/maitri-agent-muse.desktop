@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Muse Code
+Comment=Start Muse Code in a terminal
+Exec=maitri-agent --agent muse --app-id=org.maitri.muse
+Icon=maitri-agent-muse
+X-maitri-Titlebar-Icon=maitri-agent-muse-logo
+StartupWMClass=org.maitri.muse
+Terminal=false
+Type=Application
+Categories=Development;
+X-maitri-Dock-Click=new

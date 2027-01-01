@@ -1,0 +1,6 @@
+// maitri's own XKB option. libxkbcommon reads /etc/xkb before the system
+// rules, which supply everything else.
+! include %S/evdev
+
+! option = symbols
+  maitri:shift_caps_compose = +maitri(shift_caps_compose)

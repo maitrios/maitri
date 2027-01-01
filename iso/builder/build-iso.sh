@@ -115,10 +115,8 @@ mkdir -p "$build_cache_dir/airootfs/opt/packages/"
 cp "/tmp/$NODE_FILENAME" "$build_cache_dir/airootfs/opt/packages/"
 
 # Packages installed into the live ISO environment itself (NOT the target system).
-# The selected maitri-settings package is needed here so its post_install hook
-# drops maitri's plymouthd.conf into /etc/plymouth before mkarchiso builds the
-# live initramfs.
-arch_packages=(linux-t2 git gum jq openssl plymouth ttfx tzupdate maitri-keyring "$MAITRI_SETTINGS_PACKAGE" lvm2 cryptsetup parted)
+# Keep maitri-settings for the live console's /etc/skel defaults.
+arch_packages=(linux-t2 git gum jq openssl ttfx tzupdate maitri-keyring "$MAITRI_SETTINGS_PACKAGE" lvm2 cryptsetup parted)
 printf '%s\n' "${arch_packages[@]}" >> "$build_cache_dir/packages.x86_64"
 
 # The live ISO boots linux-t2 (see airootfs/etc/mkinitcpio.d/linux-t2.preset), so

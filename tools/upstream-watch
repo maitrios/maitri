@@ -20,8 +20,15 @@ git fetch -q origin "+refs/heads/upstream:refs/remotes/origin/upstream"
 
 open_issue() {
   local title=$1 prefix=$2 body=$3
-  if gh issue list -R "$repo" --state open --search "\"$prefix\" in:title" --json title --jq '.[].title' | grep -qF "$prefix"; then
-    echo "already open: $prefix"
+  # List open issues and prefix-match in jq. GitHub's title search tokenizes "v4.5.0" as one token, so
+  # a search for the phrase "Sync the v" never matched and a duplicate opened every day. Not filtered by
+  # label, so taking an issue by hand (dropping `flare`) doesn't file a duplicate. Listing is its own
+  # statement so a gh failure aborts under set -e instead of reading as "nothing open".
+  local titles match
+  titles=$(gh issue list -R "$repo" --state open --limit 1000 --json title --jq '.[].title')
+  match=$(jq -Rrn --arg prefix "$prefix" '[inputs | select(startswith($prefix))] | first // empty' <<<"$titles")
+  if [[ -n $match ]]; then
+    echo "already open: $match"
     return 0
   fi
   if [[ -n $dry ]]; then

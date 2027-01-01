@@ -2,6 +2,8 @@
 
 # maitri:summary=Install Zed Editor and configure it with the current maitri theme
 
+set -e
+
 echo "Installing Zed Editor..."
 maitri-pkg-add zed omazed
 

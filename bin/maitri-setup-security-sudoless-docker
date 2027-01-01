@@ -28,7 +28,7 @@ echo "development, but it removes the protection maitri keeps by default, where"
 echo "Docker access goes through a polkit/sudo prompt."
 echo ""
 
-if gum confirm "Enable sudoless Docker? This gives anything running as you passwordless root."; then
+if gum confirm --affirmative "$(maitri-i18n common.yes)" --negative "$(maitri-i18n common.no)" "$(maitri-i18n docker.enableSudoless)"; then
   sudo usermod -aG docker "$USER"
   # A new docker group membership is only picked up by a fresh session, and in
   # practice logging out or newgrp isn't enough — only a reboot reliably applies
@@ -41,8 +41,8 @@ if gum confirm "Enable sudoless Docker? This gives anything running as you passw
   echo ""
   # The migration reuses this command during 'maitri update' and defers the
   # reboot to maitri-update-restart, so it doesn't cut the update short.
-  if [[ -z ${MAITRI_DEFER_REBOOT:-} ]] && gum confirm "Reboot now to apply?"; then
-    maitri-system-reboot
+  if [[ -z ${MAITRI_DEFER_REBOOT:-} ]] && gum confirm --affirmative "$(maitri-i18n common.yes)" --negative "$(maitri-i18n common.no)" "$(maitri-i18n docker.rebootToApply)"; then
+    maitri-system reboot
   fi
 else
   echo "Aborted. No changes made. Docker access still goes through a prompt."

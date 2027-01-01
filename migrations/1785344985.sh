@@ -37,8 +37,9 @@ if [[ -s $config_file ]]; then
       end;
 
     # Respect a bar the user already curated: only place the widget when it is
-    # absent from every section, never a second copy.
-    if has_widget("maitri.agents") then
+    # absent from every section, never a second copy. A bar still carrying the
+    # widget under its old id has it already: 1786099804 renames that entry.
+    if has_widget("maitri.agents") or has_widget("maitri.model-usage") then
       .
     else
       .bar.layout.right |= insert_after("maitri.tray"; { id: "maitri.agents" })

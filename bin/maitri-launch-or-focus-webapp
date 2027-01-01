@@ -10,6 +10,5 @@ fi
 
 WINDOW_PATTERN="$1"
 shift
-LAUNCH_COMMAND="maitri-launch-webapp $@"
 
-exec maitri-launch-or-focus "$WINDOW_PATTERN" "$LAUNCH_COMMAND"
+exec maitri-launch-or-focus "$WINDOW_PATTERN" -- maitri-launch-webapp "$@"

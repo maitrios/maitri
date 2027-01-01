@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=MiniMax Code
+Comment=Start MiniMax Code in a terminal
+Exec=maitri-agent --agent mcode --app-id=org.maitri.mcode
+Icon=maitri-agent-mcode
+X-maitri-Titlebar-Icon=maitri-agent-mcode-logo
+StartupWMClass=org.maitri.mcode
+Terminal=false
+Type=Application
+Categories=Development;
+X-maitri-Dock-Click=new

@@ -8,6 +8,10 @@ cursor_text_color {{ background }}
 
 url_color {{ link }}
 
+# Lets a reload change the background opacity, as Glassy windows do, since
+# kitty only allows that when this is on from launch.
+dynamic_background_opacity yes
+
 active_border_color {{ border_focus }}
 inactive_border_color {{ border }}
 bell_border_color {{ orange }}

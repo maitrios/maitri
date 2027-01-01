@@ -2,6 +2,7 @@
 import QtQuick
 import QtQml.Models
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 
 import qs.Commons
@@ -20,7 +21,11 @@ ShellRoot {
   // own empty copies.
   property PluginRegistry pluginRegistry: PluginRegistry { }
   property BarWidgetRegistry barWidgetRegistry: BarWidgetRegistry { }
-  property AppLibrary appLibrary: AppLibrary { }
+  property AppLibrary appLibrary: AppLibrary { shell: shell }
+  property BrightnessKeys brightnessKeys: BrightnessKeys { host: shell }
+  property BackgroundIntro bootIntro: BackgroundIntro { host: shell }
+  property BackgroundSwitch backgroundSwitch: BackgroundSwitch { intro: shell.bootIntro }
+  property ShutdownCover shutdownCover: ShutdownCover { }
 
   property string home: Quickshell.env("HOME")
 
@@ -47,29 +52,43 @@ ShellRoot {
     },
     bar: {
       position: "top",
-      transparent: false,
-      centerAnchor: "maitri.clock",
+      background: "none",
       layout: {
         left: [{ id: "maitri.launcher" }, { id: "maitri.workspaces" }],
+        centerBegin: [],
         center: [{ id: "maitri.clock", format: "dddd HH:mm" }],
+        centerEnd: [],
         right: [{ id: "maitri.audio" }]
       }
     },
     plugins: [],
     // Vicinae is the launcher, menu, clipboard and emoji picker; the shell's
     // own surfaces stay available but off by default.
-    disabledPlugins: ["maitri.menu", "maitri.emojis", "maitri.clipboard"]
+    // Local Models also stays off until maitri ships its engine package.
+    disabledPlugins: ["maitri.menu", "maitri.emojis", "maitri.clipboard", "maitri.local-models"]
   })
 
   property var defaultsConfig: builtinShellConfig
   property var shellConfig: builtinShellConfig
+  // shell.json has text the shell could not use; persisting would replace it with defaults.
+  property bool userConfigUnreadable: false
   property bool pluginReloading: false
   property bool pluginReloadPending: false
+  property bool localPluginNeedsReload: false
+  property bool sessionLocked: false
+  property string _sessionLockPublisherId: ""
 
   Timer {
     id: localPluginReloadTimer
     interval: 150
-    onTriggered: shell.reloadPlugins()
+    onTriggered: {
+      if (shell.localPluginNeedsReload) {
+        shell.localPluginNeedsReload = false
+        shell.reloadPlugins()
+      } else {
+        shell.rescanPlugins()
+      }
+    }
   }
 
   onShellConfigChanged: {
@@ -93,6 +112,7 @@ ShellRoot {
         console.warn("shell.json parse failed, using defaults:", e)
       }
     }
+    userConfigUnreadable = !!userText.trim() && !user
     shellConfig = user || defaults
   }
 
@@ -118,10 +138,19 @@ ShellRoot {
     var payload = JSON.parse(JSON.stringify(nextConfig))
     payload.version = 1
     shellConfig = payload
+    if (userConfigUnreadable) {
+      console.warn("shell.json is unreadable, not overwriting it; fix it to save bar changes")
+      return
+    }
     userConfigFile.setText(JSON.stringify(payload, null, 2) + "\n")
   }
 
-  readonly property var barConfig: shellConfig && Util.isPlainObject(shellConfig.bar) ? shellConfig.bar : builtinShellConfig.bar
+  function effectiveBarConfig() {
+    var config = shellConfig
+    return config && Util.isPlainObject(config.bar) ? config.bar : builtinShellConfig.bar
+  }
+
+  readonly property var barConfig: effectiveBarConfig()
   onBarConfigChanged: {
     if (bar && "barConfig" in bar)
       bar.barConfig = shell.barConfigFor(shell.activeBarManifest)
@@ -284,6 +313,7 @@ ShellRoot {
   }
 
   property var _services: ({})
+  property var _pendingServices: ({})
   property var _pluginShellApis: ({})
   property var _pluginShellApiDescriptors: ({})
   property var _pluginBarEntryShellApis: ({})
@@ -366,12 +396,6 @@ ShellRoot {
     return shell.manifestHasKind(manifest, "bar")
   }
 
-  function pluginIsIndicatorsClone(manifest) {
-    var metadata = manifest && Util.isPlainObject(manifest.maitri) ? manifest.maitri : null
-    return shell.manifestHasKind(manifest, "bar-widget")
-      && !!metadata && String(metadata.clonedFrom || "") === "maitri.indicators"
-  }
-
   function publicIdleConfigFor(manifest) {
     var metadata = manifest && Util.isPlainObject(manifest.maitri) ? manifest.maitri : null
     if (!metadata || String(metadata.clonedFrom || "") !== "maitri.idle") return ({})
@@ -450,12 +474,26 @@ ShellRoot {
     return api
   }
 
+  // A copy of the active bar's per-screen thickness (screen name -> number),
+  // so a plugin holds no reference into the bar. A bar that reports none
+  // gives an empty map.
+  function detachedBarSizes(sizes) {
+    var copy = ({})
+    if (!Util.isPlainObject(sizes)) return copy
+    for (var name in sizes) {
+      var size = Number(sizes[name])
+      if (size > 0) copy[name] = size
+    }
+    return copy
+  }
+
   function pluginBarStateFor(cacheKey, pluginId) {
     if (_pluginBarStateApis[cacheKey]) return _pluginBarStateApis[cacheKey]
     var api = pluginBarStateApiComponent.createObject(null, { ownerPluginId: pluginId })
     if (!api) return null
     api.barHidden = Qt.binding(function() { return shell.bar ? shell.bar.barHidden === true : false })
     api.barSize = Qt.binding(function() { return shell.bar ? Math.max(0, shell.bar.barSize || 0) : 0 })
+    api.barSizes = Qt.binding(function() { return shell.bar ? shell.detachedBarSizes(shell.bar.screenBarSizes) : ({}) })
     api.fontFamily = Qt.binding(function() { return shell.bar ? String(shell.bar.fontFamily || "") : "" })
     api.position = Qt.binding(function() { return shell.bar ? String(shell.bar.position || "top") : "top" })
     var next = ({})
@@ -467,7 +505,7 @@ ShellRoot {
 
   function pluginFirstPartyServiceFor(cacheKey, pluginId, requestedId) {
     var id = String(requestedId || "")
-    var allowed = ["maitri.idle", "maitri.media", "maitri.nightlight", "maitri.notifications"]
+    var allowed = ["maitri.idle", "maitri.media", "maitri.nightlight", "maitri.notifications", "maitri.remote-session", "maitri.system-update"]
     if (allowed.indexOf(id) === -1) return null
     var proxyKey = cacheKey + "::" + id
     if (_pluginFirstPartyServiceApis[proxyKey]) return _pluginFirstPartyServiceApis[proxyKey]
@@ -501,6 +539,10 @@ ShellRoot {
       _selectPlayer: function(playerKey) {
         var target = service()
         if (target && typeof target.selectPlayer === "function") target.selectPlayer(playerKey)
+      },
+      _refresh: function() {
+        var target = service()
+        if (target && typeof target.refresh === "function") target.refresh()
       }
     })
     if (!api) return null
@@ -524,6 +566,18 @@ ShellRoot {
       var target = service()
       return target && Array.isArray(target.sourcePlayers) ? target.sourcePlayers : []
     })
+    api.active = Qt.binding(function() {
+      var target = service()
+      return target ? target.active === true : false
+    })
+    api.peers = Qt.binding(function() {
+      var target = service()
+      return target && Array.isArray(target.peers) ? target.peers : []
+    })
+    api.updateAvailable = Qt.binding(function() {
+      var target = service()
+      return target ? target.updateAvailable === true : false
+    })
     var next = ({})
     for (var existing in _pluginFirstPartyServiceApis) next[existing] = _pluginFirstPartyServiceApis[existing]
     next[proxyKey] = api
@@ -535,7 +589,6 @@ ShellRoot {
     return [
       allowOwnService ? "own-service" : "no-own-service",
       barCapabilities ? "bar" : "no-bar",
-      allowOwnService && shell.pluginIsIndicatorsClone(manifest) ? "indicators" : "no-indicators",
       shell.manifestHasKind(manifest, "menu") ? "menu" : "no-menu"
     ].join("|")
   }
@@ -599,13 +652,12 @@ ShellRoot {
     // makes QML re-enter the binding and report a loop on the caller's service
     // property, even though the resulting proxy is otherwise acyclic.
     var firstPartyServices = ({})
-    var serviceIds = barCapabilities
-      ? ["maitri.idle", "maitri.media", "maitri.nightlight", "maitri.notifications"]
-      : (allowOwnService && shell.pluginIsIndicatorsClone(manifest)
-        ? ["maitri.idle", "maitri.nightlight", "maitri.notifications"] : [])
-    for (var i = 0; i < serviceIds.length; i++) {
-      var serviceId = serviceIds[i]
-      firstPartyServices[serviceId] = shell.pluginFirstPartyServiceFor(cacheKey, key, serviceId)
+    if (barCapabilities) {
+      var serviceIds = ["maitri.idle", "maitri.media", "maitri.nightlight", "maitri.notifications", "maitri.remote-session", "maitri.system-update"]
+      for (var i = 0; i < serviceIds.length; i++) {
+        var serviceId = serviceIds[i]
+        firstPartyServices[serviceId] = shell.pluginFirstPartyServiceFor(cacheKey, key, serviceId)
+      }
     }
 
     var api = pluginShellApiComponent.createObject(null, {
@@ -621,14 +673,7 @@ ShellRoot {
       _firstPartyServiceLookup: function(requestedId) {
         if (allowOwnService && shell.pluginOwnsTarget(key, requestedId))
           return shell.pluginServiceFor(key, requestedId)
-        // Indicators clones have no service of their own. Under the trusted
-        // bar they need only these prebuilt non-authentication proxies, not
-        // full-bar capabilities or access to another plugin's live service.
-        var indicatorsAllowed = allowOwnService && shell.pluginIsIndicatorsClone(currentManifest())
-          && shell.activeBarManifest && shell.activeBarManifest.__isFirstParty
-          && shell.pluginRegistry.isEnabled(key) && shell.barEntryConfigured(key)
-        return hasCurrentBarCapabilities() || indicatorsAllowed
-          ? (firstPartyServices[requestedId] || null) : null
+        return hasCurrentBarCapabilities() ? (firstPartyServices[requestedId] || null) : null
       },
       _barEntryShellLookup: function(ownerId, moduleName) {
         return hasCurrentBarCapabilities()
@@ -641,7 +686,8 @@ ShellRoot {
         return shell.summon(shell.pluginRegistry.resolveEnabledId(requestedId), payloadJson)
       },
       _hide: function(requestedId) {
-        if (!shell.pluginOwnsTarget(key, requestedId)
+        var dockHidingMenu = requestedId === "maitri.menu" && shell.pluginOwnsTarget(key, "maitri.dock")
+        if (!dockHidingMenu && !shell.pluginOwnsTarget(key, requestedId)
             && !shell.barPluginMayControl(currentManifest(), requestedId)) return false
         return shell.hide(shell.pluginRegistry.resolveEnabledId(requestedId))
       },
@@ -666,6 +712,8 @@ ShellRoot {
       }
     })
     if (!api) return null
+    if (barCapabilities)
+      api.sessionLocked = Qt.binding(function() { return shell.sessionLocked })
 
     var next = ({})
     for (var id in _pluginShellApis) next[id] = _pluginShellApis[id]
@@ -893,6 +941,10 @@ ShellRoot {
       _pluginBarEntryShellApis[entryKey].barConfig = shell.publicBarConfig()
   }
 
+  // Reassigned as each service registers, so a binding that reads this before
+  // looking a service up by id re-evaluates once that service exists.
+  readonly property var services: _services
+
   function serviceFor(pluginId) {
     return _services[String(pluginId)] || null
   }
@@ -918,19 +970,46 @@ ShellRoot {
     if (!manifest.entryPoints || !manifest.entryPoints.service) return null
     var url = pluginRegistry.entryPointUrl(manifest, "service")
     if (!url) return null
+    if (_pendingServices[key] && _pendingServices[key].url === url) return null
     var authenticationService = shell.isAuthenticationService(manifest, key)
     if (authenticationService && AuthServiceStore.has(key)) return null
 
+    var token = ({ url: url })
+    _pendingServices[key] = token
     var comp = Qt.createComponent(url, Component.PreferSynchronous)
     function finalize() {
-      if (comp.status !== Component.Ready) {
-        console.warn("service plugin load failed for " + key + ": " + comp.errorString())
+      if (comp.status === Component.Loading) return
+      var stale = _pendingServices[key] !== token
+      if (!stale) delete _pendingServices[key]
+      if (stale || comp.status !== Component.Ready) {
+        if (!stale) console.warn("service plugin load failed for " + key + ": " + comp.errorString())
+        comp.destroy()
+        return
+      }
+      var currentManifest = pluginRegistry && pluginRegistry.installedPlugins
+        ? pluginRegistry.installedPlugins[key] : null
+      var stillService = currentManifest
+        && Array.isArray(currentManifest.kinds)
+        && currentManifest.kinds.indexOf("service") !== -1
+        && currentManifest.entryPoints
+        && currentManifest.entryPoints.service
+        && pluginRegistry.entryPointUrl(currentManifest, "service") === url
+      if (!stillService || !pluginRegistry.isEnabled(key) || shell.pluginReloading) {
+        comp.destroy()
+        return
+      }
+      manifest = currentManifest
+      authenticationService = shell.isAuthenticationService(manifest, key)
+      if ((authenticationService && AuthServiceStore.has(key))
+          || (!authenticationService && _services[key])) {
+        comp.destroy()
         return
       }
       // Authentication services and third-party services have no visual
       // parent. Parenting either to serviceHost would let a plugin's object
       // traversal walk between the host and credential-bearing QML.
       var inst = comp.createObject(manifest.__isFirstParty && !authenticationService ? serviceHost : null)
+      comp.destroy()
       if (!inst) {
         console.warn("service plugin createObject returned null for", key)
         return
@@ -941,6 +1020,25 @@ ShellRoot {
       if ("barWidgetRegistry" in inst) inst.barWidgetRegistry = shell.pluginBarWidgetRegistryFor(manifest)
       if ("pluginRegistry" in inst) inst.pluginRegistry = shell.pluginRegistryFor(manifest)
       if (authenticationService) {
+        var lockMetadata = manifest && Util.isPlainObject(manifest.maitri) ? manifest.maitri : null
+        var isLock = key === "maitri.lock" || (!!lockMetadata && String(lockMetadata.clonedFrom || "") === "maitri.lock")
+        if (isLock) {
+          var publishLock = function(locked) {
+            if (shell.pluginRegistry.resolveEnabledId("maitri.lock") === key) {
+              shell._sessionLockPublisherId = key
+              shell.sessionLocked = !!locked
+            }
+          }
+          if ("publishSessionLocked" in inst) inst.publishSessionLocked = publishLock
+          else {
+            var syncLegacy = function() { publishLock(!!inst.locked || !!inst.strandedLock) }
+            if (inst.lockedChanged && typeof inst.lockedChanged.connect === "function")
+              inst.lockedChanged.connect(syncLegacy)
+            if (inst.strandedLockChanged && typeof inst.strandedLockChanged.connect === "function")
+              inst.strandedLockChanged.connect(syncLegacy)
+            syncLegacy()
+          }
+        }
         // Never publish lock/polkit through ShellRoot._services. The private JS
         // import retains their lifetime without adding a traversable property
         // or QObject parent back to the host shell.
@@ -1014,6 +1112,20 @@ ShellRoot {
       for (var k in _services) if (k !== existingId) next[k] = _services[k]
       _services = next
     }
+    // Cancel pending async loads for services that are no longer enabled or declared.
+    var pendingIds = Object.keys(_pendingServices)
+    for (var pi = 0; pi < pendingIds.length; pi++) {
+      var pendingId = pendingIds[pi]
+      var pendingManifest = plugins[pendingId]
+      var stillPendingService = pendingManifest
+        && Array.isArray(pendingManifest.kinds)
+        && pendingManifest.kinds.indexOf("service") !== -1
+        && pendingManifest.entryPoints
+        && pendingManifest.entryPoints.service
+        && pluginRegistry.isEnabled(pendingId)
+        && pluginRegistry.entryPointUrl(pendingManifest, "service") === _pendingServices[pendingId].url
+      if (!stillPendingService) delete _pendingServices[pendingId]
+    }
     // Authentication services are retained outside the root object graph, so
     // reconcile their disable/remove lifecycle separately from _services.
     var authenticationIds = AuthServiceStore.ids()
@@ -1028,6 +1140,10 @@ ShellRoot {
       if (stillAuthenticationService && pluginRegistry.isEnabled(authenticationId)
           && shell.isAuthenticationService(authenticationManifest, authenticationId)) continue
       AuthServiceStore.destroy(authenticationId)
+      if (authenticationId === shell._sessionLockPublisherId) {
+        shell._sessionLockPublisherId = ""
+        shell.sessionLocked = false
+      }
     }
   }
 
@@ -1041,6 +1157,7 @@ ShellRoot {
   // Destroying maitri.lock drops the ext-session-lock client while Hyprland
   // still holds the lock, which surfaces the crashed-lockscreen fallback.
   function unloadPluginServices() {
+    _pendingServices = ({})
     var next = ({})
     for (var existingId in _services) {
       if (serviceKeepLoaded(existingId)) {
@@ -1059,11 +1176,19 @@ ShellRoot {
     }
   }
 
+  // One handler, so the order is ours: services before panels and bar
+  // widgets. Services are built synchronously, and a synchronous load waits
+  // for every asynchronous one queued before it. Behind the panels and
+  // widgets, the lock, polkit, notifications and idle all waited for the
+  // whole bar to compile before they could answer.
   Connections {
     target: shell.pluginRegistry
     function onPluginsChanged() {
       shell.syncPluginApis()
-      if (!shell.pluginReloading) shell._syncServices()
+      if (shell.pluginReloading) return
+      shell._syncServices()
+      shell.syncPanelEntries()
+      shell.syncPluginWidgets()
     }
   }
 
@@ -1078,6 +1203,10 @@ ShellRoot {
       for (var id in shell._pluginAppLibraryApis)
         shell._pluginAppLibraryApis[id].appsChanged()
     }
+    function onRemovalNeedsTerminal() {
+      for (var id in shell._pluginAppLibraryApis)
+        shell._pluginAppLibraryApis[id].removalNeedsTerminal()
+    }
   }
 
   // Writes inline settings to a bar layout entry or top-level plugin entry in
@@ -1088,11 +1217,11 @@ ShellRoot {
   function updateEntryInline(moduleName, settings) {
     var stripped = Util.canonicalWidgetId(moduleName)
     var copy = JSON.parse(JSON.stringify(shellConfig || builtinShellConfig))
-    if (!Util.isPlainObject(copy.bar)) copy.bar = { layout: { left: [], center: [], right: [] } }
-    if (!Util.isPlainObject(copy.bar.layout)) copy.bar.layout = { left: [], center: [], right: [] }
+    if (!Util.isPlainObject(copy.bar)) copy.bar = { layout: {} }
+    if (!Util.isPlainObject(copy.bar.layout)) copy.bar.layout = {}
     if (!Array.isArray(copy.plugins)) copy.plugins = []
 
-    var sections = ["left", "center", "right"]
+    var sections = Util.barSections
     var foundInLayout = false
     var dirty = false
     for (var s = 0; s < sections.length; s++) {
@@ -1174,6 +1303,10 @@ ShellRoot {
       console.warn("summon: plugin not enabled, not summoning:", id)
       return false
     }
+    if (id === shell.pluginRegistry.resolveEnabledId("maitri.menu")) {
+      var dock = shell.firstPartyServiceFor("maitri.dock")
+      if (dock && typeof dock.closeApps === "function") dock.closeApps()
+    }
     // Bar widgets take no payload; payloadJson is dropped on this path.
     if (shell.isBarWidgetPanelPlugin(id)) {
       var summoned = shell.bar && typeof shell.bar.summonBarWidget === "function"
@@ -1208,12 +1341,47 @@ ShellRoot {
       if (!hidden) console.warn("hide: no live bar widget for:", id)
       return hidden === true
     }
+    delete pendingPayloads[id]
     invokeIfLoaded(id, "close", null)
     if (!openPanelIds[id]) return true
     var next = ({})
     for (var k in openPanelIds) if (k !== id) next[k] = openPanelIds[k]
     openPanelIds = next
     return true
+  }
+
+  function hideAll() {
+    var ids = Object.keys(openPanelIds)
+    for (var i = 0; i < ids.length; i++) shell.hide(ids[i])
+
+    if (shell.bar && typeof shell.bar.closePopouts === "function") {
+      shell.bar.closePopouts()
+    } else if (shell.bar) {
+      var plugins = shell.pluginRegistry.installedPlugins
+      for (var id in plugins) {
+        if (!shell.isBarWidgetPanelPlugin(id)) continue
+        var widgets = typeof shell.bar.moduleWidgets === "function" ? shell.bar.moduleWidgets(id) : []
+        if (!widgets.length) {
+          try {
+            if (shell.isPluginOpen(id)) shell.hide(id)
+          } catch (error) {
+            console.warn("bar widget " + id + " close() threw:", error)
+          }
+          continue
+        }
+        for (var j = 0; j < widgets.length; j++) {
+          var widget = widgets[j]
+          try {
+            if (widget && widget.opened !== false && typeof widget.close === "function") widget.close()
+          } catch (error) {
+            console.warn("bar widget " + id + " close() threw:", error)
+          }
+        }
+      }
+    }
+    // The apps grid is owned by the dock service, not a summoned panel.
+    var dock = shell.firstPartyServiceFor("maitri.dock")
+    if (dock && typeof dock.closeApps === "function") dock.closeApps()
   }
 
   function isPluginOpen(pluginId) {
@@ -1328,6 +1496,12 @@ ShellRoot {
       var row = panelEntryModel.get(j)
       var next = wanted[row.pluginId]
       if (next && next.kind === row.entryKind && next.keepLoaded === row.keepLoaded && next.sourceUrl === row.sourceUrl) {
+        var loader = panelLoaders[row.pluginId]
+        if (loader && loader.item) {
+          if ("shell" in loader.item) loader.item.shell = shell.pluginShellFor(next.manifest)
+          if ("manifest" in loader.item) loader.item.manifest = shell.publicPluginManifest(next.manifest)
+          if ("service" in loader.item) loader.item.service = shell.serviceFor(row.pluginId)
+        }
         delete wanted[row.pluginId]
       } else {
         panelEntryModel.remove(j)
@@ -1358,11 +1532,6 @@ ShellRoot {
       out.push({ id: id, manifest: m, kind: kind, keepLoaded: m.keepLoaded === true })
     }
     return out
-  }
-
-  Connections {
-    target: shell.pluginRegistry
-    function onPluginsChanged() { if (!shell.pluginReloading) shell.syncPanelEntries() }
   }
 
   Instantiator {
@@ -1417,15 +1586,12 @@ ShellRoot {
   // Each enabled plugin with kind "bar-widget" gets a Component created from
   // its manifest entry point and registered under its manifest id. Built-in
   // widgets use the same first-party manifest contract as third-party widgets.
-  Connections {
-    target: shell.pluginRegistry
-    function onPluginsChanged() { if (!shell.pluginReloading) shell.syncPluginWidgets() }
-  }
-
   property var pluginWidgetComponents: ({})
 
   function syncPluginWidgets() {
     var plugins = shell.pluginRegistry.installedPlugins
+    // Config changes can trigger a sync before the barConfig binding refreshes.
+    var placement = { bar: shell.effectiveBarConfig() }
     var seen = ({})
 
     for (var pluginId in plugins) {
@@ -1458,6 +1624,19 @@ ShellRoot {
         firstParty: !!manifest.__isFirstParty
       }
 
+      var placed = shell.pluginRegistry.findEntryLocation(placement, pluginId).kind === "bar"
+      if (!placed) {
+        // Keep metadata in the registry so the bar editor and plugin listings
+        // still see the widget, without compiling its QML tree until placed.
+        if (existing) {
+          if (existing.component && typeof existing.component.destroy === "function")
+            existing.component.destroy()
+          shell.setPluginWidgetComponent(registryKey, null)
+        }
+        shell.barWidgetRegistry.register(registryKey, null, meta)
+        continue
+      }
+
       // A load already in flight for this URL registers itself when it
       // finishes. Starting a second one produces a second Component for the
       // same widget, and swapping a slot's component rebuilds its item —
@@ -1476,23 +1655,69 @@ ShellRoot {
       loadPluginWidget(registryKey, url, meta)
     }
 
-    // Drop registrations for plugins that are no longer present or enabled.
-    var allIds = shell.barWidgetRegistry.availableIds()
-    for (var i = 0; i < allIds.length; i++) {
-      var id = allIds[i]
-      if (!pluginWidgetComponents[id]) continue
-      if (!seen[id]) {
-        shell.barWidgetRegistry.unregister(id)
-        var next = ({})
-        for (var k in pluginWidgetComponents) if (k !== id) next[k] = pluginWidgetComponents[k]
-        pluginWidgetComponents = next
+    // Drop registrations and in-flight loads for plugins that are no longer present or enabled,
+    // including metadata-only registrations for unplaced widgets not tracked in pluginWidgetComponents.
+    var trackedIds = Object.keys(pluginWidgetComponents)
+    var registered = shell.barWidgetRegistry.widgets || ({})
+    for (var rid in registered) {
+      if (registered[rid] && registered[rid].metadata && registered[rid].metadata.source === "plugin"
+          && trackedIds.indexOf(rid) === -1)
+        trackedIds.push(rid)
+    }
+    var nextWidgets = null
+    for (var i = 0; i < trackedIds.length; i++) {
+      var id = trackedIds[i]
+      if (seen[id]) continue
+      if (shell.barWidgetRegistry.has(id)) shell.barWidgetRegistry.unregister(id)
+      if (pluginWidgetComponents[id] !== undefined) {
+        if (!nextWidgets) {
+          nextWidgets = ({})
+          for (var k in pluginWidgetComponents) nextWidgets[k] = pluginWidgetComponents[k]
+        }
+        delete nextWidgets[id]
       }
     }
+    if (nextWidgets) pluginWidgetComponents = nextWidgets
   }
 
   function unloadPluginWidgets() {
-    for (var id in pluginWidgetComponents) shell.barWidgetRegistry.unregister(id)
+    var registered = shell.barWidgetRegistry.widgets || ({})
+    var ids = Object.keys(pluginWidgetComponents)
+    for (var rid in registered) {
+      if (registered[rid] && registered[rid].metadata && registered[rid].metadata.source === "plugin"
+          && ids.indexOf(rid) === -1)
+        ids.push(rid)
+    }
+    for (var i = 0; i < ids.length; i++) shell.barWidgetRegistry.unregister(ids[i])
     pluginWidgetComponents = ({})
+  }
+
+  // A rescan asked for while another scan ran; it stays a rescan.
+  property bool pluginRescanPending: false
+
+  // The watcher names a plugin by its folder, which need not be its manifest
+  // id (Superwhisper's superwhisper-panel folder holds superwhisper.panel).
+  function localPluginLoaded(dirName) {
+    var dir = String(shell.pluginRegistry.pluginsDir || "").replace(/\/+$/, "") + "/" + dirName
+    var installed = shell.pluginRegistry.installedPlugins || ({})
+    for (var id in installed) {
+      var source = String((installed[id] && installed[id].__sourceDir) || "").replace(/\/+$/, "")
+      if (source === dir) return true
+    }
+    return false
+  }
+
+  // Rescan without closing anything: the syncs after the scan add, update and
+  // drop plugins in place. Only fresh code needs the full reload, which closes
+  // every panel and unloads every service. A first login linking a new
+  // plugin's panel (Superwhisper's setup) otherwise closed the menu and
+  // blanked the wallpaper.
+  function rescanPlugins() {
+    if (shell.pluginReloading || shell.pluginRegistry.scanning) {
+      shell.pluginRescanPending = true
+      return
+    }
+    shell.pluginRegistry.rescan()
   }
 
   function reloadPlugins() {
@@ -1520,20 +1745,32 @@ ShellRoot {
   Connections {
     target: shell.pluginRegistry
     function onLocalPluginChanged(pluginId) {
-      console.log("Local plugin changed, reloading:", pluginId)
+      // An edit to a plugin the shell already runs needs its fresh code; a
+      // plugin that just appeared only needs adding.
+      if (shell.localPluginLoaded(pluginId))
+        shell.localPluginNeedsReload = true
+      console.log("Local plugin changed:", pluginId)
       localPluginReloadTimer.restart()
     }
     function onScanFinished() {
       if (shell.pluginReloadPending) {
         shell.pluginReloadPending = false
         shell.pluginReloading = false
+        shell.pluginRescanPending = false
         Qt.callLater(shell.reloadPlugins)
         return
       }
+      var wasReloading = shell.pluginReloading
       shell.pluginReloading = false
-      shell._syncServices()
-      shell.syncPanelEntries()
-      shell.syncPluginWidgets()
+      if (wasReloading) {
+        shell._syncServices()
+        shell.syncPanelEntries()
+        shell.syncPluginWidgets()
+      }
+      if (shell.pluginRescanPending) {
+        shell.pluginRescanPending = false
+        Qt.callLater(shell.rescanPlugins)
+      }
     }
   }
 
@@ -1549,10 +1786,23 @@ ShellRoot {
     // asynchronous and syncPluginWidgets runs several times while the shell
     // starts, so without a marker the later passes cannot tell a load in
     // flight from one that never happened.
-    setPluginWidgetComponent(registryKey, { url: url, component: null })
+    var token = { url: url, component: null }
+    setPluginWidgetComponent(registryKey, token)
 
     var comp = Qt.createComponent(url, Component.Asynchronous)
     function finalize() {
+      if (comp.status === Component.Loading) return
+      var currentManifest = shell.pluginRegistry.installedPlugins[registryKey]
+      var stillWidget = currentManifest
+        && Array.isArray(currentManifest.kinds)
+        && currentManifest.kinds.indexOf("bar-widget") !== -1
+        && shell.pluginRegistry.isEnabled(registryKey)
+        && shell.pluginRegistry.entryPointUrl(currentManifest, "barWidget") === url
+      if (pluginWidgetComponents[registryKey] !== token || !stillWidget || shell.pluginReloading) {
+        if (pluginWidgetComponents[registryKey] === token) shell.setPluginWidgetComponent(registryKey, null)
+        comp.destroy()
+        return
+      }
       if (comp.status === Component.Ready) {
         shell.barWidgetRegistry.register(registryKey, comp, meta)
         shell.setPluginWidgetComponent(registryKey, { url: url, component: comp })
@@ -1561,12 +1811,128 @@ ShellRoot {
         // Drop the claim so a later rescan can retry.
         shell.setPluginWidgetComponent(registryKey, null)
         shell.pluginRegistry.pluginLoadFailed(registryKey, comp.errorString())
+        comp.destroy()
       }
     }
     if (comp.status === Component.Loading) {
       comp.statusChanged.connect(finalize)
     } else {
       finalize()
+    }
+  }
+
+  // ------------------------------------------------------ global shortcuts
+  //
+  // Bindings that open a menu route or panel, or step the volume, dispatch
+  // these through Hyprland, so a keypress reaches the shell without spawning
+  // an IPC client or script. The list is shared with default/hypr/helpers.lua, which binds a
+  // route or panel missing from it through the command instead.
+
+  function parseShortcuts(raw) {
+    var entries = []
+    var lines = String(raw || "").split("\n")
+    for (var i = 0; i < lines.length; i++) {
+      var match = /^([A-Za-z]+)\s+(\S+)\s*$/.exec(lines[i])
+      if (match && ["menu", "panel", "panelAt", "audio", "brightness", "ipc"].indexOf(match[1]) !== -1)
+        entries.push({ kind: match[1], target: match[2], name: match[1] + "." + match[2] })
+    }
+    return entries
+  }
+
+  // The IPC targets an ipc shortcut may name, and the service that owns each.
+  readonly property var ipcShortcutServices: ({ media: "maitri.media", notifications: "maitri.notifications" })
+
+  function runShortcut(entry) {
+    if (entry.kind === "menu") {
+      shell.toggle("maitri.menu", JSON.stringify({ menu: entry.target }))
+    } else if (entry.kind === "ipc") {
+      // "media.next" runs the media service's own IPC handler for next;
+      // dotted plugin targets like "maitri.dock.apps" dispatch through
+      // IpcRegistry in-process.
+      var dot = entry.target.lastIndexOf(".")
+      var target = entry.target.slice(0, dot)
+      var method = entry.target.slice(dot + 1)
+      var service = shell.serviceFor(shell.ipcShortcutServices[target] || "")
+      if (service && service.runShortcut(method)) {
+        if (target === "notifications" && method === "toggleDnd")
+          IpcRegistry.call("maitri.indicators", "refresh", [])
+        return
+      }
+      if (IpcRegistry.call(target, method, []).ran) return
+      Util.execArgv(["maitri-shell", target, method])
+    } else if (entry.kind === "panelAt") {
+      var colon = entry.target.indexOf(":")
+      var section = colon >= 0 ? entry.target.slice(0, colon) : "right"
+      var index = colon >= 0 ? entry.target.slice(colon + 1) : entry.target
+      var id = shell.bar && typeof shell.bar.panelWidgetIdAt === "function"
+        ? shell.bar.panelWidgetIdAt(section, index)
+        : ""
+      if (id) shell.toggle(id, "{}")
+    } else if (entry.kind === "brightness") {
+      if (!shell.brightnessKeys.handle(entry.target))
+        Util.execArgv(["maitri-brightness-display", entry.target === "raise" ? "+5%" : "5%-"])
+    } else if (entry.kind === "audio") {
+      var media = shell.serviceFor("maitri.media")
+      if (!media || !media.handleVolumeKey(entry.target))
+        Util.execArgv(["maitri-audio-output-volume", entry.target])
+    } else {
+      shell.toggle(entry.target, "{}")
+    }
+  }
+
+  FileView {
+    id: shortcutsFile
+    path: shell.maitriPath + "/default/maitri/shortcuts"
+    watchChanges: true
+    onFileChanged: reload()
+  }
+
+  // qmllint disable unresolved-type required
+  Variants {
+    model: shell.parseShortcuts(shortcutsFile.text())
+
+    GlobalShortcut {
+      required property var modelData
+
+      appid: "maitri"
+      name: modelData.name
+      description: modelData.kind === "audio" || modelData.kind === "brightness" ? (modelData.kind === "audio" ? "Volume " : "Brightness ") + modelData.target : (modelData.kind === "ipc" ? "Run " + modelData.target : "Toggle the " + modelData.target + " " + modelData.kind)
+      onPressed: shell.runShortcut(modelData)
+    }
+  }
+  // qmllint enable unresolved-type required
+
+  // ------------------------------------------------------------ IPC socket
+  //
+  // maitri-shell reaches the shell here first: a qs ipc client costs ~45ms
+  // to start per call, socat ~5ms. A request is target, method and arguments
+  // separated by unit separators and ended by a record separator. The reply is
+  // "OK" and the output, or "SKIP" when nothing ran (no such target or
+  // function, or the wrong number of arguments), which maitri-shell hands to
+  // qs ipc for its exact answer. The socket sits in XDG_RUNTIME_DIR, private
+  // to the user like qs ipc's own. Like qs ipc, it belongs to one shell: the
+  // one running this config on this display. maitri-shell derives the same
+  // name from the same two values.
+  readonly property string ipcSocketPath: Quickshell.env("XDG_RUNTIME_DIR") + "/maitri-shell-"
+    + Qt.md5(shell.maitriPath + "/shell\n" + Quickshell.env("WAYLAND_DISPLAY")).slice(0, 16) + ".sock"
+
+  SocketServer {
+    active: shell.maitriPath !== ""
+    path: shell.ipcSocketPath
+
+    handler: Socket {
+      id: connection
+
+      parser: SplitParser {
+        splitMarker: "\u001e"
+        onRead: function(data) {
+          var fields = String(data).split("\u001f")
+          var result = fields.length >= 2 ? IpcRegistry.call(fields[0], fields[1], fields.slice(2)) : { ran: false }
+          connection.write(result.ran ? "OK\u001f" + result.output + "\u001e" : "SKIP\u001e")
+          connection.flush()
+          connection.connected = false
+        }
+      }
     }
   }
 
@@ -1577,7 +1943,7 @@ ShellRoot {
     return loader && loader.item ? loader.item : null
   }
 
-  IpcHandler {
+  ShellIpc {
     target: "image-selector"
 
     function open(imageDirs: string,
@@ -1624,18 +1990,76 @@ ShellRoot {
     function ping(): string {
       return "ok"
     }
+
   }
 
   // ---------------------------------------------------------- shell IPC
 
-  IpcHandler {
+  ShellIpc {
     target: "shell"
+
+    function prepareThemeIntro(fromPath: string, token: string, colorsB64: string, shellB64: string): void {
+      shell.bootIntro.prepareTheme(fromPath, token, colorsB64, shellB64)
+    }
+
+    // A theme switch whose cover is up hands the rest over: the still, the
+    // intro if there is one, the reveal and Hyprland's reload.
+    function playThemeIntro(token: string, stillPath: string, introPath: string, prepared: string): string {
+      return shell.backgroundSwitch.play(token, stillPath, introPath, prepared)
+    }
+
+    // maitri-theme-bg-set's change, with the intro it found or none.
+    function switchBackground(path: string, introPath: string): string {
+      return shell.backgroundSwitch.switchTo(path, introPath)
+    }
+
+    // What the latest background selection names, ahead of the link while
+    // its change is still queued or setting up.
+    function selectedBackground(): string {
+      return shell.backgroundSwitch.selected()
+    }
+
+    // A cover is up or revealing, so the screen does not yet show a frame a
+    // new switch could capture as its own outgoing cover.
+    function themeIntroBusy(): string {
+      return shell.backgroundSwitch.busy ? "pending" : "ready"
+    }
+
+    function themeIntroStatus(token: string): string {
+      return shell.bootIntro.themeStatus(token)
+    }
+
+    function themeIntroCoverStatus(token: string): string {
+      return shell.bootIntro.themeCoverStatus(token)
+    }
+
+    function showShutdownCover(): string {
+      return shell.shutdownCover.show()
+    }
+
+    function hideShutdownCover(): void {
+      shell.shutdownCover.hide()
+    }
 
     function ping(): string {
       return "ok"
     }
 
+    // ping answers while the bar and wallpaper are still loading; a restart
+    // keeps its cover up until they are there to fade into. A bar plugin that
+    // doesn't say whether it has drawn counts as drawn.
+    function desktopReady(): bool {
+      return shell.bootIntro.desktopReady && !shell.bootIntro.cover && (typeof shell.bar.drawn !== "function" || shell.bar.drawn())
+    }
+
     function applyTheme(colorsB64: string, shellB64: string): string {
+      if (shell.bootIntro) shell.bootIntro.cancelTheme()
+      var background = shell.firstPartyServiceFor("maitri.background")
+      if (background && typeof background.setPendingTheme === "function" && typeof background.applyPendingTheme === "function") {
+        background.setPendingTheme(colorsB64, shellB64)
+        background.applyPendingTheme()
+        return "ok"
+      }
       var colorsRaw = ""
       var shellRaw = ""
       try { colorsRaw = Qt.atob(String(colorsB64 || "")) } catch (e) { colorsRaw = "" }
@@ -1646,7 +2070,19 @@ ShellRoot {
       return "ok"
     }
 
+    // Super+I goes through the bar's reader, which keeps a choice made before
+    // any text field has focus until one does.
+    function cycleInput(direction: string): string {
+      return Commons.InputMethodState.cycle(direction === "back") ? "ok" : "not running"
+    }
+
+    // Adds, updates and drops plugins in place, leaving running ones alone.
     function rescanPlugins(): void {
+      shell.rescanPlugins()
+    }
+
+    // Rebuilds every plugin from fresh code, for an update that kept its manifest.
+    function reloadPlugins(): void {
       shell.reloadPlugins()
     }
 
@@ -1655,9 +2091,11 @@ ShellRoot {
       return "ok"
     }
 
+    // Named for the two-state toggle it once was; it now cycles the bar
+    // background from clear to glassy to opaque and around.
     function toggleBarTransparency(): string {
-      if (shell.bar && typeof shell.bar.toggleTransparency === "function") {
-        shell.bar.toggleTransparency()
+      if (shell.bar && typeof shell.bar.cycleBackground === "function") {
+        shell.bar.cycleBackground()
         return "ok"
       }
       return "no-bar"
@@ -1758,12 +2196,22 @@ ShellRoot {
       return JSON.stringify(shell.bar && shell.bar.debugBarGeometry ? shell.bar.debugBarGeometry() : [])
     }
 
+    // The stretches of the bar that hold widgets, as the clear bar's text
+    // color check is handed them (Bar.widgetSpans).
+    function debugBarWidgetSpans(): string {
+      return shell.bar && shell.bar.widgetSpans ? shell.bar.widgetSpans() : ""
+    }
+
     function summon(id: string, payloadJson: string): string {
       return shell.summon(id, payloadJson) ? "ok" : "unknown"
     }
 
     function hide(id: string): void {
       shell.hide(id)
+    }
+
+    function hideAll(): void {
+      shell.hideAll()
     }
 
     function toggle(id: string, payloadJson: string): void {

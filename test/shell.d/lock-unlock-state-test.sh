@@ -11,12 +11,12 @@ const serviceQml = fs.readFileSync(path.join(root, 'shell/plugins/lock/Service.q
 // quickshell 0.3.2 never emits lockStateChanged on unlock, so a binding on
 // sessionLock.locked reads true forever and every later lock is a no-op.
 assert(
-  /readonly property bool locked: lockRequested \|\| sessionLocked \|\| sessionLock\.secure\n/.test(serviceQml),
+  /readonly property bool locked: lockRequested \|\| compositorLocked \|\| sessionLock\.secure\n/.test(serviceQml),
   'locked reads the mirrored session lock flag, not the binding quickshell leaves stale'
 )
 
 assert(
-  /function syncSessionLocked\(\) \{\s*sessionLocked = sessionLock\.locked\s*\}/.test(serviceQml),
+  /function syncSessionLocked\(\) \{\s*compositorLocked = sessionLock\.locked\s*publishLockState\(\)\s*\}/.test(serviceQml),
   'the mirror is re-read from the session lock itself'
 )
 

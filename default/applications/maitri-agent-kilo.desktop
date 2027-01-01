@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Kilo
+Comment=Start Kilo in a terminal
+Exec=maitri-agent --agent kilo --app-id=org.maitri.kilo
+Icon=maitri-agent-kilo
+X-maitri-Titlebar-Icon=maitri-agent-kilo-logo
+StartupWMClass=org.maitri.kilo
+Terminal=false
+Type=Application
+Categories=Development;
+X-maitri-Dock-Click=new

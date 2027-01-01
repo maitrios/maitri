@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "maitri.fingerprint",
+  "name": "Fingerprint",
+  "version": "1.0.0",
+  "author": "maitri",
+  "description": "Full-screen fingerprint setup. Summon with: maitri-shell shell summon maitri.fingerprint",
+  "kinds": [
+    "panel"
+  ],
+  "entryPoints": {
+    "panel": "Panel.qml"
+  }
+}

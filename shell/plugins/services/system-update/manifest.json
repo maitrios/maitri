@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "maitri.system-update",
+  "name": "maitri update",
+  "version": "1.0.0",
+  "author": "maitri",
+  "description": "Indicates available maitri updates",
+  "kinds": [
+    "service",
+    "bar-widget"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "Service.qml",
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "maitri update",
+    "description": "Indicates available maitri updates",
+    "category": "System",
+    "allowMultiple": false
+  }
+}
