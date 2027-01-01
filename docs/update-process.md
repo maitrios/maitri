@@ -122,6 +122,9 @@ maitri-update
   │    └─ abort below the configured free-space threshold on /
   ├─ confirm unless -y
   ├─ authorize sudo once, then keep the timestamp fresh in the background
+  ├─ maitri-auth ensure
+  │    └─ check the package server sign-in before anything else; see
+  │       "Signing in to maitri's package server" below
   ├─ maitri-update-pkg-prune
   │    └─ trim the pacman cache to two versions per package, deliberately
   │       before the snapshot since the cache lives on the snapshotted subvolume
@@ -255,11 +258,25 @@ Exit codes:
 
 The `maitri.system-update` shell service runs this check once per session on startup, every six hours, and when NetworkManager reaches full connectivity if no check has succeeded yet or six hours have elapsed. Bar widgets on every monitor read that shared state. Clicking the update icon launches `maitri-update` in a floating terminal.
 
+## Signing in to maitri's package server
+
+maitri's repositories are visible to k7 members only, so the `[maitri]` packages come from `https://pkgs.maitri.k7.dev`, a gateway that serves each channel to machines signed in with a k7 GitHub account. The gateway itself (k7lab/maitrios) is documented there; this is the client side.
+
+- `maitri-auth login` runs GitHub's device flow with maitri's OAuth App (its public client ID is in `default/maitri/auth.env`), asking for no scopes: the GitHub token only proves who signed in. It shows the code, the page (`github.com/login/device`) and a QR code of the page, copies the code to the clipboard and, on a desktop, opens the page on Enter. It polls at GitHub's interval, five seconds slower after every `slow_down`, and backs off while GitHub can't be reached. The GitHub token goes to root once, on stdin, is traded at `POST /auth/exchange` for a maitri token, and is dropped. `maitri-auth status`, `logout` (which revokes the token at the gateway) and `ensure` complete the command. The menu has it as _Update > Sign in to maitri_.
+- Only `maitri-auth-helper`, run through sudo, touches the root-owned files: the token in `/etc/maitri/auth/token` (root, 0600, in a 0711 directory), the account's allowlisted organizations in `/etc/maitri/auth/orgs` (0644, for later k7 features), the channel in `/etc/maitri/channel` (0644), and `/etc/pacman.d/maitri-mirrorlist`. `etc/sudoers.d/maitri-auth` lets `maitri-auth-helper status` run without a password; signing in, out and switching channels ask for one. Secrets reach curl on stdin, never as arguments, and no command prints one, so `/tmp/maitri-update.log` never holds a token.
+- pacman.conf's `[maitri]` section is `Include = /etc/pacman.d/maitri-mirrorlist`. Signed in, the mirrorlist is `Server = https://maitri:<token>@pkgs.maitri.k7.dev/<channel>`; signed out, it is the channel's GitHub Release, which serves until the repositories go private. pacman parses every Include for every query, `pacman -Q` as an ordinary user included, and stops on a file it can't read, so the mirrorlist is 0644: any local account can read the token in it. The token only downloads packages, and the gateway revokes it when the account leaves k7.
+- `maitri-auth ensure` runs right after the update's sudo authorization, before the snapshot and every package step. Signed in, it says as whom. Signed out (or with an expired or revoked token) it asks whether the GitHub Release still serves the channel: while it does, it offers a sign-in and carries on either way; once it doesn't, it offers one and otherwise stops the update with "Run maitri-auth login", rather than letting pacman fail on a bare 404. Unattended updates (`-y`) don't offer, and a gateway that can't be reached only warns, so an offline machine gets pacman's own network error. A custom `[maitri]` it doesn't recognise is left alone.
+- `maitri-refresh-pacman` and install finalization (`maitri-apply-pacman`) record the channel and write the mirrorlist through `maitri-auth-helper channel <channel>` before they copy the pacman.conf that includes it.
+- Migration `1798808929` moves an install whose pacman.conf names a channel's GitHub Release to the Include layout. It writes the mirrorlist first (with the token when the machine signed in already, the GitHub Release otherwise), then swaps the `Server` line, so the same machine keeps updating from GitHub until the flip. A `[maitri]` pointing anywhere else is left as it is.
+- The installer offers _Sign in with your k7 GitHub account_ after the account step (see `iso/README.md`). The install is offline, so it can be skipped, and the first update asks instead.
+- `maitri-update-keyring` bootstraps maitri's signing key from `https://pkgs.maitri.k7.dev/keyring/maitri.gpg`, which needs no sign-in.
+- The dev channel and `maitri plugin add`/`update` clone maitrios repositories with the person's own git credentials: `maitri-channel-set dev` checks it can read `maitrios/maitri` before it changes anything, and the plugin commands clone through `gh`'s credentials when an anonymous clone is refused, or say to install the GitHub CLI and run `gh auth login`.
+
 ## Channels and versions
 
 Updates install whatever the active channel points at. `maitri-channel-set
-<stable|edge|dev>` switches channels: Stable and Edge select which GitHub
-Release supplies the `[maitri]` pacman repository (and swap between the `maitri` and
+<stable|edge|dev>` switches channels: Stable and Edge select which channel
+of maitri's package server supplies the `[maitri]` pacman repository (and swap between the `maitri` and
 `maitri-dev` packages through a guard-allowed pacman run), while `dev` links
 the runtime to a git checkout via the dev-link mechanism, after which
 `maitri update` fast-forwards that checkout instead of upgrading a package.
@@ -271,8 +288,9 @@ x86_64 has a pacman.conf and mirrorlist for each channel, `default/pacman/pacman
 
 There is no version file at runtime. `maitri-version` derives the version from
 `pacman -Q` on whichever package is installed, or reports `dev (<hash>)` for a
-linked checkout. `maitri-version-channel` reads the active maitri repository
-URL in pacman.conf to identify the package channel.
+linked checkout. `maitri-version-channel` reads the channel from
+`/etc/maitri/channel`, or on an install the migration hasn't moved yet, from
+the GitHub Release URL in pacman.conf.
 
 ## Update-related binaries
 
@@ -288,6 +306,7 @@ scripts.
 | `maitri-update-status` | Hidden compatibility helper that clears the shell update indicator. `maitri-update` clears it directly now; an update started by an older `maitri-update` still calls this after its upgrade. | **Temporary.** Keep only for updates started before the change. |
 | `maitri-update-confirm` | Gum confirmation copy for `maitri update`. | **Question.** Could be inlined into `maitri-update`; separate file only helps keep copy isolated. |
 | `maitri-update-pkg-prune` | Runs `sudo paccache -rk2`, keeping two versions of each package as the offline downgrade path. Runs before the snapshot, since the cache lives on the snapshotted subvolume. A failure only warns. | **Keep.** Has to stay ahead of the snapshot to free anything. |
+| `maitri-auth` | Signs the machine in to maitri's package server; `ensure` checks the sign-in before the update touches pacman. | **Keep.** Root's half is the hidden `maitri-auth-helper`. |
 | `maitri-update-dev` | Fast-forwards the active dev-linked checkout from its configured upstream; no-ops for package-backed installs. | **Keep.** Runs before package updates so a checkout conflict stops the update before system mutation. |
 | `maitri-update-keyring` | Ensures maitri keyring and Arch keyring (and Arch Linux ARM keyring on aarch64, where installed) are current before the main transaction. | **Keep, but review.** It uses targeted `pacman -Sy` for keyring bootstrapping; acceptable for this special case but should remain tightly scoped. |
 | `maitri-update-system-pkgs` | Runs `maitri-update-pacman -Syu --noconfirm` with `--overwrite '/usr/share/maitri/*'`, capturing stderr to a report file; on failure it execs `maitri-update-system-pkgs-when-conflicted`. | **Keep for now.** Small leaf command, clear/testable. |
