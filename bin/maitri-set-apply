@@ -145,7 +145,7 @@ installer_command() {
   terminal) printf '%s\n' maitri-install-terminal "$choice" ;;
   dev-env) printf '%s\n' maitri-install-dev-env "$choice" ;;
   editor | service | gaming | ai) printf '%s\n' "maitri-install-$group-$choice" ;;
-  voxtype) printf '%s\n' maitri-voxtype-install ;;
+  voxtype) printf '%s\n' maitri-install-dictation-voxtype ;;
   *) return 1 ;;
   esac
 }

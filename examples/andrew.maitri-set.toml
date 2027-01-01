@@ -39,7 +39,7 @@ aur = [
 [installers]
 run = [
   "browser:zen", "browser:chrome", "browser:chromium",
-  "service:signal", "service:spotify", "service:tailscale",
+  "service:signal", "service:tailscale",
   "ai:chatgpt", "voxtype",
 ]
 

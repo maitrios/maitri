@@ -93,7 +93,7 @@ chezmoi = "https://github.com/bob/dotfiles"   # runs chezmoi init --apply after 
 
 Installers are `browser:<chromium|chrome|brave|brave-origin|edge|firefox|zen>`,
 `terminal:<alacritty|ghostty|kitty>`, `editor:<emacs|helix|vscode|zed>`,
-`service:<1password|dropbox|nordvpn|once|signal|spotify|sunshine|tailscale>`,
+`service:<1password|dropbox|nordvpn|once|signal|sunshine|tailscale>`,
 `gaming:<battlenet|geforce-now|gpu-lib32|heroic|lutris|retroarch|steam|xbox-cloud|xbox-controllers>`,
 `ai:<chatgpt|hermes|openclaw|t3-code>`, `dev-env:<language>` and `voxtype`. Each one runs the matching
 `maitri-install-*` command. Steps are `hibernation`, `home-snapshots`, `fido2`, `fingerprint`,
@@ -113,8 +113,7 @@ trusting its author and the authors of what it lists, so read the plan, and pin 
   a URL must be safe to read in a minute, and anything that needs a script belongs in your own
   chezmoi `run_once_` scripts.
 - **Remove maitri.** `packages.remove` can't name anything in maitri's own package lists apart from
-  the preinstalls Remove Preinstalls already drops (LibreOffice, Xournal++, Pinta, Obsidian, OBS,
-  Kdenlive, Moonlight, lazydocker).
+  the preinstalls Remove Preinstalls already drops (LibreOffice, Obsidian, Fantasi, Flowtunes).
 - **Carry control characters.** Escape sequences and bidi overrides could rewrite the plan apply
   prints before you confirm it, so any string holding one is refused.
 - **Hold secrets.** The validator refuses keys that name credentials (`token`, `secret`, `password`,

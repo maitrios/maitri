@@ -158,7 +158,7 @@ schema = 1
 id = "bob/laptop"
 name = "x"
 [packages]
-remove = ["plymouth"]
+remove = ["bluez"]
 TOML
 )" "part of the maitri core"
 
@@ -167,7 +167,7 @@ schema = 1
 id = "bob/laptop"
 name = "x"
 [packages]
-remove = ["libreoffice-fresh", "kdenlive"]
+remove = ["libreoffice-fresh", "obsidian"]
 TOML
 )
 "$validate" "$removable" >/dev/null || fail "removable preinstalls can be removed" "$("$validate" "$removable" 2>&1)"
@@ -253,7 +253,7 @@ spec = importlib.util.spec_from_loader("v", loader)
 v = importlib.util.module_from_spec(spec)
 loader.exec_module(v)
 names = {"browser": "maitri-install-browser", "terminal": "maitri-install-terminal",
-         "dev-env": "maitri-install-dev-env", "voxtype": "maitri-voxtype-install"}
+         "dev-env": "maitri-install-dev-env", "voxtype": "maitri-install-dictation-voxtype"}
 missing = []
 for group, choices in v.INSTALLERS.items():
     for choice in choices:

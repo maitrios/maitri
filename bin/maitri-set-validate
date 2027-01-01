@@ -29,7 +29,7 @@ INSTALLERS = {
     "browser": ["chromium", "chrome", "brave", "brave-origin", "edge", "firefox", "zen"],
     "terminal": ["alacritty", "ghostty", "kitty"],
     "editor": ["emacs", "helix", "vscode", "zed"],
-    "service": ["1password", "dropbox", "nordvpn", "once", "signal", "spotify", "sunshine", "tailscale"],
+    "service": ["1password", "dropbox", "nordvpn", "once", "signal", "sunshine", "tailscale"],
     "gaming": ["battlenet", "geforce-now", "gpu-lib32", "heroic", "lutris", "retroarch", "steam",
                "xbox-cloud", "xbox-controllers"],
     "ai": ["chatgpt", "hermes", "openclaw", "t3-code"],
@@ -41,15 +41,14 @@ STEPS = ["hibernation", "home-snapshots", "fido2", "fingerprint", "sudoless-dock
 BROWSERS = ["helium", "chromium", "chrome", "brave", "brave-origin", "edge", "firefox", "zen"]
 EDITORS = ["code", "cursor", "zed", "sublime_text", "helix", "vim", "emacs", "nvim"]
 TERMINALS = ["alacritty", "foot", "ghostty", "kitty"]
-AGENTS = ["pi", "omp", "opencode", "claude", "codex", "grok", "gemini", "openclaw", "hermes", "copilot",
-          "crush", "cursor-agent", "muse"]
+AGENTS = ["local", "pi", "omp", "opencode", "ori", "claude", "codex", "grok", "openclaw", "agy", "hermes", "copilot",
+          "crush", "cursor-agent", "muse", "kimi", "qwen", "dsh", "mcode", "freebuff", "kilo", "devin", "amp"]
 HARDWARE_WHEN = ["laptop", "desktop", "intel", "nvidia", "fingerprint", "touchpad", "touchscreen",
                  "framework16", "surface", "asus-rog"]
 # A set may drop maitri's own packages only where maitri-remove-preinstalls
 # already offers to; everything else in maitri's lists, and the system itself,
 # stays. install-set-test.sh keeps this in step with that command.
-REMOVABLE_PREINSTALLS = {"libreoffice-fresh", "xournalpp", "pinta", "obsidian", "obs-studio", "kdenlive",
-                         "moonlight-qt", "lazydocker"}
+REMOVABLE_PREINSTALLS = {"libreoffice-fresh", "obsidian", "fantasi", "flowtunes"}
 SYSTEM_PACKAGES = {"bash", "glibc", "systemd", "pacman", "sudo", "mkinitcpio", "linux", "linux-firmware",
                    "pipewire", "wireplumber", "networkmanager"}
 
