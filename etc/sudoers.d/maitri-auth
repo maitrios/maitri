@@ -1,0 +1,5 @@
+# maitri-auth status reports who this machine is signed in to maitri's package
+# server as, which only root can ask: the token is root's. The rule takes no
+# argument but status, which reads the token and prints the login, never the
+# token itself; signing in, out and switching channels still ask for a password.
+%wheel ALL=(root) NOPASSWD: /usr/bin/maitri-auth-helper status

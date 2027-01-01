@@ -1391,6 +1391,10 @@
   "update.channel": {
     "label": "Channel"
   },
+  "update.signin": {
+    "label": "Sign in to maitri",
+    "description": "Keep getting maitri updates with your k7 GitHub account"
+  },
   "update.config": {
     "label": "Config",
     "title": "Reset to default"

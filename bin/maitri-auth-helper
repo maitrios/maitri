@@ -1,0 +1,112 @@
+#!/bin/bash
+
+# maitri:summary=Keep maitri's package server sign-in: the token, the channel file and the [maitri] mirrorlist
+# maitri:args=exchange [--root <dir>|--stage <file>] | store [--root <dir>] | channel <stable|edge> [--root <dir>] | mirrorlist [--root <dir>] | status | logout
+# maitri:requires-sudo=true
+# maitri:hidden=true
+
+set -euo pipefail
+
+# The root half of maitri-auth. It alone reads or writes /etc/maitri/auth/token,
+# and it never prints the token: exchange and store take secrets on stdin and
+# answer with the login. etc/sudoers.d/maitri-auth lets status run without a
+# password. Under sudo's secure_path a dev link can put a checkout's bin/ first,
+# and every tool this runs by name is a system one, so pin PATH while root.
+if (( EUID == 0 )); then
+  export PATH=/usr/local/sbin:/usr/local/bin:/usr/bin:/usr/sbin:/bin:/sbin
+  umask 077
+  cd /
+fi
+
+source "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/../install/helpers/auth.sh"
+
+usage() {
+  echo "Usage: maitri-auth-helper exchange [--root <dir>|--stage <file>] | store [--root <dir>] | channel <stable|edge> [--root <dir>] | mirrorlist [--root <dir>] | status | logout" >&2
+  exit 64
+}
+
+command=${1:-}
+(( $# )) && shift
+channel=""
+if [[ $command == "channel" ]]; then
+  channel=${1:-}
+  maitri_auth_valid_channel "$channel" || usage
+  shift
+fi
+
+root=$(maitri_auth_root)
+stage=""
+while (( $# )); do
+  case "$1" in
+    --root)
+      [[ $command =~ ^(exchange|store|channel|mirrorlist)$ && ${2:-} == /* && -d ${2:-} ]] || usage
+      root=${2%/}
+      shift 2
+      ;;
+    --stage)
+      [[ $command == "exchange" && ${2:-} == /* ]] || usage
+      stage=$2
+      shift 2
+      ;;
+    *) usage ;;
+  esac
+done
+
+# Exit codes the caller turns into words: 3 not a member, 4 GitHub token
+# refused, 5 gateway unreachable, 6 no channel recorded, 7 GitHub or the
+# gateway is having trouble, 10 signed out, 11 the token expired, 12 the
+# gateway couldn't be reached, 13 the token was revoked (by hand, or when the
+# account left every allowed organization).
+case "$command" in
+  exchange)
+    status=0
+    maitri_auth_exchange || status=$?
+    (( status == 0 )) || exit "$status"
+    if [[ -n $stage ]]; then
+      printf '%s\n' "$maitri_auth_token" | maitri_auth_write "$stage" 0600
+    else
+      maitri_auth_apply "$root" "" "$maitri_auth_token" || exit 6
+      [[ -z $maitri_auth_orgs ]] || maitri_auth_save_orgs "$root" "$maitri_auth_orgs" || true
+    fi
+    printf '%s\t%s\t%s\n' "$maitri_auth_login" "$maitri_auth_expires" "$maitri_auth_orgs"
+    ;;
+  store)
+    token=""
+    IFS= read -r token || [[ -n $token ]] || exit 4
+    maitri_auth_valid_token "$token" || exit 4
+    maitri_auth_apply "$root" "" "$token" || exit 6
+    ;;
+  channel)
+    maitri_auth_apply "$root" "$channel" || exit 6
+    ;;
+  mirrorlist)
+    maitri_auth_apply "$root" || exit 6
+    ;;
+  status)
+    token=$(maitri_auth_read_token "$root") || exit 10
+    maitri_auth_basic GET /auth/whoami "$token"
+    token=""
+    case "$maitri_auth_status" in
+      200)
+        orgs=$(maitri_auth_orgs_of_body)
+        [[ -z $orgs ]] || maitri_auth_save_orgs "$root" "$orgs" || true
+        printf '%s\t%s\t%s\n' "$(maitri_auth_json '.login' | tr -cd 'A-Za-z0-9-')" "$(maitri_auth_json '.expires_at' | tr -cd '0-9TZ:.+-')" "$orgs"
+        ;;
+      401) exit 11 ;;
+      403) exit 13 ;;
+      *) exit 12 ;;
+    esac
+    ;;
+  logout)
+    if token=$(maitri_auth_read_token "$root"); then
+      # Best effort: the token is gone from this machine either way.
+      maitri_auth_basic POST /auth/revoke "$token"
+      token=""
+    fi
+    rm -f "$(maitri_auth_token_path "$root")" "$(maitri_auth_orgs_path "$root")"
+    if maitri_auth_channel "$root" >/dev/null; then
+      maitri_auth_apply "$root" || exit 6
+    fi
+    ;;
+  *) usage ;;
+esac

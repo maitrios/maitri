@@ -16,6 +16,7 @@ trap 'rm -rf "$test_tmp"' EXIT
 # (which sudoers reads as "any arguments"), widens a grant and fails here. A new
 # drop-in needs a row: the grant it carries is reviewed here or nowhere.
 declare -A expected=(
+  [maitri-auth]='%wheel ALL=(root) NOPASSWD: /usr/bin/maitri-auth-helper status'
   [maitri-chromium-claude]='%wheel ALL=(root) NOPASSWD: /usr/bin/maitri-install-chromium-claude ""'
   [maitri-dns]='%wheel ALL=(root) NOPASSWD: /usr/bin/maitri-dns Cloudflare, /usr/bin/maitri-dns Google, /usr/bin/maitri-dns DHCP'
   [maitri-locale-generate]="%wheel ALL=(root) NOPASSWD: $(jq -rs 'add | keys | map("/usr/bin/maitri-locale-generate " + .) | join(", ")' "$registry" "$ROOT/default/i18n/regions.json")"

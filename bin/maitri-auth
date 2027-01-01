@@ -1,0 +1,260 @@
+#!/bin/bash
+
+# maitri:summary=Sign this machine in to maitri's package server with a k7 GitHub account
+# maitri:subcommand=login — Sign in with GitHub's device flow, then keep only a maitri token
+# maitri:subcommand=status — Show who this machine is signed in as
+# maitri:subcommand=logout — Revoke this machine's token and forget it
+# maitri:subcommand=ensure — Check the sign-in before an update, offering one when it's needed
+# maitri:requires-sudo=true
+
+set -euo pipefail
+
+source "$MAITRI_PATH/install/helpers/auth.sh"
+
+usage() {
+  echo "Usage: maitri-auth login|status|logout|ensure" >&2
+  exit 64
+}
+
+# Root's half is maitri-auth-helper, run through sudo in the terminal this runs
+# in; status needs no password (etc/sudoers.d/maitri-auth).
+helper() {
+  if (( EUID == 0 )); then
+    maitri-auth-helper "$@"
+  else
+    sudo maitri-auth-helper "$@"
+  fi
+}
+
+interactive() {
+  [[ -t 0 && -t 1 && ${MAITRI_UPDATE_UNATTENDED:-0} != "1" ]]
+}
+
+say() {
+  gum style --padding "0 0 0 2" "$@"
+}
+
+good() {
+  say --foreground 2 "✓ $1"
+}
+
+bad() {
+  say --foreground 1 "$1" >&2
+}
+
+gateway_host() {
+  local gateway
+  gateway=$(maitri_auth_gateway)
+  printf '%s' "${gateway#*://}"
+}
+
+client_id() {
+  local id=""
+  if [[ -r $MAITRI_PATH/default/maitri/auth.env ]]; then
+    id=$(sed -n 's/^MAITRI_GITHUB_CLIENT_ID=\([A-Za-z0-9._-]*\)$/\1/p' "$MAITRI_PATH/default/maitri/auth.env" | tail -n 1)
+  fi
+  id=${MAITRI_GITHUB_CLIENT_ID_OVERRIDE:-$id}
+  [[ -n $id && $id != *placeholder* ]] || return 1
+  printf '%s' "$id"
+}
+
+# Fills $signed_in with "login<TAB>expires<TAB>orgs"; the status is the
+# helper's (0 signed in, 10 signed out, 11 expired, 12 unreachable, 13 revoked).
+check_status() {
+  local status=0
+  signed_in=$(helper status 2>/dev/null) || status=$?
+  return "$status"
+}
+
+# Between polls: a countdown, and Enter opens the page on a desktop.
+login_wait() {
+  local wait=$1 left=$2 key=""
+  printf '\r\e[2K  %s' "$(gum style --foreground 8 "$(maitri-i18n auth.waiting "$(maitri_auth_minutes "$left")")")"
+  if [[ -t 0 ]] && read -r -s -t "$wait" key; then
+    if (( can_open )); then
+      xdg-open "$maitri_auth_verification_uri" >/dev/null 2>&1 &
+    fi
+    sleep "$wait"
+  elif (( $? <= 128 )); then
+    sleep "$wait"
+  fi
+}
+
+login() {
+  local id status=0 result login expires orgs
+  if ! id=$(client_id); then
+    bad "$(maitri-i18n auth.notConfigured)"
+    exit 1
+  fi
+
+  if check_status; then
+    IFS=$'\t' read -r login _ <<<"$signed_in"
+    say "$(maitri-i18n auth.alreadySignedIn "$login")"
+    if ! interactive || ! gum confirm --default=false "$(maitri-i18n auth.signInAgain)"; then
+      exit 0
+    fi
+  fi
+
+  echo
+  say --bold "$(maitri-i18n auth.title)"
+  say --width 72 "$(maitri-i18n auth.intro)"
+  echo
+
+  can_open=0
+  [[ -n ${WAYLAND_DISPLAY:-} && -z ${SSH_CONNECTION:-} ]] && command -v xdg-open >/dev/null && can_open=1
+  maitri_auth_wait() { login_wait "$@"; }
+
+  while :; do
+    if ! maitri_auth_device_start "$id"; then
+      bad "$(maitri-i18n auth.githubUnreachable)"
+      exit 1
+    fi
+    maitri_auth_show_code 2
+    echo
+    if (( can_open )) && command -v wl-copy >/dev/null && printf '%s' "$maitri_auth_user_code" | wl-copy 2>/dev/null; then
+      say --foreground 8 "$(maitri-i18n auth.copied)"
+    fi
+    (( can_open )) && say --foreground 8 "$(maitri-i18n auth.pressEnter)"
+    echo
+
+    result=0
+    maitri_auth_device_poll "$id" || result=$?
+    printf '\r\e[2K'
+    case $result in
+      0) break ;;
+      2)
+        bad "$(maitri-i18n auth.expired)"
+        if interactive && gum confirm "$(maitri-i18n auth.newCode)"; then
+          echo
+          continue
+        fi
+        exit 1
+        ;;
+      3)
+        bad "$(maitri-i18n auth.denied)"
+        exit 1
+        ;;
+      *)
+        bad "$(maitri-i18n auth.githubError "$maitri_auth_error")"
+        exit 1
+        ;;
+    esac
+  done
+
+  # The GitHub token goes to root on stdin, is traded once, and is dropped.
+  result=$(helper exchange < <(printf '%s\n' "$maitri_auth_github_token")) || status=$?
+  maitri_auth_github_token=""
+  case $status in
+    0) ;;
+    3) bad "$(maitri-i18n auth.notMember)"; exit 1 ;;
+    4) bad "$(maitri-i18n auth.githubRefused)"; exit 1 ;;
+    5) bad "$(maitri-i18n auth.serverUnreachable "$(gateway_host)")"; exit 1 ;;
+    7) bad "$(maitri-i18n auth.tryLater)"; exit 1 ;;
+    *) bad "$(maitri-i18n auth.saveFailed)"; exit 1 ;;
+  esac
+  IFS=$'\t' read -r login expires orgs <<<"$result"
+  good "$(maitri-i18n auth.signedIn "$login" "$(gateway_host)")"
+}
+
+show_status() {
+  local status=0 login expires orgs channel
+  check_status || status=$?
+  case $status in
+    0)
+      IFS=$'\t' read -r login expires orgs <<<"$signed_in"
+      good "$(maitri-i18n auth.status "$login")"
+      [[ -z $expires ]] || say "$(maitri-i18n auth.statusUntil "${expires%%T*}")"
+      [[ -z $orgs ]] || say "$(maitri-i18n auth.statusOrgs "${orgs// /, }")"
+      if channel=$(maitri_auth_channel "$(maitri_auth_root)"); then
+        say "$(maitri-i18n auth.statusChannel "$channel" "$(gateway_host)")"
+      fi
+      ;;
+    10)
+      say "$(maitri-i18n auth.signedOut)"
+      say "$(maitri-i18n auth.runLogin "maitri-auth login")"
+      exit 1
+      ;;
+    11)
+      bad "$(maitri-i18n auth.sessionExpired)"
+      say "$(maitri-i18n auth.runLogin "maitri-auth login")"
+      exit 1
+      ;;
+    13)
+      bad "$(maitri-i18n auth.revoked "maitri-auth login")"
+      exit 1
+      ;;
+    *)
+      bad "$(maitri-i18n auth.cantCheck "$(gateway_host)")"
+      exit 2
+      ;;
+  esac
+}
+
+logout() {
+  if ! helper logout; then
+    bad "$(maitri-i18n auth.saveFailed)"
+    exit 1
+  fi
+  say "$(maitri-i18n auth.loggedOut)"
+}
+
+# Whether GitHub still serves the channel to anyone: true until maitri's
+# repositories go private. Unknown (no answer) counts as still serving, so an
+# offline machine gets pacman's own network error rather than a sign-in prompt.
+legacy_serves() {
+  local code
+  code=$(curl -sS -o /dev/null -w '%{http_code}' -L -r 0-0 --connect-timeout 10 --max-time 20 \
+    "$(maitri_auth_legacy)/$1/maitri.db" 2>/dev/null) || true
+  [[ $code == "200" || $code == "206" || ! $code =~ ^[1-9][0-9][0-9]$ ]]
+}
+
+# Before maitri update touches pacman. Signed in: say so. Not signed in while
+# GitHub still serves: offer a sign-in and carry on either way. Not signed in
+# once it doesn't: offer one, and otherwise stop with what to run, rather than
+# let pacman fail on a bare 404.
+ensure() {
+  local root channel status=0 login
+  root=$(maitri_auth_root)
+  # A pacman.conf whose [maitri] maitri doesn't recognise is the person's own.
+  channel=$(maitri_auth_channel "$root") || return 0
+  check_status || status=$?
+  case $status in
+    0)
+      IFS=$'\t' read -r login _ <<<"$signed_in"
+      good "$(maitri-i18n auth.status "$login")"
+      return 0
+      ;;
+    10) ;;
+    11) bad "$(maitri-i18n auth.sessionExpired)" ;;
+    13) bad "$(maitri-i18n auth.revoked "maitri-auth login")" ;;
+    12)
+      bad "$(maitri-i18n auth.cantCheck "$(gateway_host)")"
+      return 0
+      ;;
+    *) return 0 ;;
+  esac
+
+  if legacy_serves "$channel"; then
+    say --foreground 3 --width 76 "$(maitri-i18n auth.ensureSoon)"
+    if interactive && gum confirm "$(maitri-i18n auth.signInNow)"; then
+      (login) || true
+    fi
+    return 0
+  fi
+
+  say --foreground 3 --width 76 "$(maitri-i18n auth.ensureRequired)"
+  if interactive && gum confirm "$(maitri-i18n auth.signInNow)" && (login); then
+    return 0
+  fi
+  bad "$(maitri-i18n auth.ensureFailed "maitri-auth login")"
+  return 1
+}
+
+(( $# == 1 )) || usage
+case "$1" in
+  login) login ;;
+  status) show_status ;;
+  logout) logout ;;
+  ensure) ensure ;;
+  *) usage ;;
+esac
