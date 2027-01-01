@@ -246,7 +246,7 @@ TOML
 pass "hashes and revs are not mistaken for secrets"
 
 # Every installer and step the validator accepts must name a real command.
-installers_ok=$(python3 - "$validate" "$ROOT/bin" <<'PY'
+installers_ok=$(python3 -B - "$validate" "$ROOT/bin" <<'PY'
 import importlib.machinery, importlib.util, os, sys
 loader = importlib.machinery.SourceFileLoader("v", sys.argv[1])
 spec = importlib.util.spec_from_loader("v", loader)
